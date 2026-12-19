@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>抽鬼牌</title>
+<style>
+  :root{
+    --felt1:#2f8a5f; --felt2:#1c5c3e;
+    --panel:rgba(0,0,0,.20); --panel-border:rgba(255,255,255,.18);
+    --ink:#ffffff; --ink-dim:rgba(255,255,255,.72);
+    --gold:#f2c14e; --gold-ink:#3a2a00;
+    --red:#c62828; --black:#232323;
+    --btn-bg:rgba(255,255,255,.14); --btn-border:rgba(255,255,255,.35);
+    --modal-bg:#17452f;
+    --card-w:86px; --card-h:120px;
+    --back-w:64px; --back-h:90px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --felt1:#17573a; --felt2:#0a2b1d;
+      --panel:rgba(0,0,0,.32); --panel-border:rgba(255,255,255,.14);
+      --modal-bg:#0e3524;
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%, var(--felt1), var(--felt2));
+    color:var(--ink);
+    min-height:100vh; min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    overflow:hidden;
+  }
+  #app{
+    max-width:1320px; margin:0 auto; padding:10px 16px 10px;
+    height:100vh; height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    display:grid; gap:8px;
+    grid-template-columns:210px minmax(0,1fr) 210px;
+    grid-template-rows:auto auto minmax(0,1fr) auto auto;
+    grid-template-areas:
+      "header header header"
+      ". top ."
+      "left center right"
+      "status status status"
+      "bottom bottom bottom";
+  }
+  header{grid-area:header; display:flex; align-items:center; gap:8px;}
+  #backLink{
+    color:var(--ink); text-decoration:none; font-size:15px; font-weight:600;
+    padding:8px 12px; border:1px solid var(--btn-border); border-radius:999px;
+    background:var(--btn-bg); min-height:36px; display:inline-flex; align-items:center; white-space:nowrap;
+  }
+  h1{font-size:26px; margin:0; letter-spacing:.14em; flex:1; text-align:center;}
+  .hbtn{
+    font:inherit; font-size:14px; font-weight:600; color:var(--ink);
+    background:var(--btn-bg); border:1px solid var(--btn-border);
+    border-radius:999px; padding:7px 13px; min-height:36px; cursor:pointer; white-space:nowrap;
+  }
+  .hbtn:active{transform:scale(.96);}
+  .hbtn.primary{background:var(--gold); color:var(--gold-ink); border-color:transparent;}
+
+  /* ---------- seats ---------- */
+  .seat{
+    background:var(--panel); border:1px solid var(--panel-border);
+    border-radius:14px; padding:8px 10px; text-align:center;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    transition:box-shadow .25s, border-color .25s; min-width:0;
+  }
+  .seat.turn{border-color:var(--gold); box-shadow:0 0 0 2px var(--gold), 0 0 18px rgba(242,193,78,.45);}
+  .seat.target{border-color:#7fd4ff; box-shadow:0 0 0 2px #7fd4ff;}
+  .seat.out{opacity:.55;}
+  #seatTop{grid-area:top; justify-self:center; width:min(340px,100%);}
+  #seatLeft{grid-area:left; align-self:center;}
+  #seatRight{grid-area:right; align-self:center;}
+  .avatar{
+    width:44px; height:44px; border-radius:50%; flex:none;
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px; font-weight:700; color:#fff;
+    border:2px solid rgba(255,255,255,.6);
+  }
+  .seat .who{display:flex; align-items:center; gap:8px;}
+  .seat .name{font-weight:700; font-size:16px;}
+  .seat .pos{font-size:12px; color:var(--ink-dim);}
+  .seat .count{font-size:13px; color:var(--ink-dim);}
+  .seat .count b{color:var(--gold); font-size:16px;}
+  .ministack{display:inline-flex; vertical-align:middle;}
+  .ministack i{
+    width:16px; height:22px; border-radius:3px; display:inline-block; margin-left:-9px;
+    background:repeating-linear-gradient(45deg,#c04545 0 3px,#8e2b2b 3px 6px);
+    border:1px solid rgba(255,255,255,.75); box-shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+  .ministack i:first-child{margin-left:0;}
+  .rankBadge{
+    background:var(--gold); color:var(--gold-ink); font-weight:800; font-size:13px;
+    border-radius:999px; padding:2px 10px;
+  }
+  .rankBadge.lose{background:#b03a3a; color:#fff;}
+
+  /* ---------- center ---------- */
+  #center{
+    grid-area:center; position:relative; min-height:0; min-width:0; overflow:hidden;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+    padding:6px;
+  }
+  #centerLabel{font-size:16px; font-weight:700; text-align:center; min-height:22px; text-shadow:0 1px 3px rgba(0,0,0,.4);}
+  #drawFan{display:flex; justify-content:center; align-items:flex-end; min-height:calc(var(--back-h) + 16px); width:100%;}
+  #discardInfo{
+    display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-dim);
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:999px; padding:4px 14px 4px 8px;
+  }
+  #lastPair{display:flex; min-height:34px; align-items:center;}
+  #lastPair .card{margin-left:-14px;}
+  #lastPair .card:first-child{margin-left:0;}
+  @keyframes popIn{0%{transform:scale(.4) rotate(-8deg); opacity:0;}60%{transform:scale(1.15) rotate(2deg);}100%{transform:scale(1); opacity:1;}}
+  .pop{animation:popIn .35s ease;}
+
+  /* ---------- cards ---------- */
+  .card{
+    width:var(--card-w); height:var(--card-h); flex:none;
+    background:linear-gradient(160deg,#ffffff,#f2efe4);
+    border-radius:9px; border:1px solid #b9b3a0;
+    box-shadow:0 3px 8px rgba(0,0,0,.35);
+    position:relative; user-select:none; -webkit-user-select:none;
+    color:var(--black); font-weight:700;
+  }
+  .card.red{color:var(--red);}
+  .card .corner{position:absolute; top:4px; left:6px; font-size:17px; line-height:1.05; text-align:center;}
+  .card .corner small{display:block; font-size:14px;}
+  .card .corner.br{top:auto; left:auto; bottom:4px; right:6px; transform:rotate(180deg);}
+  .card .pip{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:44px; font-weight:400;
+  }
+  .card.joker{
+    background:linear-gradient(160deg,#3b2a63,#6a3fa0 60%,#8e44ad); color:#ffe9a8; border-color:#2c1e4d;
+  }
+  .card.joker .pip{font-size:52px; font-weight:800; text-shadow:0 2px 6px rgba(0,0,0,.5);}
+  .card.joker .corner{font-size:11px; letter-spacing:.08em;}
+  .card.mini{width:26px; height:36px; border-radius:4px;}
+  .card.mini .corner{font-size:11px; top:2px; left:3px;}
+  .card.mini .corner small{display:none;}
+  .card.mini .corner.br{display:none;}
+  .card.mini .pip{font-size:15px; padding-left:8px;}
+  .card.mini.joker .pip{font-size:15px; padding:0;}
+
+  .back{
+    width:var(--back-w); height:var(--back-h); flex:none;
+    border-radius:8px; border:2px solid #f5f0e0;
+    background:
+      repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 4px,transparent 4px 8px),
+      repeating-linear-gradient(-45deg,rgba(255,255,255,.16) 0 4px,transparent 4px 8px),
+      linear-gradient(160deg,#c04545,#8e2b2b);
+    box-shadow:0 3px 8px rgba(0,0,0,.4);
+    position:relative; transition:transform .18s ease;
+  }
+  .back::after{
+    content:"鬼"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    color:rgba(255,233,168,.85); font-size:26px; font-weight:800;
+    text-shadow:0 1px 3px rgba(0,0,0,.5);
+  }
+  .back.pickable{cursor:pointer;}
+  .back.pickable:hover, .back.lifted{transform:translateY(-16px);}
+  .back.lifted{box-shadow:0 10px 18px rgba(0,0,0,.5), 0 0 0 2px var(--gold);}
+
+  /* ---------- status / bottom ---------- */
+  #statusBar{
+    grid-area:status; text-align:center; font-size:16px; font-weight:600;
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:12px;
+    padding:8px 14px; min-height:40px; display:flex; align-items:center; justify-content:center;
+  }
+  #bottom{grid-area:bottom; display:flex; flex-direction:column; gap:6px; min-width:0;}
+  header,#statusBar{min-width:0;}
+  #myBar{display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center;}
+  #myBar .me{font-weight:700; font-size:16px;}
+  #myBar .count{color:var(--ink-dim); font-size:13px;}
+  #myBar .count b{color:var(--gold); font-size:16px;}
+  #stats{color:var(--ink-dim); font-size:13px; margin-left:auto;}
+  #myHand{
+    display:flex; justify-content:center; align-items:flex-end;
+    min-height:calc(var(--card-h) + 14px); padding-top:14px; width:100%;
+  }
+  #myHand .card{transition:transform .15s ease; cursor:grab; touch-action:none;}
+  #myHand .card:hover{transform:translateY(-10px);}
+  #myHand .card.dragging{cursor:grabbing; transition:none; box-shadow:0 14px 24px rgba(0,0,0,.5); z-index:30;}
+  #myHand .card.taken{transform:translateY(-26px); box-shadow:0 0 0 3px #7fd4ff, 0 12px 20px rgba(0,0,0,.5); z-index:20;}
+  #myHand .card.newCard{box-shadow:0 0 0 3px var(--gold), 0 10px 18px rgba(0,0,0,.45);}
+  .hint{font-size:12px; color:var(--ink-dim); text-align:center;}
+
+  /* ---------- modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:50;
+    display:none; align-items:center; justify-content:center; padding:16px;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    background:var(--modal-bg); border:1px solid var(--panel-border); border-radius:18px;
+    max-width:520px; width:100%; max-height:88dvh; overflow:auto; padding:22px 24px;
+    box-shadow:0 20px 50px rgba(0,0,0,.5);
+  }
+  .modal h2{margin:0 0 12px; font-size:24px; text-align:center; letter-spacing:.08em;}
+  .modal p, .modal li{line-height:1.7; font-size:15px;}
+  .modal ul{padding-left:20px; margin:8px 0;}
+  .modal .actions{display:flex; gap:10px; justify-content:center; margin-top:16px; flex-wrap:wrap;}
+  .rankList{list-style:none; padding:0; margin:12px 0;}
+  .rankList li{
+    display:flex; align-items:center; gap:12px; padding:9px 14px; margin-bottom:8px;
+    background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; font-size:16px;
+  }
+  .rankList li.me{border-color:var(--gold); box-shadow:0 0 0 1px var(--gold);}
+  .rankList .r{font-weight:800; color:var(--gold); min-width:52px;}
+  .rankList li.loser .r{color:#ff9e7a;}
+
+  /* ---------- mobile ---------- */
+  @media (max-width:760px){
+    :root{--card-w:56px; --card-h:79px; --back-w:46px; --back-h:65px;}
+    #app{
+      padding:8px 8px 8px; gap:6px;
+      grid-template-columns:86px minmax(0,1fr) 86px;
+    }
+    h1{font-size:18px; letter-spacing:.04em; white-space:nowrap;}
+    #backLink{font-size:13px; padding:6px 8px;}
+    .hbtn{font-size:13px; padding:6px 9px;}
+    header{gap:5px;}
+    .seat{padding:6px 4px; border-radius:11px;}
+    .avatar{width:32px; height:32px; font-size:15px;}
+    .seat .who{flex-direction:column; gap:2px;}
+    .seat .name{font-size:14px;}
+    .seat .pos{display:none;}
+    .seat .count{font-size:12px;}
+    .ministack{display:none;}
+    #centerLabel{font-size:14px;}
+    #statusBar{font-size:14px; padding:6px 10px; min-height:36px;}
+    .card .corner{font-size:13px; top:3px; left:4px;}
+    .card .corner small{font-size:11px;}
+    .card .pip{font-size:28px;}
+    .card.joker .pip{font-size:34px;}
+    .back::after{font-size:19px;}
+    #stats{display:none;}
+    .hint{display:none;}
+  }
+  @media (max-height:560px){
+    :root{--card-w:52px; --card-h:73px; --back-w:42px; --back-h:59px;}
+    .avatar{width:30px; height:30px; font-size:14px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a id="backLink" href="../index.html">← 回首頁</a>
+    <h1>抽鬼牌</h1>
+    <button class="hbtn" id="speedBtn" type="button">速度：正常</button>
+    <button class="hbtn" id="rulesBtn" type="button">規則</button>
+    <button class="hbtn primary" id="newBtn" type="button">新的一局</button>
+  </header>
+
+  <div class="seat" id="seatTop"></div>
+  <div class="seat" id="seatLeft"></div>
+
+  <div id="center">
+    <div id="centerLabel"></div>
+    <div id="drawFan"></div>
+    <div id="discardInfo">
+      <span id="lastPair"></span>
+      <span id="discardText">棄牌區：0 對</span>
+    </div>
+  </div>
+
+  <div class="seat" id="seatRight"></div>
+
+  <div id="statusBar">準備開始…</div>
+
+  <div id="bottom">
+    <div id="myBar">
+      <span class="me">你</span>
+      <span class="count" id="myCount"></span>
+      <span id="myRank"></span>
+      <button class="hbtn" id="shuffleBtn" type="button">洗牌重排</button>
+      <button class="hbtn" id="sortBtn" type="button">依點數整理</button>
+      <span id="stats"></span>
+    </div>
+    <div id="myHand"></div>
+    <div class="hint">小提示：可以拖曳你的牌調整順序——把鬼牌藏在中間比較不容易被抽走，放邊邊則容易被抽走（也可能引誘對手）。</div>
+  </div>
+</div>
+
+<div class="overlay" id="rulesOverlay">
+  <div class="modal">
+    <h2>抽鬼牌規則</h2>
+    <ul>
+      <li>一副 52 張牌加 1 張鬼牌（Joker），共 53 張，全部發給你和三位電腦玩家。</li>
+      <li>開局先把手上同點數的一對牌丟到棄牌區（例如兩張 K）。</li>
+      <li>之後輪流從<b>下家</b>（右手邊的玩家）手上抽一張牌；抽到的牌若和手上的牌湊成一對，就丟掉，否則留在手上。</li>
+      <li>手牌先丟光的玩家安全下莊，依序排名。</li>
+      <li>最後只剩一張鬼牌沒辦法配對——<b>拿到鬼牌的玩家輸</b>。</li>
+      <li>輪到你時，點下家攤開的牌背抽一張。你可以拖曳自己的牌調整順序，或按「洗牌重排」；電腦抽牌時偏好抽邊邊的牌，鬼牌藏中間比較安全。</li>
+    </ul>
+    <div class="actions"><button class="hbtn primary" id="rulesClose" type="button">知道了</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay">
+  <div class="modal">
+    <h2 id="endTitle">本局結束</h2>
+    <p id="endText" style="text-align:center;"></p>
+    <ul class="rankList" id="rankList"></ul>
+    <p id="endStats" style="text-align:center; color:var(--ink-dim);"></p>
+    <div class="actions">
+      <button class="hbtn primary" id="againBtn" type="button">再來一局</button>
+      <button class="hbtn" id="endClose" type="button">看牌桌</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var SUITS = ["♠","♥","♦","♣"];
+  var RANKS = ["A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+  // players in turn order: each draws from the next active player （下家在右手邊）
+  var PLAYERS = [
+    {id:0, name:"你",   pos:"下方", seat:null,       color:"#2e7d32"},
+    {id:1, name:"阿明", pos:"右家", seat:"seatRight", color:"#1565c0"},
+    {id:2, name:"阿華", pos:"對家", seat:"seatTop",   color:"#6a3fa0"},
+    {id:3, name:"阿珍", pos:"左家", seat:"seatLeft",  color:"#ad1457"}
+  ];
+  var state = null;
+  var gen = 0;               // cancels stale async loops on new game
+  var fast = false;
+  var pickResolve = null;    // resolves when user clicks a card back
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  /* ---------- stats (localStorage, same as other games in the pack) ---------- */
+  function loadStats(){
+    try{ return JSON.parse(localStorage.getItem("oldmaid-stats")) || {win:0,lose:0}; }
+    catch(e){ return {win:0,lose:0}; }
+  }
+  function saveStats(s){ try{ localStorage.setItem("oldmaid-stats", JSON.stringify(s)); }catch(e){} }
+  function statsText(){
+    var s = loadStats();
+    return "累計戰績：安全下莊 " + s.win + " 場 · 拿到鬼牌 " + s.lose + " 場";
+  }
+
+  /* ---------- helpers ---------- */
+  function shuffle(a){
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+    return a;
+  }
+  function sleep(ms){
+    return new Promise(function(r){ setTimeout(r, fast ? Math.min(ms, ms*0.4) : ms); });
+  }
+  function rankLabel(r){ return r==="JOKER" ? "鬼牌" : r; }
+  function isRed(c){ return c.suit==="♥" || c.suit==="♦"; }
+
+  function cardEl(c, mini){
+    var d = document.createElement("div");
+    d.className = "card" + (mini ? " mini" : "") + (c.rank==="JOKER" ? " joker" : (isRed(c) ? " red" : ""));
+    if(c.rank==="JOKER"){
+      d.innerHTML = '<div class="corner">JOKER</div><div class="pip">鬼</div><div class="corner br">JOKER</div>';
+    }else{
+      d.innerHTML =
+        '<div class="corner">' + c.rank + '<small>' + c.suit + '</small></div>' +
+        '<div class="pip">' + c.suit + '</div>' +
+        '<div class="corner br">' + c.rank + '<small>' + c.suit + '</small></div>';
+    }
+    return d;
+  }
+
+  // overlap fan cards so they fit container width
+  function layoutFan(container, cardW){
+    var kids = container.children, n = kids.length;
+    if(!n) return;
+    var W = container.clientWidth || 600;
+    var step = n > 1 ? Math.min(cardW*0.66, (W - cardW) / (n - 1)) : cardW;
+    step = Math.max(step, 14);
+    for(var i=0;i<n;i++){
+      kids[i].style.marginLeft = i===0 ? "0" : (step - cardW) + "px";
+      kids[i].style.zIndex = i;
+    }
+  }
+  function cssPx(name){
+    return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 80;
+  }
+
+  /* ---------- rendering ---------- */
+  function renderSeats(turnId, targetId){
+    PLAYERS.forEach(function(p){
+      var hand = state.hands[p.id];
+      var rank = state.ranks[p.id];
+      if(p.id===0){
+        $("myCount").innerHTML = hand.length ? "手牌 <b>" + hand.length + "</b> 張" : "";
+        $("myRank").innerHTML = rank
+          ? '<span class="rankBadge' + (rank===4 ? " lose" : "") + '">' +
+            (rank===4 ? "拿到鬼牌" : "第 " + rank + " 名下莊") + "</span>"
+          : "";
+        return;
+      }
+      var el = $(p.seat);
+      el.className = "seat" + (rank ? " out" : "") +
+        (p.id===turnId ? " turn" : "") + (p.id===targetId ? " target" : "");
+      var stack = "";
+      if(hand.length){
+        stack = '<span class="ministack">' +
+          new Array(Math.min(hand.length,8)+1).join("<i></i>") + "</span>";
+      }
+      el.innerHTML =
+        '<div class="who"><div class="avatar" style="background:' + p.color + '">' + p.name.charAt(1) + "</div>" +
+        '<div><div class="name">' + p.name + '</div><div class="pos">' + p.pos + "</div></div></div>" +
+        (rank
+          ? '<span class="rankBadge' + (rank===4 ? " lose" : "") + '">' +
+            (rank===4 ? "拿到鬼牌" : "第 " + rank + " 名下莊") + "</span>"
+          : '<div class="count">' + stack + ' 手牌 <b>' + hand.length + "</b> 張</div>");
+    });
+    $("stats").textContent = statsText();
+  }
+
+  function renderMyHand(highlightIdx, takenIdx){
+    var box = $("myHand");
+    box.innerHTML = "";
+    state.hands[0].forEach(function(c, i){
+      var el = cardEl(c);
+      if(i===highlightIdx) el.classList.add("newCard");
+      if(i===takenIdx) el.classList.add("taken");
+      el.dataset.idx = i;
+      box.appendChild(el);
+    });
+    layoutFan(box, cssPx("--card-w"));
+  }
+
+  function renderDiscard(lastPair){
+    $("discardText").textContent = "棄牌區：" + state.discarded + " 對";
+    if(lastPair){
+      var lp = $("lastPair");
+      lp.innerHTML = "";
+      lastPair.forEach(function(c){
+        var el = cardEl(c, true);
+        el.classList.add("pop");
+        lp.appendChild(el);
+      });
+    }
+  }
+
+  function setStatus(msg){ $("statusBar").textContent = msg; }
+  function setCenter(label){ $("centerLabel").textContent = label || ""; }
+
+  // show target player's card backs in the center fan
+  function renderDrawFan(targetId, pickable){
+    var fan = $("drawFan");
+    fan.innerHTML = "";
+    var n = state.hands[targetId].length;
+    for(var i=0;i<n;i++){
+      var b = document.createElement("div");
+      b.className = "back" + (pickable ? " pickable" : "");
+      b.dataset.idx = i;
+      if(pickable){
+        b.setAttribute("role","button");
+        b.setAttribute("aria-label","抽第 " + (i+1) + " 張牌");
+        (function(idx){
+          b.addEventListener("click", function(){
+            if(pickResolve){ var r = pickResolve; pickResolve = null; r(idx); }
+          });
+        })(i);
+      }
+      fan.appendChild(b);
+    }
+    layoutFan(fan, cssPx("--back-w"));
+  }
+  function clearDrawFan(){ $("drawFan").innerHTML = ""; }
+
+  /* ---------- game logic ---------- */
+  function activePlayers(){
+    return PLAYERS.filter(function(p){ return state.hands[p.id].length > 0; });
+  }
+  function nextActive(fromId){
+    for(var k=1;k<=4;k++){
+      var id = (fromId + k) % 4;
+      if(state.hands[id].length > 0) return id;
+    }
+    return -1;
+  }
+  // assign ranks to anyone newly empty; returns true if game over
+  function checkRanks(priority){
+    var order = (priority || []).concat([0,1,2,3])
+      .filter(function(id,i,a){ return a.indexOf(id)===i; })
+      .map(function(id){ return PLAYERS[id]; });
+    order.forEach(function(p){
+      if(state.hands[p.id].length===0 && !state.ranks[p.id]){
+        state.rankCount++;
+        state.ranks[p.id] = state.rankCount;
+      }
+    });
+    var left = activePlayers();
+    if(left.length===1){
+      state.ranks[left[0].id] = 4;
+      state.over = true;
+      state.loser = left[0].id;
+      return true;
+    }
+    return false;
+  }
+
+  // remove all pairs from a hand; returns list of discarded pairs
+  function discardAllPairs(hand){
+    var pairs = [], i = 0;
+    while(i < hand.length){
+      var c = hand[i];
+      if(c.rank === "JOKER"){ i++; continue; }
+      var j = -1;
+      for(var k=i+1;k<hand.length;k++){ if(hand[k].rank===c.rank){ j=k; break; } }
+      if(j>=0){
+        pairs.push([hand[j], hand[i]]);
+        hand.splice(j,1); hand.splice(i,1);
+      }else i++;
+    }
+    return pairs;
+  }
+
+  // AI picks a position only (never peeks): edges are tempting,
+  // sometimes hesitates over one card then takes another.
+  function aiPickIndex(n){
+    if(n===1) return 0;
+    var weights = [];
+    for(var i=0;i<n;i++){
+      var edge = Math.min(i, n-1-i);
+      weights.push(edge===0 ? 3.2 : edge===1 ? 1.6 : 1);
+    }
+    var total = weights.reduce(function(a,b){return a+b;},0);
+    var r = Math.random()*total;
+    for(var i2=0;i2<n;i2++){ r -= weights[i2]; if(r<=0) return i2; }
+    return n-1;
+  }
+
+  async function playTurn(drawerId, myGen){
+    var targetId = nextActive(drawerId);
+    var drawer = PLAYERS[drawerId], target = PLAYERS[targetId];
+    renderSeats(drawerId, targetId);
+    renderMyHand(-1,-1);
+
+    var idx;
+    if(drawerId===0){
+      setCenter("輪到你抽牌");
+      setStatus("點一張" + target.name + "（" + target.pos + "）的牌背，抽過來！");
+      renderDrawFan(targetId, true);
+      idx = await new Promise(function(r){ pickResolve = r; });
+      if(myGen!==gen || idx<0) return -1;
+      var fan = $("drawFan");
+      if(fan.children[idx]) fan.children[idx].classList.add("lifted");
+      await sleep(320); if(myGen!==gen) return -1;
+    }else{
+      setCenter(drawer.name + " 抽 " + target.name + " 的牌");
+      setStatus(drawer.name + " 正在挑牌…");
+      renderDrawFan(targetId, false);
+      await sleep(650 + Math.random()*350); if(myGen!==gen) return -1;
+      idx = aiPickIndex(state.hands[targetId].length);
+      var fan2 = $("drawFan");
+      // occasional hesitation: hover one card, then take another
+      if(Math.random() < 0.3 && state.hands[targetId].length > 2){
+        var fake = aiPickIndex(state.hands[targetId].length);
+        if(fake!==idx && fan2.children[fake]){
+          fan2.children[fake].classList.add("lifted");
+          setStatus(drawer.name + " 猶豫了一下…");
+          await sleep(550); if(myGen!==gen) return -1;
+          fan2.children[fake].classList.remove("lifted");
+          await sleep(220); if(myGen!==gen) return -1;
+        }
+      }
+      if(fan2.children[idx]) fan2.children[idx].classList.add("lifted");
+      if(targetId===0) renderMyHand(-1, idx); // show which of your cards is taken
+      await sleep(480); if(myGen!==gen) return -1;
+    }
+
+    // transfer the card
+    var card = state.hands[targetId].splice(idx,1)[0];
+    state.hands[drawerId].push(card);
+    clearDrawFan(); setCenter("");
+
+    var msg;
+    if(drawerId===0){
+      msg = "你從" + target.name + "手上抽到 " +
+        (card.rank==="JOKER" ? "鬼牌！小心別被發現" : card.suit + card.rank);
+      renderMyHand(state.hands[0].length-1, -1);
+    }else if(targetId===0){
+      msg = drawer.name + " 從你手上抽走一張牌" +
+        (card.rank==="JOKER" ? "——鬼牌被抽走了！" : "");
+      renderMyHand(-1,-1);
+    }else{
+      msg = drawer.name + " 從" + target.name + "手上抽了一張牌";
+    }
+    setStatus(msg);
+    renderSeats(drawerId, -1);
+
+    // pair check for the drawn card
+    var hand = state.hands[drawerId];
+    var mateIdx = -1;
+    if(card.rank!=="JOKER"){
+      for(var i=0;i<hand.length-1;i++){
+        if(hand[i].rank===card.rank){ mateIdx=i; break; }
+      }
+    }
+    await sleep(620); if(myGen!==gen) return -1;
+    if(mateIdx>=0){
+      var mate = hand[mateIdx];
+      hand.splice(hand.length-1,1);
+      hand.splice(mateIdx,1);
+      state.discarded++;
+      renderDiscard([mate, card]);
+      setStatus((drawerId===0 ? "你" : drawer.name) + " 湊成一對 " + rankLabel(card.rank) + "，丟掉！");
+      if(drawerId===0) renderMyHand(-1,-1);
+      renderSeats(drawerId, -1);
+      await sleep(700); if(myGen!==gen) return -1;
+    }
+
+    var wasOut = PLAYERS.map(function(p){ return !!state.ranks[p.id]; });
+    var over = checkRanks([targetId, drawerId]);
+    renderSeats(-1,-1); renderMyHand(-1,-1);
+    PLAYERS.forEach(function(p){
+      if(!wasOut[p.id] && state.ranks[p.id] && state.ranks[p.id]<4){
+        setStatus((p.id===0 ? "你" : p.name) + " 手牌丟光，第 " + state.ranks[p.id] + " 名安全下莊！");
+      }
+    });
+    if(over) return -2;
+    await sleep(380); if(myGen!==gen) return -1;
+    // next drawer: next active player after current drawer
+    return nextActive(drawerId);
+  }
+
+  async function runGame(myGen){
+    // initial pair discard, one player at a time
+    for(var pid=0; pid<4; pid++){
+      var pairs = discardAllPairs(state.hands[pid]);
+      if(pairs.length){
+        for(var i=0;i<pairs.length;i++){
+          state.discarded++;
+          renderDiscard(pairs[i]);
+        }
+        setStatus((pid===0 ? "你" : PLAYERS[pid].name) + " 開局丟掉 " + pairs.length + " 對牌");
+        renderSeats(pid,-1); renderMyHand(-1,-1);
+        await sleep(750); if(myGen!==gen) return;
+      }
+    }
+    if(checkRanks()){ finishGame(); return; }
+    renderSeats(-1,-1); renderMyHand(-1,-1);
+
+    var drawer = state.firstDrawer;
+    // the chosen first drawer may already be out (all pairs discarded)
+    while(state.hands[drawer].length===0) drawer = (drawer+1) % 4;
+    setStatus("開局完成，由" + (drawer===0 ? "你" : PLAYERS[drawer].name) + "先抽牌");
+    await sleep(700); if(myGen!==gen) return;
+
+    var guard = 0;
+    while(!state.over && guard++ < 2000){
+      var next = await playTurn(drawer, myGen);
+      if(myGen!==gen || next===-1) return;
+      if(next===-2) break;
+      drawer = next;
+    }
+    if(myGen===gen) finishGame();
+  }
+
+  function finishGame(){
+    renderSeats(-1,-1); renderMyHand(-1,-1);
+    clearDrawFan(); setCenter("");
+    var loser = PLAYERS[state.loser];
+    var s = loadStats();
+    if(state.loser===0) s.lose++; else s.win++;
+    saveStats(s);
+    setStatus(state.loser===0 ? "鬼牌最後留在你手上，這局輸了！" :
+      loser.name + " 拿到鬼牌，你安全下莊！");
+    $("endTitle").textContent = state.loser===0 ? "鬼牌在你手上！" : "你安全下莊！";
+    $("endText").textContent = state.loser===0
+      ? "最後一張鬼牌沒人抽走，下次把鬼牌藏中間一點，或放邊邊引誘別人抽。"
+      : loser.name + " 最後握著鬼牌，你是第 " + state.ranks[0] + " 名下莊。";
+    var order = PLAYERS.slice().sort(function(a,b){ return state.ranks[a.id]-state.ranks[b.id]; });
+    $("rankList").innerHTML = order.map(function(p){
+      var r = state.ranks[p.id];
+      return '<li class="' + (p.id===0 ? "me " : "") + (r===4 ? "loser" : "") + '">' +
+        '<span class="r">' + (r===4 ? "鬼牌" : "第 " + r + " 名") + "</span>" +
+        '<span class="avatar" style="background:' + p.color + ';width:34px;height:34px;font-size:15px;">' +
+        (p.id===0 ? "你" : p.name.charAt(1)) + "</span>" +
+        "<span>" + p.name + (p.id===0 ? "" : "（" + p.pos + "）") + "</span></li>";
+    }).join("");
+    $("endStats").textContent = statsText();
+    renderSeats(-1,-1);
+    var g = gen;
+    setTimeout(function(){ if(g===gen) $("endOverlay").classList.add("show"); }, 650);
+  }
+
+  function newGame(){
+    gen++;
+    if(pickResolve){ var r = pickResolve; pickResolve = null; r(-1); }
+    $("endOverlay").classList.remove("show");
+
+    var deck = [];
+    SUITS.forEach(function(suit){
+      RANKS.forEach(function(rank){ deck.push({suit:suit, rank:rank}); });
+    });
+    deck.push({suit:"", rank:"JOKER"});
+    shuffle(deck);
+
+    var hands = [[],[],[],[]];
+    deck.forEach(function(c,i){ hands[i%4].push(c); });
+    hands.forEach(function(h){ shuffle(h); });
+
+    state = {
+      hands: hands,
+      ranks: [0,0,0,0],
+      rankCount: 0,
+      discarded: 0,
+      over: false,
+      loser: -1,
+      firstDrawer: Math.floor(Math.random()*4)
+    };
+    $("lastPair").innerHTML = "";
+    renderDiscard(null);
+    setCenter("");
+    clearDrawFan();
+    setStatus("發牌完成，正在丟掉手上的對子…");
+    renderSeats(-1,-1);
+    renderMyHand(-1,-1);
+    runGame(gen);
+  }
+
+  /* ---------- your hand: drag to reorder / shuffle / sort ---------- */
+  var drag = null;
+  $("myHand").addEventListener("pointerdown", function(e){
+    var el = e.target.closest(".card");
+    if(!el || !state) return;
+    drag = {idx:+el.dataset.idx, startX:e.clientX, el:el, moved:false};
+    el.setPointerCapture(e.pointerId);
+    el.classList.add("dragging");
+  });
+  $("myHand").addEventListener("pointermove", function(e){
+    if(!drag) return;
+    var dx = e.clientX - drag.startX;
+    if(Math.abs(dx) > 4) drag.moved = true;
+    drag.el.style.transform = "translate(" + dx + "px,-14px)";
+  });
+  function endDrag(e){
+    if(!drag) return;
+    var hand = state.hands[0];
+    var box = $("myHand");
+    var step = hand.length > 1
+      ? Math.max(14, Math.min(cssPx("--card-w")*0.66, (box.clientWidth - cssPx("--card-w"))/(hand.length-1)))
+      : cssPx("--card-w");
+    var shift = Math.round((e.clientX - drag.startX) / step);
+    var to = Math.max(0, Math.min(hand.length-1, drag.idx + shift));
+    if(to !== drag.idx){
+      var c = hand.splice(drag.idx,1)[0];
+      hand.splice(to,0,c);
+    }
+    drag = null;
+    renderMyHand(-1,-1);
+  }
+  $("myHand").addEventListener("pointerup", endDrag);
+  $("myHand").addEventListener("pointercancel", endDrag);
+
+  $("shuffleBtn").addEventListener("click", function(){
+    if(!state || state.over) return;
+    shuffle(state.hands[0]);
+    renderMyHand(-1,-1);
+    setStatus("手牌已隨機重排，鬼牌藏好了嗎？");
+  });
+  $("sortBtn").addEventListener("click", function(){
+    if(!state || state.over) return;
+    var order = {};
+    RANKS.forEach(function(r,i){ order[r]=i; });
+    order["JOKER"] = 99;
+    state.hands[0].sort(function(a,b){ return order[a.rank]-order[b.rank]; });
+    renderMyHand(-1,-1);
+  });
+
+  /* ---------- controls ---------- */
+  $("newBtn").addEventListener("click", newGame);
+  $("againBtn").addEventListener("click", newGame);
+  $("endClose").addEventListener("click", function(){ $("endOverlay").classList.remove("show"); });
+  $("rulesBtn").addEventListener("click", function(){ $("rulesOverlay").classList.add("show"); });
+  $("rulesClose").addEventListener("click", function(){ $("rulesOverlay").classList.remove("show"); });
+  $("speedBtn").addEventListener("click", function(){
+    fast = !fast;
+    $("speedBtn").textContent = fast ? "速度：快速" : "速度：正常";
+  });
+  window.addEventListener("resize", function(){
+    if(!state) return;
+    layoutFan($("myHand"), cssPx("--card-w"));
+    layoutFan($("drawFan"), cssPx("--back-w"));
+  });
+
+  newGame();
+})();
+</script>
+</body>
+</html>
