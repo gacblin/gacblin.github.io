@@ -1,0 +1,965 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>大老二</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang TC", "PingFang SC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    color: #f3ecd9;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #1e6b4a 0%, #14513a 45%, #0b3527 100%);
+    min-height: 100dvh;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  button { font-family: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+
+  .wrap {
+    max-width: 600px; margin: 0 auto;
+    padding: 8px 12px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+    min-height: 100dvh;
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+  .back {
+    color: #ffe9a8; text-decoration: none; font-size: 15px; font-weight: 700;
+    padding: 9px 10px; border: 1px solid rgba(255,233,168,.45); border-radius: 999px;
+    background: rgba(0,0,0,.25); white-space: nowrap; line-height: 1;
+  }
+  .title {
+    flex: 1; text-align: center; margin: 0;
+    font-family: "Songti TC", "PMingLiU", serif;
+    font-size: 24px; letter-spacing: .35em; text-indent: .35em; color: #ffe9a8;
+    text-shadow: 0 2px 6px rgba(0,0,0,.5);
+  }
+  .topbtn {
+    min-height: 38px; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid rgba(255,233,168,.45); background: rgba(0,0,0,.25);
+    color: #f3ecd9; font-size: 14px; font-weight: 700; white-space: nowrap;
+  }
+  .roundline { text-align: center; font-size: 13px; color: #cfe3d2; margin-top: -4px; }
+  .roundline b { color: #ffe9a8; }
+
+  /* ---------- opponents ---------- */
+  .opps { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .opp {
+    background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 14px; padding: 7px 8px 8px; text-align: center; position: relative;
+    transition: border-color .2s, background .2s;
+  }
+  .opp.turn { border-color: #ffd75e; background: rgba(90,70,0,.35); box-shadow: 0 0 0 1px #ffd75e inset; }
+  .opp .name { font-size: 14px; font-weight: 800; }
+  .opp .name .who { font-size: 11px; font-weight: 600; color: #b9d2bd; }
+  .opp .countrow { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 4px; }
+  .backstack { position: relative; width: 26px; height: 34px; flex: none; }
+  .backstack i {
+    position: absolute; inset: 0; border-radius: 4px; border: 1.5px solid #e8e2d0;
+    background: repeating-linear-gradient(45deg, #8e2434 0 4px, #6e1826 4px 8px);
+    box-shadow: 0 1px 3px rgba(0,0,0,.5);
+  }
+  .backstack i:nth-child(2) { transform: translate(3px,-2px) rotate(4deg); }
+  .backstack i:nth-child(3) { transform: translate(6px,-3px) rotate(8deg); }
+  .opp .cnt { font-size: 22px; font-weight: 900; line-height: 1; }
+  .opp .cnt small { font-size: 12px; font-weight: 700; color: #cfe3d2; }
+  .opp .cnt.danger { color: #ff8a7a; }
+  .opp .score { font-size: 12px; color: #ffe9a8; margin-top: 3px; font-weight: 700; }
+  .opp .badge {
+    margin-top: 4px; font-size: 12px; min-height: 17px; color: #d9ead9;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .opp .badge.pass { color: #9fb8a4; font-style: italic; }
+  .opp .badge.act { color: #ffd75e; font-weight: 800; }
+
+  /* ---------- table centre ---------- */
+  .table {
+    position: relative; border-radius: 50% / 46%;
+    background: radial-gradient(80% 100% at 50% 40%, rgba(255,255,255,.10), rgba(0,0,0,.18) 78%);
+    border: 2px dashed rgba(255,233,168,.35);
+    min-height: 124px; padding: 12px 16px 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  }
+  .table .who-played { font-size: 14px; font-weight: 800; color: #ffe9a8; min-height: 19px; text-align: center; }
+  .table .played { display: flex; justify-content: center; min-height: 58px; align-items: center; }
+  .table .empty-note { color: #b9d2bd; font-size: 15px; font-weight: 700; text-align: center; padding: 8px 18px; }
+  .status {
+    text-align: center; font-size: 15.5px; font-weight: 800; line-height: 1.35;
+    min-height: 42px; display: flex; align-items: center; justify-content: center; padding: 0 6px;
+  }
+  .status.warn { color: #ffb3a3; }
+  .status.good { color: #a8e6a1; }
+
+  /* ---------- cards ---------- */
+  .card {
+    position: relative; flex: none;
+    background: linear-gradient(160deg, #fffdf4, #f1ead6);
+    border: 1px solid #b8ad8f; border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,.45);
+    color: #20242b; padding: 0; text-align: left;
+  }
+  .card.red { color: #c0272d; }
+  .card .corner { position: absolute; top: 3px; left: 5px; line-height: 1.02; font-weight: 900; }
+  .card .corner .r { display: block; }
+  .card .corner .s { display: block; }
+  .card .pip { position: absolute; right: 5px; bottom: 2px; line-height: 1; opacity: .9; }
+  .card.small { width: 42px; height: 58px; margin-left: -12px; }
+  .card.small:first-child { margin-left: 0; }
+  .card.small .corner .r { font-size: 16px; }
+  .card.small .corner .s { font-size: 13px; }
+  .card.small .pip { font-size: 20px; }
+
+  /* ---------- your hand ---------- */
+  .handhead { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .handhead .me { font-weight: 900; font-size: 15px; }
+  .handhead .myscore { color: #ffe9a8; font-weight: 800; }
+  .selinfo { flex: 1; text-align: right; font-size: 13.5px; font-weight: 700; color: #cfe3d2; min-height: 18px; }
+  .selinfo.ok { color: #a8e6a1; }
+  .selinfo.bad { color: #ffb3a3; }
+  .sortbtn {
+    min-height: 36px; padding: 5px 11px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    border: 1px solid rgba(255,255,255,.3); background: rgba(0,0,0,.25); color: #f3ecd9; white-space: nowrap;
+  }
+  .hand {
+    display: flex; flex-wrap: wrap; gap: 8px 5px; justify-content: center;
+    padding-top: 16px; /* room for selected cards to rise */
+  }
+  .hand .card {
+    width: calc((100% - 30px) / 7); max-width: 74px; aspect-ratio: 5 / 7;
+    transition: transform .13s ease, box-shadow .13s ease, border-color .13s ease;
+  }
+  .hand .card .corner .r { font-size: clamp(16px, 5.2vw, 22px); }
+  .hand .card .corner .s { font-size: clamp(13px, 4.2vw, 18px); }
+  .hand .card .pip { font-size: clamp(20px, 6.5vw, 30px); }
+  .hand .card.sel {
+    transform: translateY(-15px);
+    border-color: #e8a812; box-shadow: 0 0 0 2.5px #ffd75e, 0 8px 14px rgba(0,0,0,.5);
+    background: linear-gradient(160deg, #fff6d8, #ffeec0);
+  }
+  .hand .card:disabled { opacity: .92; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  .hand.shake { animation: shake .28s ease 2; }
+  @media (prefers-reduced-motion: reduce) {
+    .hand .card { transition: none; }
+    .hand.shake { animation: none; }
+  }
+
+  /* ---------- action buttons ---------- */
+  .actions { display: flex; gap: 9px; margin-top: auto; padding-top: 4px; }
+  .actions button {
+    flex: 1; min-height: 54px; border-radius: 14px; font-size: 18px; font-weight: 900;
+    border: 1px solid rgba(255,255,255,.25); color: #f3ecd9; background: rgba(0,0,0,.32);
+  }
+  .actions button:active:not(:disabled) { transform: translateY(1px); }
+  .actions #btnPlay {
+    flex: 1.5; background: linear-gradient(180deg, #e8b93c, #c98f14); color: #2b1d00;
+    border-color: #ffe9a8; box-shadow: 0 4px 12px rgba(0,0,0,.45);
+  }
+  .actions button:disabled { opacity: .38; box-shadow: none; }
+
+  /* 短螢幕：壓縮桌面與間距，讓手牌和按鈕同畫面 */
+  @media (max-height: 720px) {
+    .wrap { gap: 5px; padding-top: 5px; }
+    .title { font-size: 20px; }
+    .roundline { display: none; }
+    .opp { padding: 5px 6px 6px; }
+    .opp .cnt { font-size: 19px; }
+    .backstack { width: 22px; height: 29px; }
+    .table { min-height: 96px; padding: 8px 14px 6px; }
+    .status { min-height: 34px; font-size: 14.5px; }
+    .hand { padding-top: 15px; gap: 6px 5px; }
+    .hand .card { max-width: 62px; }
+    .actions button { min-height: 50px; }
+  }
+
+  /* ---------- modals ---------- */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(4,20,14,.72); z-index: 20;
+    display: none; align-items: center; justify-content: center; padding: 18px;
+  }
+  .overlay.open { display: flex; }
+  .panel {
+    background: #fdf8ea; color: #26302a; border-radius: 18px; max-width: 480px; width: 100%;
+    max-height: 86dvh; overflow-y: auto; padding: 20px 20px 16px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.6);
+  }
+  .panel h2 { margin: 0 0 10px; font-size: 21px; text-align: center; }
+  .panel h3 { margin: 14px 0 5px; font-size: 15.5px; color: #14513a; }
+  .panel p, .panel li { font-size: 14.5px; line-height: 1.65; }
+  .panel ul { margin: 4px 0; padding-left: 20px; }
+  .panel .closebtn, .panel .nextbtn {
+    display: block; width: 100%; min-height: 50px; margin-top: 16px; border: none; border-radius: 13px;
+    background: linear-gradient(180deg, #1e7a52, #14513a); color: #fff; font-size: 17px; font-weight: 900;
+  }
+  .result-table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 6px; }
+  .result-table th, .result-table td { padding: 7px 6px; text-align: center; border-bottom: 1px solid #e3d9bd; }
+  .result-table th { color: #14513a; font-size: 13px; }
+  .result-table .win td { font-weight: 900; background: #fff3cf; }
+  .pos { color: #1e7a52; font-weight: 900; }
+  .neg { color: #c0272d; font-weight: 900; }
+  .winner-line { text-align: center; font-size: 19px; font-weight: 900; color: #14513a; margin: 2px 0 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back" href="../index.html">← 回首頁</a>
+    <h1 class="title">大老二</h1>
+    <button class="topbtn" id="btnHelp" type="button">說明</button>
+    <button class="topbtn" id="btnRestart" type="button">重開本局</button>
+  </div>
+  <div class="roundline" id="roundLine"></div>
+
+  <div class="opps" id="opps"></div>
+
+  <div class="table">
+    <div class="who-played" id="whoPlayed"></div>
+    <div class="played" id="played"></div>
+  </div>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+
+  <div class="handhead">
+    <span class="me">你的手牌</span>
+    <span class="myscore" id="myScore"></span>
+    <span class="selinfo" id="selInfo"></span>
+    <button class="sortbtn" id="btnSort" type="button">依花色排</button>
+  </div>
+  <div class="hand" id="hand"></div>
+
+  <div class="actions">
+    <button id="btnHint" type="button">💡 提示</button>
+    <button id="btnPass" type="button">Pass</button>
+    <button id="btnPlay" type="button">出牌</button>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay" role="dialog" aria-modal="true" aria-label="遊戲說明">
+  <div class="panel">
+    <h2>大老二玩法</h2>
+    <h3>基本規則（台灣常見打法）</h3>
+    <ul>
+      <li>你和 3 位電腦玩家對打，每人 13 張。拿到<b>梅花 3</b> 的人先出，第一手必須包含梅花 3。</li>
+      <li>點數大小：<b>2 最大</b>，再來 A、K、Q、J、10……3 最小。花色大小：黑桃 &gt; 紅心 &gt; 方塊 &gt; 梅花。</li>
+      <li>先把手牌全部出完的人獲勝。</li>
+    </ul>
+    <h3>牌型</h3>
+    <ul>
+      <li><b>單張、對子、三條</b>：比點數，點數相同比最大花色。</li>
+      <li><b>五張牌型</b>由小到大：順子 &lt; 同花 &lt; 葫蘆 &lt; 鐵支（四條＋一張）&lt; 同花順。同型比最大牌（葫蘆比三條、鐵支比四條）。</li>
+      <li>順子是連續五張，3-4-5-6-7 最小，J-Q-K-A-2 最大（不能繞回來，如 Q-K-A-2-3 不算）。</li>
+    </ul>
+    <h3>跟牌與 Pass</h3>
+    <ul>
+      <li>跟牌必須出<b>相同張數</b>且更大的牌；五張牌可以用更大的五張牌型壓（例如同花壓順子）。</li>
+      <li>不想跟或跟不起可以 <b>Pass</b>，但 Pass 之後<b>本輪不能再跟</b>，要等下一輪。</li>
+      <li>其他三家都 Pass 後，由最後出牌的人自由領出新的一輪。領出的人不能 Pass。</li>
+    </ul>
+    <h3>計分（簡化版）</h3>
+    <ul>
+      <li>輸家依剩餘張數扣分：剩 1～9 張每張扣 1 分，剩 10～12 張每張扣 2 分，13 張全留每張扣 3 分。</li>
+      <li>手上每留一張 <b>2</b>，扣分再加倍一次（留兩張 2 就變 4 倍）。</li>
+      <li>贏家得到三位輸家扣分的總和，分數累計到下一局。</li>
+    </ul>
+    <h3>操作</h3>
+    <ul>
+      <li>點手牌選取（會浮起來），再按「出牌」；選錯再點一次取消。</li>
+      <li>「提示」會幫你找一組可以出的牌，再按一次換下一組。</li>
+      <li>電腦玩家不會偷看你的手牌，只依場上資訊出牌；下家快出完時他們會出大牌攔截。</li>
+    </ul>
+    <button class="closebtn" id="btnCloseHelp" type="button">知道了，開始玩</button>
+  </div>
+</div>
+
+<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-label="本局結算">
+  <div class="panel">
+    <h2 id="resultTitle">本局結算</h2>
+    <div class="winner-line" id="winnerLine"></div>
+    <table class="result-table">
+      <thead><tr><th>玩家</th><th>剩餘</th><th>本局</th><th>累計</th></tr></thead>
+      <tbody id="resultBody"></tbody>
+    </table>
+    <button class="nextbtn" id="btnNext" type="button">下一局</button>
+  </div>
+</div>
+
+<script>
+/* ================= 大老二核心邏輯（純函數，可獨立測試） ================= */
+var BigTwo = (function () {
+  'use strict';
+  // 牌：{ r: 3..15（11=J,12=Q,13=K,14=A,15=2）, s: 0=梅花,1=方塊,2=紅心,3=黑桃, id }
+  var SUITS = ['♣', '♦', '♥', '♠'];
+  var FIVE_ORDER = { straight: 1, flush: 2, fullhouse: 3, four: 4, straightflush: 5 };
+  var TYPE_NAME = {
+    single: '單張', pair: '對子', triple: '三條',
+    straight: '順子', flush: '同花', fullhouse: '葫蘆',
+    four: '鐵支', straightflush: '同花順'
+  };
+
+  function rankLabel(r) {
+    if (r === 15) return '2';
+    if (r === 14) return 'A';
+    if (r === 13) return 'K';
+    if (r === 12) return 'Q';
+    if (r === 11) return 'J';
+    return String(r);
+  }
+  function cardName(c) { return SUITS[c.s] + rankLabel(c.r); }
+  function isClub3(c) { return c.r === 3 && c.s === 0; }
+
+  function makeDeck() {
+    var deck = [], id = 0;
+    for (var r = 3; r <= 15; r++)
+      for (var s = 0; s <= 3; s++) deck.push({ r: r, s: s, id: id++ });
+    return deck;
+  }
+  function shuffle(deck, rng) {
+    rng = rng || Math.random;
+    for (var i = deck.length - 1; i > 0; i--) {
+      var j = Math.floor(rng() * (i + 1));
+      var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+    }
+    return deck;
+  }
+  function sortHand(hand, mode) {
+    return hand.slice().sort(function (a, b) {
+      if (mode === 'suit') return (b.s - a.s) || (a.r - b.r);
+      return (a.r - b.r) || (b.s - a.s);
+    });
+  }
+
+  // 判定牌型，回傳 {type,name,size,key:[比較鍵]} 或 null（不合法）
+  function evaluate(cards) {
+    if (!cards || !cards.length) return null;
+    var cs = cards.slice().sort(function (a, b) { return (a.r - b.r) || (a.s - b.s); });
+    var n = cs.length;
+    if (n === 1) return { type: 'single', name: TYPE_NAME.single, size: 1, key: [cs[0].r, cs[0].s] };
+    if (n === 2 || n === 3) {
+      for (var i = 1; i < n; i++) if (cs[i].r !== cs[0].r) return null;
+      var maxS = Math.max.apply(null, cs.map(function (c) { return c.s; }));
+      var t = n === 2 ? 'pair' : 'triple';
+      return { type: t, name: TYPE_NAME[t], size: n, key: [cs[0].r, maxS] };
+    }
+    if (n !== 5) return null;
+    var counts = {}; // rank -> [cards]
+    cs.forEach(function (c) { (counts[c.r] = counts[c.r] || []).push(c); });
+    var ranks = Object.keys(counts).map(Number).sort(function (a, b) { return a - b; });
+    var isFlush = cs.every(function (c) { return c.s === cs[0].s; });
+    var isStraight = ranks.length === 5 && ranks[4] - ranks[0] === 4;
+    if (isStraight && isFlush)
+      return { type: 'straightflush', name: TYPE_NAME.straightflush, size: 5, key: [ranks[4], cs[0].s] };
+    if (ranks.length === 2) {
+      var a = counts[ranks[0]], b = counts[ranks[1]];
+      if (a.length === 4 || b.length === 4) {
+        var quad = a.length === 4 ? a : b, kick = a.length === 4 ? b[0] : a[0];
+        return { type: 'four', name: TYPE_NAME.four, size: 5, key: [quad[0].r, kick.r, kick.s] };
+      }
+      var trip = a.length === 3 ? a : b, pair = a.length === 3 ? b : a;
+      return { type: 'fullhouse', name: TYPE_NAME.fullhouse, size: 5, key: [trip[0].r, pair[0].r] };
+    }
+    if (isFlush) {
+      var desc = cs.map(function (c) { return c.r; }).sort(function (x, y) { return y - x; });
+      return { type: 'flush', name: TYPE_NAME.flush, size: 5, key: desc.concat([cs[0].s]) };
+    }
+    if (isStraight) {
+      var top = cs[cs.length - 1];
+      return { type: 'straight', name: TYPE_NAME.straight, size: 5, key: [top.r, top.s] };
+    }
+    return null;
+  }
+
+  // 比較兩個牌型：>0 表示 a 比 b 大；張數不同回傳 null
+  function compareCombo(a, b) {
+    if (!a || !b || a.size !== b.size) return null;
+    if (a.size === 5 && FIVE_ORDER[a.type] !== FIVE_ORDER[b.type])
+      return FIVE_ORDER[a.type] - FIVE_ORDER[b.type];
+    for (var i = 0; i < Math.max(a.key.length, b.key.length); i++) {
+      var d = (a.key[i] || 0) - (b.key[i] || 0);
+      if (d) return d;
+    }
+    return 0;
+  }
+  function beats(cards, targetCombo) {
+    var c = evaluate(cards);
+    return !!c && compareCombo(c, targetCombo) > 0;
+  }
+
+  function describe(cards) {
+    var c = evaluate(cards);
+    if (!c) return cards.map(cardName).join(' ');
+    var cs = cards.slice().sort(function (a, b) { return (a.r - b.r) || (b.s - a.s); });
+    if (c.type === 'single') return '單張 ' + cardName(cs[0]);
+    if (c.type === 'pair') return '對子 ' + rankLabel(cs[0].r);
+    if (c.type === 'triple') return '三條 ' + rankLabel(cs[0].r);
+    if (c.type === 'straight' || c.type === 'straightflush')
+      return c.name + ' ' + rankLabel(cs[0].r) + '–' + rankLabel(cs[4].r);
+    if (c.type === 'flush') return '同花 ' + SUITS[cs[0].s] + rankLabel(cs[4].r) + ' 高';
+    if (c.type === 'fullhouse') return '葫蘆 ' + rankLabel(c.key[0]) + ' 帶 ' + rankLabel(c.key[1]);
+    if (c.type === 'four') return '鐵支 ' + rankLabel(c.key[0]) + ' 帶 ' + rankLabel(c.key[1]);
+    return c.name;
+  }
+
+  function combinations(arr, k) {
+    var out = [];
+    (function rec(start, picked) {
+      if (picked.length === k) { out.push(picked.slice()); return; }
+      for (var i = start; i <= arr.length - (k - picked.length); i++) {
+        picked.push(arr[i]); rec(i + 1, picked); picked.pop();
+      }
+    })(0, []);
+    return out;
+  }
+
+  // 列出某玩家目前所有合法出法：[{cards, combo}]
+  function legalCombos(state, p) {
+    var hand = state.hands[p];
+    var sizes = state.target ? [state.target.combo.size] : [1, 2, 3, 5];
+    var out = [];
+    sizes.forEach(function (k) {
+      if (k > hand.length) return;
+      combinations(hand, k).forEach(function (cards) {
+        var combo = evaluate(cards);
+        if (!combo) return;
+        if (state.firstMove && !cards.some(isClub3)) return;
+        if (state.target && compareCombo(combo, state.target.combo) <= 0) return;
+        out.push({ cards: cards, combo: combo });
+      });
+    });
+    return out;
+  }
+
+  /* ---------- AI 評分 ---------- */
+  // 這組牌是否屬於手上已成型的同花/順子（拆掉要扣成本）
+  function inMadeFive(hand, cards) {
+    if (hand.length < 5 || cards.length >= 5) return false;
+    var rankCount = {}, suitCount = {};
+    hand.forEach(function (c) {
+      rankCount[c.r] = (rankCount[c.r] || 0) + 1;
+      suitCount[c.s] = (suitCount[c.s] || 0) + 1;
+    });
+    if (suitCount[cards[0].s] >= 5 &&
+        cards.every(function (c) { return c.s === cards[0].s; })) return true;
+    var ranks = cards.map(function (c) { return c.r; });
+    if (new Set(ranks).size === ranks.length) {
+      for (var start = 3; start <= 11; start++) {
+        var inWindow = ranks.every(function (r) { return r >= start && r <= start + 4; });
+        if (!inWindow) continue;
+        var complete = true;
+        for (var r = start; r <= start + 4; r++) if (!rankCount[r]) complete = false;
+        if (complete) return true;
+      }
+    }
+    return false;
+  }
+  function breakCost(hand, cards) {
+    var ids = {};
+    cards.forEach(function (c) { ids[c.id] = 1; });
+    var remaining = hand.filter(function (c) { return !ids[c.id]; });
+    var cost = 0, seenRank = {};
+    cards.forEach(function (c) {
+      if (seenRank[c.r]) return;
+      seenRank[c.r] = 1;
+      var remSame = remaining.filter(function (x) { return x.r === c.r; }).length;
+      if (remSame === 1) cost += 6;       // 拆掉對子/三條留一張孤張
+      else if (remSame === 2) cost += 2;  // 拆三條留對子，還可以
+      else if (remSame === 3) cost += 4;
+    });
+    if (inMadeFive(hand, cards)) cost += 4; // 拆掉已成型的同花/順子
+    return cost;
+  }
+  function remainingInfo(hand, cards) {
+    var ids = {};
+    cards.forEach(function (c) { ids[c.id] = 1; });
+    var rem = hand.filter(function (c) { return !ids[c.id]; });
+    var bonus = 0;
+    if (rem.length === 0) bonus -= 100;
+    else if (evaluate(rem)) bonus -= 14;                    // 剩一手就能出完
+    else if (rem.length === 1) bonus += rem[0].r >= 14 ? -8 : 16; // 留孤張：大牌好、小牌慘
+    return bonus;
+  }
+  function strength(move) {
+    var c = move.combo;
+    if (c.size === 5) return FIVE_ORDER[c.type] * 100 + c.key[0] * 2 + (c.key[1] || 0) * 0.1;
+    return c.key[0] * 2 + c.key[1] * 0.3;
+  }
+  function leadScore(hand, move) {
+    var cards = move.cards, c = move.combo;
+    var avg = cards.reduce(function (s, x) { return s + x.r; }, 0) / cards.length;
+    var twos = cards.filter(function (x) { return x.r === 15; }).length;
+    var aces = cards.filter(function (x) { return x.r === 14; }).length;
+    var score = -cards.length * 7 + avg * 1.6
+      + breakCost(hand, cards) * 1.2
+      + twos * 22 + aces * 5 + remainingInfo(hand, cards);
+    if (c.size === 5) score += -6 + (FIVE_ORDER[c.type] - 1) * 5; // 保留鐵支/同花順壓陣
+    if (c.size === 1 && cards[0].r <= 5) score -= 4;               // 先丟小孤張
+    if (hand.length <= 6) score -= cards.length * 4;                // 尾盤加速出完
+    return score;
+  }
+  function followScore(hand, move) {
+    var cards = move.cards, c = move.combo;
+    var twos = cards.filter(function (x) { return x.r === 15; }).length;
+    var aces = cards.filter(function (x) { return x.r === 14; }).length;
+    var s = c.size === 5 ? FIVE_ORDER[c.type] * 14 + c.key[0] : c.key[0] * 2 + c.key[1] * 0.3;
+    return s + breakCost(hand, cards) * 1.5
+      + twos * 18 + aces * 4 + remainingInfo(hand, cards);
+  }
+  // 依「建議順序」排序合法出法（提示與 AI 共用）
+  function rankedCombos(state, p) {
+    var hand = state.hands[p];
+    var moves = legalCombos(state, p);
+    var scoreFn = state.target ? followScore : leadScore;
+    moves.forEach(function (m) { m.score = scoreFn(hand, m); });
+    moves.sort(function (a, b) { return a.score - b.score; });
+    return moves;
+  }
+
+  // AI 決定：回傳要出的牌陣列，或 null 表示 Pass。只看自己手牌與場上資訊。
+  function chooseAiMove(state, p) {
+    var hand = state.hands[p];
+    var moves = rankedCombos(state, p);
+    if (!moves.length) return null;
+    var finishing = moves.filter(function (m) { return m.cards.length === hand.length; });
+    if (finishing.length) return finishing[0].cards;
+
+    var nextP = (p + 1) % 4;
+    var nextCount = state.hands[nextP].length;
+
+    if (state.target) {
+      var targetCount = state.hands[state.target.player].length;
+      // 出牌者只剩 1 張：不壓他下一輪就出完，用最大的壓死
+      if (targetCount <= 1)
+        return moves.slice().sort(function (a, b) { return strength(b) - strength(a); })[0].cards;
+      // 下家只剩 1 張且跟單張：出最大張，不讓他接走
+      if (nextCount === 1 && state.target.combo.size === 1)
+        return moves.slice().sort(function (a, b) { return strength(b) - strength(a); })[0].cards;
+      var best = moves[0];
+      // 保留實力：對方還很多牌時，不用 2 去壓小牌、不用高級五張型壓低級型
+      if (targetCount >= 5 && hand.length >= 7) {
+        var usesTwo = best.cards.some(function (c) { return c.r === 15; });
+        if (usesTwo && state.target.combo.size < 5 && state.target.combo.key[0] <= 10) return null;
+        if (state.target.combo.size === 5 &&
+            FIVE_ORDER[best.combo.type] - FIVE_ORDER[state.target.combo.type] >= 2) return null;
+      }
+      return best.cards;
+    }
+
+    // 領出
+    if (nextCount === 1) {
+      var nonSingle = moves.filter(function (m) { return m.cards.length > 1; });
+      if (nonSingle.length) return nonSingle[0].cards;   // 出多張，下家一張跟不了
+      return moves.slice().sort(function (a, b) { return strength(b) - strength(a); })[0].cards;
+    }
+    return moves[0].cards;
+  }
+
+  /* ---------- 遊戲狀態 ---------- */
+  function createRound(scores, round, rng) {
+    var deck = shuffle(makeDeck(), rng);
+    var hands = [[], [], [], []];
+    deck.forEach(function (c, i) { hands[i % 4].push(c); });
+    hands = hands.map(function (h) { return sortHand(h, 'rank'); });
+    var starter = hands.findIndex(function (h) { return h.some(isClub3); });
+    return {
+      hands: hands, turn: starter, target: null,
+      passed: [false, false, false, false],
+      firstMove: true, finished: false, winner: -1, result: null,
+      playedCount: 0, scores: (scores || [0, 0, 0, 0]).slice(), round: round || 1
+    };
+  }
+
+  function advance(state) {
+    for (var i = 1; i <= 4; i++) {
+      var n = (state.turn + i) % 4;
+      if (state.passed[n]) continue;
+      if (state.target && n === state.target.player) {
+        // 其他三家都 Pass（或已 Pass 鎖定）：最後出牌者自由領出
+        state.target = null;
+        state.passed = [false, false, false, false];
+      }
+      state.turn = n;
+      return;
+    }
+  }
+
+  function settle(state) {
+    var penalties = [0, 0, 0, 0], total = 0;
+    for (var p = 0; p < 4; p++) {
+      if (p === state.winner) continue;
+      var hand = state.hands[p], n = hand.length;
+      var mult = n === 13 ? 3 : (n >= 10 ? 2 : 1);
+      var twos = hand.filter(function (c) { return c.r === 15; }).length;
+      penalties[p] = n * mult * Math.pow(2, twos);
+      total += penalties[p];
+    }
+    var deltas = penalties.map(function (x, p) { return p === state.winner ? total : -x; });
+    for (var q = 0; q < 4; q++) state.scores[q] += deltas[q];
+    state.result = { winner: state.winner, penalties: penalties, deltas: deltas };
+  }
+
+  // 出牌：成功回傳 {ok:true}，失敗回傳 {ok:false,error:'原因'} 且不改狀態
+  function applyPlay(state, p, cards) {
+    if (state.finished) return { ok: false, error: '這一局已經結束了。' };
+    if (state.turn !== p) return { ok: false, error: '還沒輪到你。' };
+    if (!cards || !cards.length) return { ok: false, error: '請先點選要出的牌。' };
+    var handIds = {};
+    state.hands[p].forEach(function (c) { handIds[c.id] = 1; });
+    if (!cards.every(function (c) { return handIds[c.id]; }))
+      return { ok: false, error: '選的牌不在手牌裡。' };
+    var combo = evaluate(cards);
+    if (!combo) {
+      var hint = cards.length === 4
+        ? '四張不能出，要出五張牌型（鐵支也要帶一張湊五張）。'
+        : '這不是合法牌型（單張、對子、三條，或五張的順子/同花/葫蘆/鐵支/同花順）。';
+      return { ok: false, error: hint };
+    }
+    if (state.firstMove && !cards.some(isClub3))
+      return { ok: false, error: '第一手必須包含梅花 3。' };
+    if (state.target) {
+      if (combo.size !== state.target.combo.size)
+        return { ok: false, error: '要跟 ' + state.target.combo.size + ' 張的牌，你選了 ' + combo.size + ' 張。' };
+      if (compareCombo(combo, state.target.combo) <= 0)
+        return { ok: false, error: describe(cards) + ' 壓不過 ' + describe(state.target.cards) + '。' };
+    }
+    var ids = {};
+    cards.forEach(function (c) { ids[c.id] = 1; });
+    state.hands[p] = state.hands[p].filter(function (c) { return !ids[c.id]; });
+    state.playedCount += cards.length;
+    state.target = { player: p, cards: cards.slice(), combo: combo };
+    state.firstMove = false;
+    if (state.hands[p].length === 0) {
+      state.finished = true;
+      state.winner = p;
+      settle(state);
+      return { ok: true };
+    }
+    advance(state);
+    return { ok: true };
+  }
+
+  function applyPass(state, p) {
+    if (state.finished) return { ok: false, error: '這一局已經結束了。' };
+    if (state.turn !== p) return { ok: false, error: '還沒輪到你。' };
+    if (!state.target) return { ok: false, error: '輪到你領出，不能 Pass。' };
+    state.passed[p] = true;
+    advance(state);
+    return { ok: true };
+  }
+
+  return {
+    SUITS: SUITS, TYPE_NAME: TYPE_NAME, FIVE_ORDER: FIVE_ORDER,
+    rankLabel: rankLabel, cardName: cardName, isClub3: isClub3,
+    makeDeck: makeDeck, shuffle: shuffle, sortHand: sortHand,
+    evaluate: evaluate, compareCombo: compareCombo, beats: beats,
+    describe: describe, combinations: combinations, legalCombos: legalCombos,
+    rankedCombos: rankedCombos, chooseAiMove: chooseAiMove,
+    createRound: createRound, applyPlay: applyPlay, applyPass: applyPass
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = BigTwo;
+</script>
+
+<script>
+/* ================= 畫面與互動 ================= */
+(function () {
+  'use strict';
+  var B = BigTwo;
+  var NAMES = ['你', '下家', '對家', '上家'];
+  var SUB = ['', '電腦一', '電腦二', '電腦三'];
+
+  var state = null;
+  var selected = {};        // card id -> true
+  var sortMode = 'rank';
+  var hintIndex = 0;
+  var gameToken = 0;        // 重開時讓舊的 AI 計時器失效
+  var lastActions = ['', '', '', ''];
+  var lastActionKind = ['', '', '', ''];
+  var statusOverride = null; // {text, cls}
+
+  var $ = function (id) { return document.getElementById(id); };
+  var elOpps = $('opps'), elPlayed = $('played'), elWho = $('whoPlayed'),
+      elStatus = $('status'), elHand = $('hand'), elSel = $('selInfo'),
+      elMyScore = $('myScore'), elRound = $('roundLine'),
+      btnPlay = $('btnPlay'), btnPass = $('btnPass'), btnHint = $('btnHint');
+
+  function cardEl(c, cls) {
+    var d = document.createElement('div');
+    d.className = 'card ' + cls + ((c.s === 1 || c.s === 2) ? ' red' : '');
+    d.innerHTML = '<span class="corner"><span class="r">' + B.rankLabel(c.r) +
+      '</span><span class="s">' + B.SUITS[c.s] + '</span></span>' +
+      '<span class="pip">' + B.SUITS[c.s] + '</span>';
+    return d;
+  }
+  function fmtScore(n) { return (n > 0 ? '+' : '') + n; }
+
+  function selectedCards() {
+    return state.hands[0].filter(function (c) { return selected[c.id]; });
+  }
+
+  function render() {
+    elRound.innerHTML = '第 <b>' + state.round + '</b> 局　·　先出完者勝';
+    elMyScore.textContent = '累計 ' + fmtScore(state.scores[0]) + ' 分';
+
+    // 三家電腦（下家、對家、上家）
+    elOpps.innerHTML = '';
+    [1, 2, 3].forEach(function (p) {
+      var n = state.hands[p].length;
+      var box = document.createElement('div');
+      box.className = 'opp' + (state.turn === p && !state.finished ? ' turn' : '');
+      var badge = lastActions[p] || (state.passed[p] ? '已 Pass' : '');
+      var kind = lastActionKind[p];
+      box.innerHTML =
+        '<div class="name">' + NAMES[p] + ' <span class="who">' + SUB[p] + '</span></div>' +
+        '<div class="countrow"><span class="backstack"><i></i><i></i><i></i></span>' +
+        '<span class="cnt' + (n <= 2 && !state.finished ? ' danger' : '') + '">' + n + '<small> 張</small></span></div>' +
+        '<div class="score">累計 ' + fmtScore(state.scores[p]) + ' 分</div>' +
+        '<div class="badge ' + kind + '">' + badge + '</div>';
+      elOpps.appendChild(box);
+    });
+
+    // 桌面上一手
+    elPlayed.innerHTML = '';
+    if (state.target) {
+      elWho.textContent = NAMES[state.target.player] + ' 出了 ' + B.describe(state.target.cards);
+      B.sortHand(state.target.cards, 'rank').forEach(function (c) {
+        elPlayed.appendChild(cardEl(c, 'small'));
+      });
+    } else if (state.finished) {
+      elWho.textContent = NAMES[state.winner] + ' 先出完，獲勝！';
+      elPlayed.innerHTML = '<div class="empty-note">🏆</div>';
+    } else {
+      elWho.textContent = '';
+      elPlayed.innerHTML = '<div class="empty-note">' +
+        (state.firstMove
+          ? NAMES[state.turn] + ' 有梅花 3，先出'
+          : NAMES[state.turn] + ' 自由領出') + '</div>';
+    }
+
+    // 狀態列
+    var st = statusOverride;
+    if (!st) {
+      if (state.finished) st = { text: NAMES[state.winner] + ' 獲勝！看結算後可以再來一局。', cls: 'good' };
+      else if (state.turn === 0) {
+        if (state.firstMove) st = { text: '你有梅花 3，先出（第一手要包含梅花 3）', cls: '' };
+        else if (state.target) st = { text: '輪到你：出比「' + B.describe(state.target.cards) + '」大的 ' + state.target.combo.size + ' 張牌，或 Pass', cls: '' };
+        else st = { text: '輪到你自由領出，選牌後按出牌', cls: '' };
+      } else if (state.passed[0]) st = { text: '你已 Pass，本輪先看他們打…', cls: '' };
+      else st = { text: '輪到' + NAMES[state.turn] + '（' + SUB[state.turn] + '）…', cls: '' };
+    }
+    elStatus.textContent = st.text;
+    elStatus.className = 'status ' + (st.cls || '');
+
+    // 你的手牌
+    elHand.innerHTML = '';
+    var myTurn = state.turn === 0 && !state.finished;
+    B.sortHand(state.hands[0], sortMode).forEach(function (c) {
+      var b = cardEl(c, '');
+      b.tagName; // div 改造成 button 語意
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = b.className + (selected[c.id] ? ' sel' : '');
+      btn.innerHTML = b.innerHTML;
+      btn.setAttribute('aria-label', B.cardName(c));
+      btn.setAttribute('aria-pressed', selected[c.id] ? 'true' : 'false');
+      btn.disabled = !myTurn;
+      btn.addEventListener('click', function () {
+        if (selected[c.id]) delete selected[c.id]; else selected[c.id] = true;
+        hintIndex = 0;
+        statusOverride = null;
+        render();
+      });
+      elHand.appendChild(btn);
+    });
+    if (!state.hands[0].length && state.finished)
+      elHand.innerHTML = '<div class="empty-note" style="color:#ffe9a8;font-weight:800;padding:14px;">手牌出完了！</div>';
+
+    // 選牌即時回饋
+    var sel = selectedCards();
+    if (!sel.length) { elSel.textContent = state.hands[0].length + ' 張'; elSel.className = 'selinfo'; }
+    else {
+      var combo = B.evaluate(sel);
+      var msg, cls;
+      if (!combo) { msg = '已選 ' + sel.length + ' 張：不是合法牌型'; cls = 'bad'; }
+      else if (state.firstMove && state.turn === 0 && !sel.some(B.isClub3)) {
+        msg = B.describe(sel) + '：第一手要含梅花 3'; cls = 'bad';
+      } else if (state.target && combo.size !== state.target.combo.size) {
+        msg = B.describe(sel) + '：要跟 ' + state.target.combo.size + ' 張'; cls = 'bad';
+      } else if (state.target && B.compareCombo(combo, state.target.combo) <= 0) {
+        msg = B.describe(sel) + '：壓不過'; cls = 'bad';
+      } else { msg = B.describe(sel) + ' ✓ 可以出'; cls = 'ok'; }
+      elSel.textContent = msg;
+      elSel.className = 'selinfo ' + cls;
+    }
+
+    btnPlay.disabled = !myTurn;
+    btnHint.disabled = !myTurn;
+    btnPass.disabled = !myTurn || !state.target;
+    $('btnSort').textContent = sortMode === 'rank' ? '依花色排' : '依點數排';
+  }
+
+  function setAction(p, text, kind) {
+    lastActions[p] = text;
+    lastActionKind[p] = kind || '';
+  }
+  function clearActionsIfNewRound(prevTarget) {
+    if (prevTarget && !state.target && !state.finished) {
+      lastActions = ['', '', '', ''];
+      lastActionKind = ['', '', '', ''];
+    }
+  }
+
+  function afterAnyMove(prevTarget) {
+    clearActionsIfNewRound(prevTarget);
+    selected = {};
+    hintIndex = 0;
+    render();
+    if (state.finished) {
+      var token = gameToken;
+      setTimeout(function () { if (token === gameToken) showResult(); }, 900);
+      return;
+    }
+    if (state.turn !== 0) scheduleAi();
+  }
+
+  function scheduleAi() {
+    var token = gameToken;
+    setTimeout(function () {
+      if (token !== gameToken || state.finished || state.turn === 0) return;
+      var p = state.turn;
+      var prevTarget = state.target;
+      var cards = B.chooseAiMove(state, p);
+      if (cards) {
+        var res = B.applyPlay(state, p, cards);
+        if (!res.ok) { // 保險：AI 出法異常時改 Pass/領最小單張，避免卡死
+          if (state.target) B.applyPass(state, p);
+          else B.applyPlay(state, p, [B.sortHand(state.hands[p], 'rank')[0]]);
+          setAction(p, state.target && state.target.player === p ? '出了 ' + B.describe(state.target.cards) : 'Pass', 'act');
+        } else {
+          setAction(p, '出了 ' + B.describe(cards), 'act');
+        }
+      } else {
+        B.applyPass(state, p);
+        setAction(p, 'Pass', 'pass');
+      }
+      statusOverride = null;
+      afterAnyMove(prevTarget);
+    }, 720);
+  }
+
+  function userPlay() {
+    if (state.turn !== 0 || state.finished) return;
+    var sel = selectedCards();
+    var prevTarget = state.target;
+    var res = B.applyPlay(state, 0, sel);
+    if (!res.ok) {
+      statusOverride = { text: res.error, cls: 'warn' };
+      render();
+      elHand.classList.remove('shake');
+      void elHand.offsetWidth;
+      elHand.classList.add('shake');
+      return;
+    }
+    statusOverride = null;
+    setAction(0, '出了 ' + B.describe(sel), 'act');
+    afterAnyMove(prevTarget);
+  }
+
+  function userPass() {
+    if (state.turn !== 0 || state.finished) return;
+    var prevTarget = state.target;
+    var res = B.applyPass(state, 0);
+    if (!res.ok) {
+      statusOverride = { text: res.error, cls: 'warn' };
+      render();
+      return;
+    }
+    statusOverride = null;
+    setAction(0, 'Pass', 'pass');
+    afterAnyMove(prevTarget);
+  }
+
+  function userHint() {
+    if (state.turn !== 0 || state.finished) return;
+    var moves = B.rankedCombos(state, 0);
+    if (!moves.length) {
+      statusOverride = { text: '沒有可以壓過的牌，建議 Pass。', cls: 'warn' };
+      selected = {};
+      render();
+      return;
+    }
+    var m = moves[hintIndex % moves.length];
+    hintIndex++;
+    selected = {};
+    m.cards.forEach(function (c) { selected[c.id] = true; });
+    statusOverride = {
+      text: '提示 ' + ((hintIndex - 1) % moves.length + 1) + '/' + moves.length +
+        '：' + B.describe(m.cards) + '（再按提示換一組）',
+      cls: 'good'
+    };
+    render();
+  }
+
+  function showResult() {
+    var r = state.result;
+    $('resultTitle').textContent = '第 ' + state.round + ' 局結算';
+    $('winnerLine').textContent = r.winner === 0 ? '🎉 你贏了！' : NAMES[r.winner] + '（' + SUB[r.winner] + '）獲勝';
+    var body = $('resultBody');
+    body.innerHTML = '';
+    for (var p = 0; p < 4; p++) {
+      var tr = document.createElement('tr');
+      if (p === r.winner) tr.className = 'win';
+      var remain = p === r.winner ? '出完' :
+        state.hands[p].length + ' 張' +
+        (state.hands[p].some(function (c) { return c.r === 15; })
+          ? '（含 2，加倍）' : '');
+      var d = r.deltas[p];
+      tr.innerHTML = '<td>' + NAMES[p] + (p ? ' ' + SUB[p] : '') + '</td>' +
+        '<td>' + remain + '</td>' +
+        '<td class="' + (d >= 0 ? 'pos' : 'neg') + '">' + fmtScore(d) + '</td>' +
+        '<td>' + fmtScore(state.scores[p]) + '</td>';
+      body.appendChild(tr);
+    }
+    $('resultOverlay').classList.add('open');
+  }
+
+  function newRound(scores, round) {
+    gameToken++;
+    state = B.createRound(scores, round);
+    selected = {};
+    hintIndex = 0;
+    lastActions = ['', '', '', ''];
+    lastActionKind = ['', '', '', ''];
+    statusOverride = null;
+    $('resultOverlay').classList.remove('open');
+    render();
+    if (state.turn !== 0) scheduleAi();
+  }
+
+  btnPlay.addEventListener('click', userPlay);
+  btnPass.addEventListener('click', userPass);
+  btnHint.addEventListener('click', userHint);
+  $('btnSort').addEventListener('click', function () {
+    sortMode = sortMode === 'rank' ? 'suit' : 'rank';
+    render();
+  });
+  $('btnRestart').addEventListener('click', function () {
+    newRound(state.scores, state.round);
+  });
+  $('btnNext').addEventListener('click', function () {
+    newRound(state.scores, state.round + 1);
+  });
+  $('btnHelp').addEventListener('click', function () { $('helpOverlay').classList.add('open'); });
+  $('btnCloseHelp').addEventListener('click', function () { $('helpOverlay').classList.remove('open'); });
+  $('helpOverlay').addEventListener('click', function (e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+
+  newRound([0, 0, 0, 0], 1);
+})();
+</script>
+</body>
+</html>

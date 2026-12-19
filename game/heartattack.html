@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>心臟病</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "PingFang SC",
+      "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    background: #0a2e22;
+    color: #f4efe2;
+    overscroll-behavior: none;
+  }
+  button { font-family: inherit; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible, a:focus-visible { outline: 3px solid #ffd968; outline-offset: 2px; }
+
+  .app {
+    max-width: 600px;
+    margin: 0 auto;
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(120% 90% at 50% 38%, #1d6a4c 0%, #14503a 55%, #0d3d2c 100%);
+    box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 60px rgba(0,0,0,.5);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px 4px;
+  }
+  .back {
+    color: #ffe9a8; text-decoration: none; font-weight: 700; font-size: 15px;
+    padding: 8px 10px; border-radius: 999px;
+    background: rgba(0,0,0,.28); border: 1px solid rgba(255,233,168,.35);
+    min-height: 36px; display: inline-flex; align-items: center;
+    white-space: nowrap;
+  }
+  .title { flex: 1; text-align: center; font-size: 20px; font-weight: 900; letter-spacing: .35em; text-indent: .35em; color: #fff7dd; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .pill-btn {
+    min-height: 36px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(0,0,0,.28); color: #f4efe2;
+    border: 1px solid rgba(255,255,255,.28); font-size: 14px; font-weight: 700;
+    white-space: nowrap;
+  }
+  .pill-btn:active { background: rgba(0,0,0,.45); }
+
+  /* ---------- settings ---------- */
+  .settings {
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    padding: 4px 10px 6px; flex-wrap: wrap;
+  }
+  .set-group { display: flex; align-items: center; gap: 6px; }
+  .set-label { font-size: 13px; color: #cfe6d8; font-weight: 700; }
+  .seg { display: flex; background: rgba(0,0,0,.32); border-radius: 999px; padding: 3px; border: 1px solid rgba(255,255,255,.18); }
+  .seg button {
+    border: 0; background: transparent; color: #cfe6d8;
+    font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+    min-height: 32px; min-width: 48px;
+  }
+  .seg button[aria-pressed="true"] { background: #ffd968; color: #4a3200; }
+
+  /* ---------- arena ---------- */
+  .arena {
+    flex: 1; min-height: 0; position: relative;
+    margin: 2px 10px;
+    border-radius: 22px;
+    border: 2px solid rgba(255,217,104,.28);
+    background:
+      radial-gradient(90% 80% at 50% 45%, rgba(255,255,255,.07), rgba(0,0,0,.12) 75%);
+    overflow: hidden;
+  }
+  .seat {
+    position: absolute; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    z-index: 3; transition: filter .15s;
+  }
+  .seat .who { display: flex; align-items: center; gap: 6px; }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-weight: 900; font-size: 16px; color: #fff;
+    border: 2px solid rgba(255,255,255,.65);
+    box-shadow: 0 3px 8px rgba(0,0,0,.4);
+  }
+  .seat .name { font-size: 14px; font-weight: 800; color: #fff7dd; text-shadow: 0 1px 3px rgba(0,0,0,.6); white-space: nowrap; }
+  .mini-pile {
+    width: 38px; height: 52px; border-radius: 6px; position: relative;
+    background:
+      repeating-linear-gradient(45deg, #b03a3a 0 5px, #93302f 5px 10px);
+    border: 2px solid #f7f2e4;
+    box-shadow: 2px 2px 0 rgba(0,0,0,.35), 4px 4px 0 rgba(247,242,228,.55), 0 6px 10px rgba(0,0,0,.4);
+  }
+  .mini-pile.empty { background: rgba(0,0,0,.25); border-style: dashed; border-color: rgba(255,255,255,.5); box-shadow: none; }
+  .count-badge {
+    position: absolute; right: -11px; bottom: -9px;
+    min-width: 26px; height: 26px; padding: 0 5px; border-radius: 999px;
+    background: #ffd968; color: #4a3200; font-weight: 900; font-size: 15px;
+    display: grid; place-items: center; border: 2px solid #fff7dd;
+    box-shadow: 0 3px 6px rgba(0,0,0,.4);
+  }
+  .seat-status {
+    min-height: 22px; font-size: 12.5px; font-weight: 800; color: #ffe9a8;
+    text-shadow: 0 1px 3px rgba(0,0,0,.7); white-space: nowrap;
+  }
+  .seat-status.slap-in { color: #8df0b2; }
+  .seat-status.slowest { color: #ff9d8a; }
+  .seat.turn .avatar { box-shadow: 0 0 0 3px #ffd968, 0 3px 8px rgba(0,0,0,.4); }
+  .seat.turn .name { color: #ffd968; }
+  .seat.pending .avatar { box-shadow: 0 0 0 3px #ff5a4e, 0 0 14px rgba(255,90,78,.8); }
+
+  .seat-north { top: 8px; left: 50%; transform: translateX(-50%); }
+  .seat-north .who { flex-direction: row; }
+  .seat-west  { left: 8px;  top: 50%; transform: translateY(-58%); }
+  .seat-east  { right: 8px; top: 50%; transform: translateY(-58%); }
+
+  /* center: call number + pile */
+  .center {
+    position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: clamp(10px, 4vw, 26px); z-index: 2;
+  }
+  .call-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .call-label { font-size: 13px; font-weight: 800; color: #cfe6d8; letter-spacing: .2em; text-indent: .2em; }
+  .call-circle {
+    width: clamp(80px, 22vmin, 112px); height: clamp(80px, 22vmin, 112px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff3c4, #ffd968 60%, #e8b83a);
+    color: #5a3d00; display: grid; place-items: center;
+    font-size: clamp(40px, 12vmin, 60px); font-weight: 900; line-height: 1;
+    border: 4px solid #fff7dd;
+    box-shadow: 0 10px 22px rgba(0,0,0,.45), inset 0 -6px 12px rgba(122,84,0,.35);
+  }
+  .call-circle small { display: block; font-size: .34em; font-weight: 900; line-height: 1; margin-top: 1px; }
+  .call-circle .call-num { text-align: center; line-height: .95; }
+  .call-next { white-space: nowrap; font-size: 13px; font-weight: 700; color: #ffe9a8; min-height: 18px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .arena.match .call-circle {
+    background: radial-gradient(circle at 35% 30%, #ffb3a3, #ff5a4e 60%, #d63a2e);
+    color: #fff; border-color: #ffe1da;
+    animation: pulse .38s ease-in-out infinite alternate;
+  }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.13); } }
+
+  .pile-wrap { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .pile-label { font-size: 13px; font-weight: 800; color: #cfe6d8; letter-spacing: .2em; text-indent: .2em; }
+  .pile {
+    position: relative;
+    width: clamp(92px, 25vmin, 124px); aspect-ratio: 5 / 7;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .pile .layer {
+    position: absolute; inset: 0; border-radius: 10px;
+    background: #e9e2cf; border: 1px solid #cfc6ab;
+  }
+  .pile .layer.l1 { transform: translate(4px, 4px) rotate(2deg); }
+  .pile .layer.l2 { transform: translate(-4px, 3px) rotate(-2.5deg); }
+  .pile-count[hidden] { display: none; }
+  .pile-count {
+    position: absolute; right: -8px; top: -11px; z-index: 5;
+    min-width: 34px; height: 34px; padding: 0 7px; border-radius: 999px;
+    background: #ff5a4e; color: #fff; font-weight: 900; font-size: 17px;
+    display: grid; place-items: center; border: 2.5px solid #fff;
+    box-shadow: 0 4px 10px rgba(0,0,0,.45);
+  }
+  .pile-empty {
+    position: absolute; inset: 0; border-radius: 10px;
+    border: 2.5px dashed rgba(255,255,255,.55);
+    display: grid; place-items: center; text-align: center;
+    color: rgba(255,255,255,.8); font-weight: 800; font-size: 15px; line-height: 1.5;
+    background: rgba(0,0,0,.18); padding: 6px;
+  }
+  .card {
+    position: absolute; inset: 0; border-radius: 10px; z-index: 3;
+    background: linear-gradient(160deg, #ffffff, #f3eede);
+    border: 1px solid #d8d0ba;
+    box-shadow: 0 10px 22px rgba(0,0,0,.45);
+    color: #22242a;
+  }
+  .card.red { color: #d63a2e; }
+  .card .corner {
+    position: absolute; font-weight: 900; line-height: 1.05; text-align: center;
+    font-size: clamp(19px, 5.6vmin, 26px);
+  }
+  .card .corner small { display: block; font-size: .82em; }
+  .card .corner.tl { top: 6px; left: 8px; }
+  .card .corner.br { bottom: 6px; right: 8px; transform: rotate(180deg); }
+  .card .pip {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-size: clamp(52px, 15vmin, 74px); line-height: 1;
+  }
+  .card.from-south { animation: flipS .34s ease-out; }
+  .card.from-west  { animation: flipW .34s ease-out; }
+  .card.from-north { animation: flipN .34s ease-out; }
+  .card.from-east  { animation: flipE .34s ease-out; }
+  @keyframes flipS { from { transform: translateY(56px) rotateX(72deg) scale(.8); opacity: .2; } to { transform: none; opacity: 1; } }
+  @keyframes flipN { from { transform: translateY(-56px) rotateX(-72deg) scale(.8); opacity: .2; } to { transform: none; opacity: 1; } }
+  @keyframes flipW { from { transform: translateX(-56px) rotateY(-72deg) scale(.8); opacity: .2; } to { transform: none; opacity: 1; } }
+  @keyframes flipE { from { transform: translateX(56px) rotateY(72deg) scale(.8); opacity: .2; } to { transform: none; opacity: 1; } }
+
+  .arena.match .pile { animation: pileShake .3s ease-in-out infinite alternate; }
+  @keyframes pileShake { from { transform: rotate(-1.4deg) scale(1.02); } to { transform: rotate(1.4deg) scale(1.05); } }
+  .pile.slap-hit { animation: slapHit .22s ease-out !important; }
+  @keyframes slapHit { 0% { transform: scale(1.14); } 55% { transform: scale(.94); } 100% { transform: scale(1); } }
+
+  .match-banner {
+    position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) rotate(-4deg);
+    z-index: 6; pointer-events: none;
+    background: #ff5a4e; color: #fff; font-weight: 900;
+    font-size: clamp(22px, 6.8vmin, 34px); letter-spacing: .1em; white-space: nowrap;
+    padding: 5px 18px; border-radius: 12px; border: 3px solid #fff;
+    box-shadow: 0 12px 26px rgba(0,0,0,.5);
+    opacity: 0;
+  }
+  .arena.match .match-banner { opacity: 1; animation: bannerPop .3s ease-out; }
+  @keyframes bannerPop { from { transform: translate(-50%,-50%) rotate(-4deg) scale(1.7); } to { transform: translate(-50%,-50%) rotate(-4deg) scale(1); } }
+
+  /* ---------- message + log ---------- */
+  .message {
+    min-height: 40px; display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 4px 14px 0;
+    font-size: 17px; font-weight: 800; color: #fff7dd; line-height: 1.35;
+  }
+  .message .hl { color: #ffd968; }
+  .message .bad { color: #ff9d8a; }
+  .message .good { color: #8df0b2; }
+  .log {
+    display: flex; gap: 5px; justify-content: flex-end; flex-wrap: nowrap; overflow: hidden;
+    padding: 3px 10px 0; min-height: 27px;
+  }
+  .log .chip {
+    font-size: 12.5px; font-weight: 700; color: #cfe6d8; white-space: nowrap;
+    background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.16);
+    border-radius: 999px; padding: 3px 9px;
+  }
+  .log .chip b { color: #fff7dd; }
+  .log .chip.hit { background: #ff5a4e; color: #fff; border-color: #fff; }
+  .log .chip.hit b { color: #fff; }
+
+  /* ---------- bottom controls ---------- */
+  .controls {
+    display: flex; align-items: stretch; gap: 10px;
+    padding: 8px 12px 12px;
+  }
+  .user-box {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    width: 86px; flex: none;
+  }
+  .user-box .who { display: flex; align-items: center; gap: 6px; }
+  .user-box .name { font-weight: 900; font-size: 16px; color: #fff7dd; }
+  .user-box .left { font-size: 14px; font-weight: 800; color: #ffe9a8; }
+  .user-box .stats { font-size: 11px; color: #cfe6d8; text-align: center; line-height: 1.45; }
+  .user-box.pending .avatar { box-shadow: 0 0 0 3px #ff5a4e, 0 0 14px rgba(255,90,78,.8); }
+
+  .slap-btn {
+    flex: 1; border: 0; border-radius: 20px; min-height: 84px;
+    background: linear-gradient(180deg, #ff7a5c, #e8432f);
+    color: #fff; font-size: 38px; font-weight: 900; letter-spacing: .18em; text-indent: .18em;
+    box-shadow: 0 8px 0 #a52a1c, 0 16px 28px rgba(0,0,0,.45);
+    text-shadow: 0 2px 0 rgba(0,0,0,.3);
+    transition: transform .05s, box-shadow .05s, filter .15s;
+  }
+  .slap-btn:active { transform: translateY(6px); box-shadow: 0 2px 0 #a52a1c, 0 8px 16px rgba(0,0,0,.45); }
+  .slap-btn.hot { animation: slapGlow .38s ease-in-out infinite alternate; }
+  @keyframes slapGlow {
+    from { filter: brightness(1); box-shadow: 0 8px 0 #a52a1c, 0 0 0 rgba(255,90,78,0); }
+    to   { filter: brightness(1.22); box-shadow: 0 8px 0 #a52a1c, 0 0 34px rgba(255,90,78,.95); }
+  }
+  .slap-btn:disabled { filter: grayscale(.3) brightness(.82); animation: none; }
+
+  .side-btns { display: flex; flex-direction: column; gap: 8px; min-width: 86px; }
+  .start-btn {
+    flex: 1; border: 0; border-radius: 16px; min-height: 44px;
+    background: linear-gradient(180deg, #ffe08a, #f2c33d); color: #4a3200;
+    font-size: 18px; font-weight: 900; padding: 6px 10px;
+    box-shadow: 0 5px 0 #b98c1c, 0 10px 18px rgba(0,0,0,.4);
+  }
+  .start-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #b98c1c; }
+  .restart-btn {
+    border: 1px solid rgba(255,255,255,.3); border-radius: 16px; min-height: 40px;
+    background: rgba(0,0,0,.3); color: #f4efe2; font-size: 15px; font-weight: 800; padding: 6px 10px;
+  }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; display: none;
+    background: rgba(4, 24, 17, .72);
+    align-items: center; justify-content: center; padding: 18px;
+  }
+  .overlay.open { display: flex; }
+  .panel {
+    background: #fdf8ea; color: #2c2a24; border-radius: 20px;
+    max-width: 480px; width: 100%; max-height: 86dvh; overflow-y: auto;
+    padding: 22px 22px 18px; box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 23px; }
+  .panel p, .panel li { font-size: 15.5px; line-height: 1.65; }
+  .panel ul { margin: 6px 0; padding-left: 22px; }
+  .panel .close-btn {
+    display: block; width: 100%; margin-top: 16px; min-height: 50px;
+    border: 0; border-radius: 14px; font-size: 18px; font-weight: 900;
+    background: linear-gradient(180deg, #ff7a5c, #e8432f); color: #fff;
+    box-shadow: 0 5px 0 #a52a1c;
+  }
+  .panel .close-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #a52a1c; }
+  .end-panel { text-align: center; }
+  .end-panel .big { font-size: 34px; font-weight: 900; margin: 4px 0 8px; }
+  .end-panel .sub { font-size: 16px; color: #5c574a; line-height: 1.6; }
+
+  .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+  .confetti i {
+    position: absolute; top: -16px; width: 10px; height: 16px; border-radius: 2px;
+    animation: fall linear forwards;
+  }
+  @keyframes fall { to { transform: translateY(110dvh) rotate(680deg); } }
+
+  @media (max-width: 480px) {
+    .settings { gap: 9px; flex-wrap: nowrap; }
+    .set-group { gap: 4px; }
+    .set-label { font-size: 12.5px; }
+    .seg button { padding: 6px 9px; min-width: 40px; font-size: 13.5px; }
+  }
+  @media (max-height: 660px) {
+    .log { display: none; }
+    .message { min-height: 34px; font-size: 15.5px; }
+    .slap-btn { min-height: 70px; font-size: 32px; }
+    .mini-pile { width: 32px; height: 44px; }
+    .avatar { width: 30px; height: 30px; font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .arena.match .call-circle, .arena.match .pile, .slap-btn.hot { animation: none; }
+    .card.from-south, .card.from-west, .card.from-north, .card.from-east { animation-duration: .01s; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <a class="back" href="../index.html">← 回首頁</a>
+    <div class="title">心臟病</div>
+    <button class="pill-btn" id="soundBtn" type="button" aria-pressed="true">音效開</button>
+    <button class="pill-btn" id="rulesBtn" type="button">說明</button>
+  </div>
+
+  <div class="settings">
+    <div class="set-group">
+      <span class="set-label">難度</span>
+      <div class="seg" id="diffSeg" role="group" aria-label="難度">
+        <button type="button" data-diff="easy" aria-pressed="false">簡單</button>
+        <button type="button" data-diff="normal" aria-pressed="true">普通</button>
+        <button type="button" data-diff="hard" aria-pressed="false">困難</button>
+      </div>
+    </div>
+    <div class="set-group">
+      <span class="set-label">速度</span>
+      <div class="seg" id="speedSeg" role="group" aria-label="翻牌速度">
+        <button type="button" data-speed="slow" aria-pressed="false">慢</button>
+        <button type="button" data-speed="normal" aria-pressed="true">中</button>
+        <button type="button" data-speed="fast" aria-pressed="false">快</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="arena" id="arena">
+    <div class="seat seat-north" id="seat2">
+      <div class="who"><div class="avatar" style="background:#3d6fb4">北</div><div class="name">北家</div></div>
+      <div class="mini-pile"><div class="count-badge" data-count>13</div></div>
+      <div class="seat-status" data-status></div>
+    </div>
+    <div class="seat seat-west" id="seat1">
+      <div class="who"><div class="avatar" style="background:#7a4fa3">西</div><div class="name">西家</div></div>
+      <div class="mini-pile"><div class="count-badge" data-count>13</div></div>
+      <div class="seat-status" data-status></div>
+    </div>
+    <div class="seat seat-east" id="seat3">
+      <div class="who"><div class="avatar" style="background:#2e8b6e">東</div><div class="name">東家</div></div>
+      <div class="mini-pile"><div class="count-badge" data-count>13</div></div>
+      <div class="seat-status" data-status></div>
+    </div>
+
+    <div class="match-banner" id="matchBanner">相同！快拍！</div>
+
+    <div class="center">
+      <div class="call-wrap">
+        <div class="call-label">唸到</div>
+        <div class="call-circle" id="callCircle">1</div>
+        <div class="call-next" id="callNext"></div>
+      </div>
+      <div class="pile-wrap">
+        <div class="pile-label">中央牌疊</div>
+        <div class="pile" id="pile" role="button" aria-label="中央牌疊，點這裡拍牌" tabindex="0">
+          <div class="pile-empty" id="pileEmpty">還沒<br>翻牌</div>
+          <div class="pile-count" id="pileCount" hidden>0</div>
+        </div>
+        <div class="call-next" id="pileHint">點牌疊也能拍</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="message" id="message" aria-live="polite">四家各 13 張，輪流翻牌唸數。牌和唸的數字相同時，搶拍！</div>
+  <div class="log" id="log" aria-hidden="true"></div>
+
+  <div class="controls">
+    <div class="user-box" id="userBox">
+      <div class="who"><div class="avatar" style="background:#e8432f">你</div><div class="name">你</div></div>
+      <div class="left" id="userLeft">剩 13 張</div>
+      <div class="stats" id="userStats"></div>
+    </div>
+    <button class="slap-btn" id="slapBtn" type="button" aria-label="拍牌">拍！</button>
+    <div class="side-btns">
+      <button class="start-btn" id="startBtn" type="button">開始</button>
+      <button class="restart-btn" id="restartBtn" type="button">新局</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="rulesOverlay" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="panel">
+    <h2 id="rulesTitle">心臟病怎麼玩</h2>
+    <ul>
+      <li>你和西、北、東三家電腦各拿 <b>13 張</b>牌，面朝下疊在自己面前。</li>
+      <li>四家輪流把自己牌堆最上面一張翻到中央，同時依序唸數 <b>1、2、3…13、1、2…</b>循環（11 是 J、12 是 Q、13 是 K、1 是 A）。畫面金色圓圈就是目前唸到的數字。</li>
+      <li>當翻出的牌點數<b>和唸到的數字相同</b>，所有人搶拍中央牌疊：點大大的「拍！」按鈕或直接點中央牌疊（電腦鍵盤可按空白鍵）。</li>
+      <li><b>最慢拍到的人</b>把中央整疊牌拿回自己牌堆底下，唸數繼續往下數，不重新開始。</li>
+      <li><b>拍錯罰則：</b>數字不相同就拍，罰拿走中央整疊牌（中央沒牌時拍空不罰）。電腦偶爾也會拍錯。</li>
+      <li><b>獲勝：</b>先把自己的牌全部翻完，還不算贏——要再成功搶拍一次（不是最慢的那個）才獲勝。牌翻完的人先跳過翻牌、專心等拍；如果那次拍牌他最慢，就把整疊拿回去繼續打。</li>
+      <li>難度決定電腦拍牌的反應速度；翻牌速度可調慢、中、快。隨時可以暫停。</li>
+    </ul>
+    <button class="close-btn" id="rulesClose" type="button">知道了</button>
+  </div>
+</div>
+
+<div class="overlay" id="endOverlay" role="dialog" aria-modal="true">
+  <div class="panel end-panel">
+    <div class="big" id="endTitle">你贏了！</div>
+    <div class="sub" id="endSub"></div>
+    <button class="close-btn" id="againBtn" type="button">再來一局</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= pure game logic (also used by headless tests) ================= */
+var HA = (function () {
+  function createDeck() {
+    var suits = ['♠', '♥', '♦', '♣'], deck = [];
+    for (var s = 0; s < 4; s++)
+      for (var r = 1; r <= 13; r++)
+        deck.push({ rank: r, suit: suits[s], red: suits[s] === '♥' || suits[s] === '♦' });
+    return deck;
+  }
+  function shuffle(arr, rand) {
+    rand = rand || Math.random;
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  function deal(rand) {
+    var deck = shuffle(createDeck(), rand);
+    var piles = [[], [], [], []];
+    deck.forEach(function (card, i) { piles[i % 4].push(card); });
+    return piles; // each pile[0] is the top card
+  }
+  function nextCall(call) { return call % 13 + 1; }
+  function isMatch(card, call) { return card.rank === call; }
+  function rankLabel(rank) {
+    return rank === 1 ? 'A' : rank === 11 ? 'J' : rank === 12 ? 'Q' : rank === 13 ? 'K' : String(rank);
+  }
+  // Next player (clockwise from `from`, exclusive) who still has cards; -1 if none.
+  function nextWithCards(counts, from) {
+    for (var k = 1; k <= 4; k++) {
+      var i = (from + k) % 4;
+      if (counts[i] > 0) return i;
+    }
+    return -1;
+  }
+  // Given pile counts at slap start and each player's slap time (ms),
+  // slowest takes the pile. A player with 0 cards who is not slowest wins;
+  // if several are out of cards, the fastest of them wins.
+  function slapOutcome(counts, times) {
+    var slowest = 0;
+    for (var i = 1; i < 4; i++) if (times[i] > times[slowest]) slowest = i;
+    var winner = -1;
+    for (var j = 0; j < 4; j++) {
+      if (counts[j] === 0 && j !== slowest) {
+        if (winner === -1 || times[j] < times[winner]) winner = j;
+      }
+    }
+    return { slowest: slowest, winner: winner };
+  }
+  // Move the whole center pile under the taker's pile (pile[0] is top).
+  function takePile(pile, center) {
+    for (var i = 0; i < center.length; i++) pile.push(center[i]);
+    var n = center.length;
+    center.length = 0;
+    return n;
+  }
+  return {
+    createDeck: createDeck, shuffle: shuffle, deal: deal,
+    nextCall: nextCall, isMatch: isMatch, rankLabel: rankLabel,
+    nextWithCards: nextWithCards, slapOutcome: slapOutcome, takePile: takePile
+  };
+})();
+if (typeof window !== 'undefined') window.__HA_LOGIC__ = HA;
+
+/* ================= UI game ================= */
+if (typeof document !== 'undefined') (function () {
+  var NAMES = ['你', '西家', '北家', '東家'];
+  var SHORT = ['你', '西', '北', '東'];
+  var DIRS = ['south', 'west', 'north', 'east'];
+  var DIFF = {
+    easy:   { react: [700, 1250], falseSlap: 0.004 },
+    normal: { react: [450, 900],  falseSlap: 0.0025 },
+    hard:   { react: [350, 720],  falseSlap: 0.001 }
+  };
+  var SPEEDS = { slow: 1500, normal: 1050, fast: 700 };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var arena = $('arena'), pileEl = $('pile'), pileCountEl = $('pileCount'),
+      pileEmptyEl = $('pileEmpty'), callCircle = $('callCircle'), callNext = $('callNext'),
+      messageEl = $('message'), logEl = $('log'), slapBtn = $('slapBtn'),
+      startBtn = $('startBtn'), userLeft = $('userLeft'), userStats = $('userStats'),
+      userBox = $('userBox'), matchBanner = $('matchBanner');
+  var seatEls = [null, $('seat1'), $('seat2'), $('seat3')];
+
+  var state = null;
+  var difficulty = 'normal', speed = 'normal', soundOn = true;
+
+  /* ----- pausable scheduler ----- */
+  var timers = [];
+  function schedule(fn, ms) {
+    var t = { fn: fn, due: performance.now() + ms, remaining: ms, id: null, cancelled: false };
+    if (!state || !state.paused) {
+      t.id = setTimeout(function () { fire(t); }, ms);
+    }
+    timers.push(t);
+    return t;
+  }
+  function fire(t) {
+    var i = timers.indexOf(t);
+    if (i >= 0) timers.splice(i, 1);
+    if (!t.cancelled) t.fn();
+  }
+  function cancel(t) {
+    if (!t) return;
+    t.cancelled = true;
+    if (t.id) clearTimeout(t.id);
+    var i = timers.indexOf(t);
+    if (i >= 0) timers.splice(i, 1);
+  }
+  function cancelAll() {
+    timers.slice().forEach(cancel);
+    timers = [];
+  }
+  function pauseTimers() {
+    var now = performance.now();
+    timers.forEach(function (t) {
+      if (t.id) { clearTimeout(t.id); t.id = null; }
+      t.remaining = Math.max(0, t.due - now);
+    });
+  }
+  function resumeTimers() {
+    var now = performance.now();
+    timers.slice().forEach(function (t) {
+      t.due = now + t.remaining;
+      t.id = setTimeout(function () { fire(t); }, t.remaining);
+    });
+  }
+
+  /* ----- sound (WebAudio synth, no files) ----- */
+  var audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function tone(freq, dur, type, vol, slideTo, delay) {
+    if (!soundOn || !audioCtx) return;
+    var t0 = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(vol || 0.16, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+  function thud(vol) {
+    if (!soundOn || !audioCtx) return;
+    var t0 = audioCtx.currentTime;
+    var len = Math.floor(audioCtx.sampleRate * 0.09);
+    var buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    var src = audioCtx.createBufferSource(); src.buffer = buf;
+    var filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 420;
+    var g = audioCtx.createGain(); g.gain.setValueAtTime(vol || 0.5, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.1);
+    src.connect(filter); filter.connect(g); g.connect(audioCtx.destination);
+    src.start(t0);
+    tone(90, 0.12, 'sine', 0.35, 55);
+  }
+  var sfx = {
+    flip: function () { tone(620, 0.06, 'triangle', 0.07, 880); },
+    match: function () { tone(1046, 0.16, 'square', 0.1); tone(1568, 0.22, 'square', 0.1, null, 0.09); },
+    slap: function () { thud(0.55); },
+    wrong: function () { tone(220, 0.28, 'sawtooth', 0.12, 140); },
+    take: function () { tone(392, 0.14, 'triangle', 0.12); tone(330, 0.18, 'triangle', 0.12, null, 0.1); },
+    win: function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, 0.24, 'triangle', 0.16, null, i * 0.13); }); },
+    lose: function () { [392, 330, 262].forEach(function (f, i) { tone(f, 0.26, 'triangle', 0.14, null, i * 0.16); }); }
+  };
+
+  /* ----- game state ----- */
+  function newGame() {
+    cancelAll();
+    state = {
+      piles: HA.deal(),
+      center: [],
+      call: 1,               // number to call on the next flip
+      lastCall: null,        // number called on the most recent flip
+      turn: 0,               // next player to flip
+      lastFlipper: -1,
+      phase: 'ready',        // ready | flipping | slap | resolving | over
+      paused: false,
+      slapTimes: [null, null, null, null],
+      slapAuto: [false, false, false, false],
+      slapStart: 0,
+      countsAtSlap: null,
+      flipTimer: null,
+      falseTimer: null,
+      stats: { slapOk: 0, slapSlow: 0, falseSlap: 0, best: null },
+      winner: -1,
+      log: []
+    };
+    arena.classList.remove('match');
+    slapBtn.classList.remove('hot');
+    slapBtn.disabled = true;
+    startBtn.textContent = '開始';
+    logEl.innerHTML = '';
+    setMessage('四家各 13 張，輪流翻牌唸數。牌和唸的數字相同時，搶拍！');
+    render();
+  }
+
+  function counts() { return state.piles.map(function (p) { return p.length; }); }
+  // Called number as text: "7", or "11（J）" for face cards / ace.
+  function callText(n) {
+    var label = HA.rankLabel(n);
+    return label === String(n) ? String(n) : n + '（' + label + '）';
+  }
+
+  function setMessage(html) { messageEl.innerHTML = html; }
+
+  function pushLog(html, hit) {
+    state.log.push({ html: html, hit: !!hit });
+    if (state.log.length > 7) state.log.shift();
+    logEl.innerHTML = state.log.map(function (e) {
+      return '<span class="chip' + (e.hit ? ' hit' : '') + '">' + e.html + '</span>';
+    }).join('');
+  }
+
+  function render() {
+    var c = counts();
+    for (var i = 1; i <= 3; i++) {
+      var seat = seatEls[i];
+      seat.querySelector('[data-count]').textContent = c[i];
+      seat.querySelector('.mini-pile').classList.toggle('empty', c[i] === 0);
+      seat.classList.toggle('turn', state.phase !== 'ready' && state.phase !== 'over' && state.turn === i);
+      seat.classList.toggle('pending', c[i] === 0 && state.phase !== 'ready' && state.phase !== 'over');
+    }
+    userLeft.textContent = c[0] === 0 && state.phase !== 'ready' && state.phase !== 'over'
+      ? '牌出完，等拍！' : '剩 ' + c[0] + ' 張';
+    userBox.classList.toggle('pending', c[0] === 0 && state.phase !== 'ready' && state.phase !== 'over');
+    var st = state.stats;
+    userStats.innerHTML = (st.slapOk || st.falseSlap || st.best)
+      ? '拍贏 ' + st.slapOk + ' · 拍錯 ' + st.falseSlap +
+        (st.best ? '<br>最快 ' + Math.round(st.best) + ' ms' : '')
+      : '';
+    pileCountEl.hidden = state.center.length === 0;
+    pileCountEl.textContent = state.center.length;
+    // call circle: show the number just called, or the upcoming one before start
+    var shown = state.lastCall !== null ? state.lastCall : state.call;
+    var shownLabel = HA.rankLabel(shown);
+    callCircle.innerHTML = '<div class="call-num">' + shown +
+      (shownLabel === String(shown) ? '' : '<small>= ' + shownLabel + '</small>') + '</div>';
+    if (state.phase === 'flipping' || state.phase === 'resolving') {
+      callNext.textContent = '下一張唸 ' + callText(state.call);
+    } else if (state.phase === 'ready') {
+      callNext.textContent = '第一張唸 1';
+    } else {
+      callNext.textContent = '';
+    }
+  }
+
+  function setSeatStatus(i, text, cls) {
+    if (i === 0) return;
+    var el = seatEls[i].querySelector('[data-status]');
+    el.textContent = text || '';
+    el.className = 'seat-status' + (cls ? ' ' + cls : '');
+  }
+  function clearSeatStatus() { for (var i = 1; i <= 3; i++) setSeatStatus(i, ''); }
+
+  function showCenterCard(card, fromIdx) {
+    pileEl.querySelectorAll('.card, .layer').forEach(function (n) { n.remove(); });
+    pileEmptyEl.style.display = 'none';
+    if (state.center.length >= 3) {
+      var l2 = document.createElement('div'); l2.className = 'layer l2'; pileEl.appendChild(l2);
+    }
+    if (state.center.length >= 2) {
+      var l1 = document.createElement('div'); l1.className = 'layer l1'; pileEl.appendChild(l1);
+    }
+    var label = HA.rankLabel(card.rank);
+    var el = document.createElement('div');
+    el.className = 'card' + (card.red ? ' red' : '') + ' from-' + DIRS[fromIdx];
+    el.innerHTML =
+      '<div class="corner tl">' + label + '<small>' + card.suit + '</small></div>' +
+      '<div class="pip">' + card.suit + '</div>' +
+      '<div class="corner br">' + label + '<small>' + card.suit + '</small></div>';
+    pileEl.appendChild(el);
+    pileEl.appendChild(pileCountEl); // keep badge on top
+  }
+  function clearCenterCard() {
+    pileEl.querySelectorAll('.card, .layer').forEach(function (n) { n.remove(); });
+    pileEmptyEl.style.display = '';
+    pileEmptyEl.innerHTML = '中央<br>空了';
+  }
+
+  /* ----- flow ----- */
+  function startGame() {
+    ensureAudio();
+    if (state.phase === 'ready') {
+      state.phase = 'flipping';
+      startBtn.textContent = '暫停';
+      slapBtn.disabled = false;
+      setMessage('開始！由你先翻第一張，唸 <span class="hl">1</span>');
+      render();
+      state.flipTimer = schedule(doFlip, 650);
+    } else if (state.phase === 'over') {
+      newGame();
+      startGame();
+    } else if (state.paused) {
+      resumeGame();
+    } else {
+      pauseGame();
+    }
+  }
+  function pauseGame() {
+    if (state.paused || state.phase === 'ready' || state.phase === 'over') return;
+    state.paused = true;
+    state.pauseAt = performance.now();
+    pauseTimers();
+    startBtn.textContent = '繼續';
+    setMessage('暫停中，按「繼續」接著打。');
+  }
+  function resumeGame() {
+    if (!state.paused) return;
+    state.paused = false;
+    if (state.phase === 'slap') state.slapStart += performance.now() - state.pauseAt;
+    resumeTimers();
+    startBtn.textContent = '暫停';
+    setMessage(state.phase === 'slap' ? '<span class="bad">相同！快拍！</span>' : '繼續翻牌，盯著中央！');
+  }
+
+  function doFlip() {
+    if (state.phase !== 'flipping') return;
+    var i = state.turn;
+    if (i < 0 || state.piles[i].length === 0) { // safety: find someone with cards
+      i = HA.nextWithCards(counts(), state.lastFlipper < 0 ? 3 : state.lastFlipper);
+      if (i < 0) { forcedSlap(); return; }
+      state.turn = i;
+    }
+    var card = state.piles[i].shift();
+    state.center.push(card);
+    var called = state.call;
+    state.lastCall = called;
+    state.call = HA.nextCall(called);
+    state.lastFlipper = i;
+    state.turn = HA.nextWithCards(counts(), i);
+    clearSeatStatus();
+    showCenterCard(card, i);
+    sfx.flip();
+    var label = HA.rankLabel(card.rank);
+    var matched = HA.isMatch(card, called);
+    pushLog(SHORT[i] + ' 唸<b>' + called + '</b> 翻<b>' + label + card.suit + '</b>', matched);
+    render();
+
+    if (matched) {
+      startSlap(false);
+    } else if (state.turn === -1) {
+      // Every card is in the center and nobody matched: slap to decide.
+      state.phase = 'resolving';
+      setMessage('牌全翻到中央了，準備搶拍決勝！');
+      render();
+      schedule(function () { startSlap(true); }, 800);
+    } else {
+      var who = state.turn === 0 ? '輪到你翻' : '輪到' + NAMES[state.turn] + '翻';
+      var pending = counts().map(function (n, idx) { return n === 0 ? NAMES[idx] : null; }).filter(Boolean);
+      setMessage(who + '，下一張唸 <span class="hl">' + callText(state.call) + '</span>' +
+        (pending.length ? '（' + pending.join('、') + '牌出完，等拍）' : ''));
+      state.flipTimer = schedule(doFlip, SPEEDS[speed]);
+      maybeAiFalseSlap();
+    }
+  }
+
+  function forcedSlap() {
+    state.phase = 'resolving';
+    setMessage('牌全翻到中央了，準備搶拍決勝！');
+    schedule(function () { startSlap(true); }, 800);
+  }
+
+  function aiReaction() {
+    var r = DIFF[difficulty].react;
+    var t = (Math.random() + Math.random()) / 2; // bell-ish
+    return r[0] + t * (r[1] - r[0]);
+  }
+
+  function startSlap(forced) {
+    state.phase = 'slap';
+    state.slapTimes = [null, null, null, null];
+    state.slapAuto = [false, false, false, false];
+    state.countsAtSlap = counts();
+    state.slapStart = performance.now();
+    arena.classList.add('match');
+    slapBtn.classList.add('hot');
+    matchBanner.textContent = forced ? '決勝搶拍！' : '相同！快拍！';
+    setMessage(forced
+      ? '<span class="bad">決勝搶拍！</span>牌出完的人，拍得比別人快就贏！'
+      : '<span class="bad">相同！快拍中央牌疊！</span>最慢的人拿走整疊');
+    sfx.match();
+    clearSeatStatus();
+    render();
+    var slowestAi = 0;
+    [1, 2, 3].forEach(function (i) {
+      var t = aiReaction();
+      if (t > slowestAi) slowestAi = t;
+      schedule(function () { recordSlap(i, false); }, t);
+    });
+    // If the user never slaps, they are slowest by default after a grace period.
+    schedule(function () {
+      if (state.phase === 'slap' && state.slapTimes[0] === null) recordSlap(0, true);
+    }, slowestAi + 1600);
+  }
+
+  function recordSlap(i, auto) {
+    if (state.phase !== 'slap' || state.slapTimes[i] !== null) return;
+    var t = performance.now() - state.slapStart;
+    state.slapTimes[i] = t;
+    state.slapAuto[i] = !!auto;
+    sfx.slap();
+    pileEl.classList.remove('slap-hit');
+    void pileEl.offsetWidth;
+    pileEl.classList.add('slap-hit');
+    if (i === 0) {
+      slapBtn.classList.remove('hot');
+      setMessage(auto
+        ? '你沒拍到……等其他人拍完結算。'
+        : '你拍了！反應 <span class="hl">' + Math.round(t) + ' ms</span>，等其他人拍完…');
+    } else {
+      setSeatStatus(i, '拍！' + Math.round(t) + ' ms', 'slap-in');
+    }
+    if (state.slapTimes.every(function (x) { return x !== null; })) {
+      state.phase = 'resolving';
+      schedule(resolveSlap, 550);
+    }
+  }
+
+  function resolveSlap() {
+    arena.classList.remove('match');
+    slapBtn.classList.remove('hot');
+    var outcome = HA.slapOutcome(state.countsAtSlap, state.slapTimes);
+    var slowest = outcome.slowest;
+    if (slowest !== 0) setSeatStatus(slowest, '最慢！' + Math.round(state.slapTimes[slowest]) + ' ms', 'slowest');
+
+    if (state.slapTimes[0] !== null && !state.slapAuto[0]) {
+      if (state.stats.best === null || state.slapTimes[0] < state.stats.best) {
+        state.stats.best = state.slapTimes[0];
+      }
+    }
+
+    if (outcome.winner >= 0) {
+      gameOver(outcome.winner, slowest);
+      return;
+    }
+
+    if (slowest === 0) {
+      state.stats.slapSlow++;
+      setMessage('<span class="bad">你最慢（' + Math.round(state.slapTimes[0]) + ' ms）</span>，拿走中央 ' + state.center.length + ' 張');
+    } else {
+      state.stats.slapOk++;
+      setMessage('<span class="good">拍贏了！</span>' + NAMES[slowest] + '最慢（' +
+        Math.round(state.slapTimes[slowest]) + ' ms），拿走中央 ' + state.center.length + ' 張');
+    }
+    sfx.take();
+    var taken = HA.takePile(state.piles[slowest], state.center);
+    pushLog(SHORT[slowest] + '拿走 ' + taken + ' 張');
+    state.lastCall = null;
+    clearCenterCard();
+    render();
+    schedule(function () {
+      clearSeatStatus();
+      state.phase = 'flipping';
+      if (state.turn === -1) state.turn = HA.nextWithCards(counts(), state.lastFlipper);
+      var who = state.turn === 0 ? '輪到你翻' : '輪到' + NAMES[state.turn] + '翻';
+      setMessage(who + '，下一張唸 <span class="hl">' + callText(state.call) + '</span>');
+      render();
+      state.flipTimer = schedule(doFlip, Math.min(SPEEDS[speed], 900));
+    }, 1250);
+  }
+
+  function falseSlapPenalty(i) {
+    // Slapped when the card did not match: take the whole center pile.
+    cancel(state.flipTimer);
+    cancel(state.falseTimer);
+    state.phase = 'resolving';
+    arena.classList.remove('match');
+    slapBtn.classList.remove('hot');
+    sfx.slap(); sfx.wrong();
+    pileEl.classList.remove('slap-hit'); void pileEl.offsetWidth; pileEl.classList.add('slap-hit');
+    var n = state.center.length;
+    if (i === 0) {
+      state.stats.falseSlap++;
+      setMessage('<span class="bad">拍錯了！</span>牌和唸的數字不一樣，罰拿中央 ' + n + ' 張');
+    } else {
+      setSeatStatus(i, '拍錯了！', 'slowest');
+      setMessage(NAMES[i] + '<span class="bad">拍錯了！</span>罰拿中央 ' + n + ' 張');
+    }
+    pushLog(SHORT[i] + '拍錯拿 ' + n + ' 張');
+    HA.takePile(state.piles[i], state.center);
+    state.lastCall = null;
+    clearCenterCard();
+    render();
+    schedule(function () {
+      clearSeatStatus();
+      state.phase = 'flipping';
+      if (state.turn === -1) state.turn = HA.nextWithCards(counts(), state.lastFlipper);
+      var who = state.turn === 0 ? '輪到你翻' : '輪到' + NAMES[state.turn] + '翻';
+      setMessage(who + '，下一張唸 <span class="hl">' + callText(state.call) + '</span>');
+      render();
+      state.flipTimer = schedule(doFlip, Math.min(SPEEDS[speed], 900));
+    }, 1300);
+  }
+
+  function maybeAiFalseSlap() {
+    var p = DIFF[difficulty].falseSlap;
+    var culprits = [1, 2, 3].filter(function () { return Math.random() < p; });
+    if (!culprits.length) return;
+    var i = culprits[0];
+    state.falseTimer = schedule(function () {
+      if (state.phase === 'flipping' && state.center.length > 0) falseSlapPenalty(i);
+    }, 260 + Math.random() * 320);
+  }
+
+  function userSlap() {
+    ensureAudio();
+    if (!state || state.paused) return;
+    if (state.phase === 'slap') {
+      recordSlap(0, false);
+    } else if (state.phase === 'flipping') {
+      if (state.center.length === 0) {
+        setMessage('中央還沒牌，不用拍——等翻出牌再說。');
+        sfx.wrong();
+      } else {
+        falseSlapPenalty(0);
+      }
+    }
+  }
+
+  function gameOver(winner, slowest) {
+    state.phase = 'over';
+    state.winner = winner;
+    arena.classList.remove('match');
+    slapBtn.classList.remove('hot');
+    slapBtn.disabled = true;
+    startBtn.textContent = '再來一局';
+    var st = state.stats;
+    if (winner === 0) {
+      state.stats.slapOk++;
+      setMessage('<span class="good">你贏了！</span>牌出完又成功拍到，太厲害了！');
+      sfx.win();
+      confetti();
+    } else {
+      if (slowest === 0) state.stats.slapSlow++; else state.stats.slapOk++;
+      setMessage(NAMES[winner] + '牌出完又成功拍到，<span class="bad">這局他贏了</span>。');
+      sfx.lose();
+    }
+    pushLog(SHORT[winner] + '獲勝');
+    render();
+    $('endTitle').textContent = winner === 0 ? '你贏了！' : NAMES[winner] + '贏了';
+    $('endSub').innerHTML =
+      (winner === 0
+        ? '牌全部翻完，還成功搶拍——心臟夠強！'
+        : NAMES[winner] + '先把牌翻完，又成功搶拍。這局先讓他，下一局討回來！') +
+      '<br>你的成績：拍贏 ' + st.slapOk + ' 次 · 最慢 ' + st.slapSlow + ' 次 · 拍錯 ' + st.falseSlap + ' 次' +
+      (st.best ? ' · 最快反應 ' + Math.round(st.best) + ' ms' : '');
+    schedule(function () { $('endOverlay').classList.add('open'); }, 900);
+  }
+
+  function confetti() {
+    var box = document.createElement('div');
+    box.className = 'confetti';
+    var colors = ['#ffd968', '#ff5a4e', '#8df0b2', '#7ab8ff', '#ff9dd2'];
+    for (var i = 0; i < 70; i++) {
+      var piece = document.createElement('i');
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+      piece.style.animationDelay = (Math.random() * 0.5) + 's';
+      piece.style.transform = 'rotate(' + Math.random() * 360 + 'deg)';
+      box.appendChild(piece);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 4200);
+  }
+
+  /* ----- controls ----- */
+  slapBtn.addEventListener('click', userSlap);
+  pileEl.addEventListener('click', userSlap);
+  pileEl.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); userSlap(); }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' && !e.repeat) {
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'BUTTON' || tag === 'A') return; // let focused control handle it
+      e.preventDefault();
+      userSlap();
+    }
+  });
+  startBtn.addEventListener('click', startGame);
+  $('restartBtn').addEventListener('click', function () {
+    ensureAudio();
+    $('endOverlay').classList.remove('open');
+    newGame();
+    setMessage('新的一局，四家各 13 張。按「開始」由你先翻，唸 <span class="hl">1</span>');
+  });
+  $('againBtn').addEventListener('click', function () {
+    $('endOverlay').classList.remove('open');
+    newGame();
+    startGame();
+  });
+  $('rulesBtn').addEventListener('click', function () {
+    if (state.phase !== 'ready' && state.phase !== 'over' && !state.paused) pauseGame();
+    $('rulesOverlay').classList.add('open');
+  });
+  $('rulesClose').addEventListener('click', function () {
+    $('rulesOverlay').classList.remove('open');
+  });
+  $('soundBtn').addEventListener('click', function () {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? '音效開' : '音效關';
+    this.setAttribute('aria-pressed', String(soundOn));
+    if (soundOn) { ensureAudio(); sfx.flip(); }
+  });
+
+  function segWire(id, attr, apply) {
+    var seg = $(id);
+    seg.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      seg.querySelectorAll('button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      apply(btn.dataset[attr]);
+    });
+  }
+  segWire('diffSeg', 'diff', function (v) { difficulty = v; });
+  segWire('speedSeg', 'speed', function (v) { speed = v; });
+
+  newGame();
+})();
+</script>
+</body>
+</html>

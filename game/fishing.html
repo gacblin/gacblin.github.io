@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>撿紅點</title>
+<style>
+  :root{
+    --bg:#e9e2d2; --ink:#2a2118; --panel:#fffdf6; --line:#d8cdb4;
+    --felt:#177245; --felt2:#0f5c36; --felt-line:rgba(255,255,255,.22);
+    --gold:#e8a91c; --gold-ink:#5a3c00; --red:#c0272d; --black:#23272e;
+    --accent:#b7791f; --btn:#fffdf6; --btn-ink:#2a2118;
+    --msg-bg:#fff8e6; --chip-bg:#fffdf6; --chip-on:#ffe9a8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#101a13; --ink:#f0ead8; --panel:#1b2a1f; --line:#33503c;
+      --felt:#13603a; --felt2:#0b4a2b;
+      --btn:#22392a; --btn-ink:#f0ead8;
+      --msg-bg:#22392a; --chip-bg:#1b2a1f; --chip-on:#5a4a12;
+    }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    height:100dvh; overflow:hidden;
+    display:flex; flex-direction:column;
+    padding:6px 8px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    max-width:760px; margin-inline:auto; width:100%;
+  }
+  button{font:inherit; cursor:pointer}
+  /* ---------- header ---------- */
+  header{display:flex; align-items:center; gap:8px; min-height:40px}
+  header a.home{
+    color:var(--ink); text-decoration:none; font-weight:700; font-size:15px;
+    padding:8px 10px; border:1.5px solid var(--line); border-radius:999px; background:var(--btn);
+    min-height:36px; display:inline-flex; align-items:center; white-space:nowrap;
+  }
+  header h1{font-size:20px; margin:0; letter-spacing:2px; white-space:nowrap}
+  header .round{font-size:13px; opacity:.75; white-space:nowrap}
+  header .spacer{flex:1}
+  .hbtn{
+    min-height:36px; padding:6px 12px; border-radius:999px;
+    border:1.5px solid var(--line); background:var(--btn); color:var(--btn-ink);
+    font-size:14px; font-weight:700;
+  }
+  /* ---------- scoreboard ---------- */
+  #scores{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:6px 0}
+  .chip{
+    background:var(--chip-bg); border:1.5px solid var(--line); border-radius:12px;
+    padding:5px 6px 6px; text-align:center; line-height:1.25; min-width:0;
+  }
+  .chip.on{background:var(--chip-on); border-color:var(--gold); box-shadow:0 0 0 1.5px var(--gold) inset}
+  .chip .nm{font-weight:800; font-size:14px; white-space:nowrap}
+  .chip .sc{font-size:17px; font-weight:800}
+  .chip .sc small{font-size:11px; font-weight:600; opacity:.7}
+  .chip .sub{font-size:11px; opacity:.85; white-space:nowrap}
+  .chip .sub .rh{color:var(--red); font-weight:800}
+  /* ---------- felt / table ---------- */
+  #felt{
+    flex:1; min-height:0; border-radius:18px; position:relative;
+    background:radial-gradient(ellipse at 50% 38%, var(--felt) 0%, var(--felt2) 78%);
+    border:3px solid #6d4c26; box-shadow:inset 0 0 0 2px var(--felt-line), inset 0 10px 30px rgba(0,0,0,.25);
+    display:flex; flex-direction:column; padding:8px 10px;
+  }
+  #feltTop{display:flex; align-items:flex-start; gap:12px; min-height:76px}
+  .pileWrap{text-align:center; color:#fff; font-size:12px; font-weight:700}
+  .pile{
+    width:46px; height:64px; border-radius:7px; margin:0 auto 2px; position:relative;
+    background:repeating-linear-gradient(45deg,#8c1f28 0 6px,#a52833 6px 12px);
+    border:2.5px solid #fff; box-shadow:2px 2px 0 rgba(0,0,0,.35), 4px 4px 0 rgba(0,0,0,.18);
+    display:flex; align-items:center; justify-content:center;
+    color:#ffe9a8; font-size:19px; font-weight:900; text-shadow:0 1px 2px rgba(0,0,0,.6);
+  }
+  .pile.empty{background:rgba(255,255,255,.12); border-style:dashed; box-shadow:none; color:rgba(255,255,255,.6)}
+  #playSlot{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; min-height:76px}
+  #playLabel{color:#ffe9a8; font-size:13px; font-weight:800; min-height:18px; text-shadow:0 1px 2px rgba(0,0,0,.5); text-align:center}
+  #playCard{height:56px; display:flex; align-items:center}
+  #turnInfo{color:#fff; font-size:12.5px; font-weight:700; text-align:right; line-height:1.5; min-width:64px; text-shadow:0 1px 2px rgba(0,0,0,.5)}
+  #tableCards{
+    flex:1; min-height:0; display:flex; flex-wrap:wrap; align-content:center; justify-content:center;
+    gap:7px; padding:4px 2px; overflow:hidden;
+  }
+  #tableCards .emptyNote{color:rgba(255,255,255,.75); font-size:15px; font-weight:700}
+  /* ---------- cards ---------- */
+  .card{
+    position:relative; background:#fffdf8; border:1.5px solid #c9c2ae; border-radius:8px;
+    box-shadow:0 2px 5px rgba(0,0,0,.28); padding:0; flex:none;
+    font-family:Georgia,"Times New Roman",serif;
+  }
+  .card .corner{position:absolute; top:3px; left:5px; line-height:1.02; text-align:center; font-weight:800}
+  .card .corner .rk{display:block}
+  .card .corner .st{display:block}
+  .card .pip{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; line-height:1}
+  .card.red{color:var(--red)} .card.black{color:var(--black)}
+  .card .pts{
+    position:absolute; top:-7px; right:-7px; z-index:2;
+    background:var(--gold); color:var(--gold-ink); border:1.5px solid #fff;
+    font-family:inherit; font-size:11px; font-weight:900; line-height:1;
+    padding:3px 5px; border-radius:999px; box-shadow:0 1px 3px rgba(0,0,0,.35);
+  }
+  .card.tcard{width:var(--tcw,60px); height:calc(var(--tcw,60px)*1.4)}
+  .card.tcard .corner{font-size:calc(var(--tcw,60px)*.30)}
+  .card.tcard .corner .st{font-size:calc(var(--tcw,60px)*.26)}
+  .card.tcard .pip{font-size:calc(var(--tcw,60px)*.62); padding-top:calc(var(--tcw,60px)*.18)}
+  .card.playcard{width:40px; height:56px}
+  .card.playcard .corner{font-size:13px}
+  .card.playcard .corner .st{font-size:11px}
+  .card.playcard .pip{font-size:26px; padding-top:9px}
+  .card.matchable{outline:3px solid var(--gold); outline-offset:1px; animation:pulse 1s ease-in-out infinite; cursor:pointer}
+  .card.hintpair{outline:3px solid #37c978; outline-offset:1px}
+  .card.capturing{outline:3px solid #37c978; outline-offset:1px; transform:scale(1.07); z-index:3}
+  .card.justIn{animation:pop .35s ease}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 2px rgba(232,169,28,.55),0 2px 5px rgba(0,0,0,.28)}50%{box-shadow:0 0 14px 5px rgba(232,169,28,.85),0 2px 5px rgba(0,0,0,.28)}}
+  @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+  @media (prefers-reduced-motion: reduce){
+    .card.matchable{animation:none}
+    .card.justIn{animation:none}
+  }
+  /* ---------- message ---------- */
+  #msg{
+    margin-top:7px; background:var(--msg-bg); border:1.5px solid var(--line); border-radius:12px;
+    padding:7px 12px; font-size:15px; font-weight:700; line-height:1.35;
+    min-height:52px; display:flex; align-items:center; justify-content:center; text-align:center;
+  }
+  #msg .warn{color:var(--red)}
+  /* ---------- hand & actions ---------- */
+  #handLabel{display:flex; justify-content:space-between; align-items:baseline; margin:7px 2px 4px; font-size:13.5px; font-weight:800}
+  #handLabel .tip{font-weight:600; opacity:.7; font-size:12.5px}
+  #hand{display:flex; gap:6px; justify-content:center}
+  .card.hcard{
+    width:min(calc((100% - 30px)/6), 72px); aspect-ratio:5/7; cursor:pointer;
+    transition:transform .15s ease;
+  }
+  .card.hcard .corner{font-size:clamp(15px,4.6vw,20px)}
+  .card.hcard .corner .st{font-size:clamp(13px,4vw,17px)}
+  .card.hcard .pip{font-size:clamp(28px,9vw,40px); padding-top:16%}
+  .card.hcard.sel{transform:translateY(-12px); outline:3px solid var(--gold); outline-offset:1px}
+  .card.hcard.hintcard{outline:3px solid #37c978; outline-offset:1px}
+  #handSpace{height:12px}
+  #actions{display:flex; gap:8px; padding-bottom:6px}
+  .abtn{
+    flex:1; min-height:48px; border-radius:14px; font-size:17px; font-weight:800;
+    border:1.5px solid var(--line); background:var(--btn); color:var(--btn-ink);
+  }
+  .abtn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .abtn:disabled{opacity:.42; cursor:default}
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,18,12,.62); z-index:20;
+    display:none; align-items:center; justify-content:center; padding:16px;
+  }
+  .overlay.show{display:flex}
+  .panel{
+    background:var(--panel); color:var(--ink); border-radius:18px; width:100%; max-width:520px;
+    max-height:88dvh; overflow:auto; padding:18px 18px 16px; box-shadow:0 12px 40px rgba(0,0,0,.4);
+  }
+  .panel h2{margin:0 0 10px; font-size:21px; letter-spacing:1px}
+  .panel p,.panel li{font-size:15px; line-height:1.65}
+  .panel ul{margin:6px 0; padding-left:22px}
+  .panel .closeRow{display:flex; gap:8px; margin-top:14px; position:sticky; bottom:-16px;
+    background:var(--panel); padding:10px 0 2px}
+  table.settle{width:100%; border-collapse:collapse; font-size:15px}
+  table.settle th,table.settle td{padding:7px 6px; border-bottom:1px solid var(--line); text-align:center}
+  table.settle th{font-size:13px; opacity:.75}
+  table.settle td.nm{text-align:left; font-weight:800}
+  table.settle tr.win td{background:var(--chip-on); font-weight:800}
+  .capList{font-size:13.5px; line-height:1.5}
+  .capList .r{color:var(--red); font-weight:800}
+  .note{font-size:13.5px; opacity:.85; line-height:1.55}
+  @media (max-height:640px){
+    #feltTop{min-height:64px} #playSlot{min-height:64px} #playCard{height:48px}
+    .card.playcard{width:34px;height:48px}
+    .pile{width:40px;height:56px}
+    #msg{min-height:44px; font-size:14px}
+    .chip .sc{font-size:15px}
+    header h1{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="../index.html">← 回首頁</a>
+  <h1>撿紅點</h1>
+  <span class="round" id="roundInfo">第 1 局</span>
+  <span class="spacer"></span>
+  <button class="hbtn" id="rulesBtn" type="button">說明</button>
+  <button class="hbtn" id="restartBtn" type="button">重開</button>
+</header>
+
+<section id="scores" aria-label="四家分數"></section>
+
+<main id="felt">
+  <div id="feltTop">
+    <div class="pileWrap">
+      <div class="pile" id="deckPile">24</div>
+      牌堆
+    </div>
+    <div id="playSlot">
+      <div id="playLabel"></div>
+      <div id="playCard"></div>
+    </div>
+    <div id="turnInfo"></div>
+  </div>
+  <div id="tableCards" aria-label="桌面牌"></div>
+</main>
+
+<div id="msg" aria-live="polite">準備發牌…</div>
+
+<div id="handLabel"><span>你的手牌</span><span class="tip">點選手牌 → 點亮起的桌面牌吃下</span></div>
+<div id="handSpace"></div>
+<div id="hand" aria-label="你的手牌"></div>
+
+<div id="actions">
+  <button class="abtn primary" id="discardBtn" type="button" disabled>打出所選牌</button>
+  <button class="abtn" id="hintBtn" type="button">提示</button>
+</div>
+
+<div class="overlay" id="rulesOverlay" role="dialog" aria-modal="true" aria-label="遊戲說明">
+  <div class="panel">
+    <h2>撿紅點・玩法說明</h2>
+    <p>四個人玩（你 + 三位電腦），依序輪流：你 → 右家 → 對家 → 左家。每人發 6 張手牌，桌面先放 4 張，其餘 24 張是牌堆。每一局輪流換人先出。</p>
+    <p><b>配對規則</b></p>
+    <ul>
+      <li>A 到 9：與桌面牌點數相加等於 10 才能配對（A+9、2+8、3+7、4+6、5+5）。</li>
+      <li>10、J、Q、K：只能與相同點數配對（10 配 10、J 配 J…）。</li>
+    </ul>
+    <p><b>每回合兩步</b></p>
+    <ul>
+      <li>先用手牌：點選手牌，桌面能配對的牌會亮起，點它就吃下兩張；不想配或不能配，就把一張手牌打到桌面（再點一次所選牌，或按「打出所選牌」）。</li>
+      <li>再翻牌堆一張：翻出的牌若能配對，必須選一張桌面牌吃下；不能配就留在桌面。</li>
+    </ul>
+    <p><b>計分（共 100 分）</b></p>
+    <ul>
+      <li>紅 A（♥A、♦A）：每張 20 分。</li>
+      <li>紅 5、紅 9、紅 10：每張 10 分。</li>
+      <li>其他牌 0 分。有分的牌右上角有金色分數標記。</li>
+    </ul>
+    <p>手牌與牌堆打完結算；桌面若還有剩牌，歸最後一位成功吃牌的人。分數累計，續玩下一局比總分。</p>
+    <p class="note">小訣竅：留著 9 等紅 A、留著 A 等紅 9、留著 10 等紅 10、留著 5 等紅 5；打出這些「鑰匙牌」等於幫下家開門。電腦也會這樣想，不會偷看你的手牌。</p>
+    <div class="closeRow"><button class="abtn primary" id="rulesClose" type="button">知道了</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="settleOverlay" role="dialog" aria-modal="true" aria-label="本局結算">
+  <div class="panel">
+    <h2 id="settleTitle">本局結算</h2>
+    <div id="settleBody"></div>
+    <div class="closeRow">
+      <button class="abtn primary" id="nextRoundBtn" type="button">下一局</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 純邏輯（可被無頭測試抽出） ================= */
+var SUITS = ["S","H","D","C"];
+var SUIT_MARK = {S:"♠", H:"♥", D:"♦", C:"♣"};
+var RANK_LABEL = {1:"A",11:"J",12:"Q",13:"K"};
+function rankLabel(r){ return RANK_LABEL[r] || String(r); }
+function isRed(card){ return card.suit === "H" || card.suit === "D"; }
+function cardPoints(card){
+  if (!isRed(card)) return 0;
+  if (card.rank === 1) return 20;
+  if (card.rank === 5 || card.rank === 9 || card.rank === 10) return 10;
+  return 0;
+}
+function canPair(a, b){
+  if (a.rank <= 9 && b.rank <= 9) return a.rank + b.rank === 10;
+  return a.rank >= 10 && a.rank === b.rank;
+}
+function complementRank(r){ return r <= 9 ? 10 - r : r; }
+function makeDeck(){
+  var deck = [];
+  for (var s = 0; s < 4; s++)
+    for (var r = 1; r <= 13; r++)
+      deck.push({suit: SUITS[s], rank: r, id: SUITS[s] + r});
+  return deck;
+}
+function shuffle(deck, rng){
+  rng = rng || Math.random;
+  for (var i = deck.length - 1; i > 0; i--){
+    var j = Math.floor(rng() * (i + 1));
+    var t = deck[i]; deck[i] = deck[j]; deck[j] = t;
+  }
+  return deck;
+}
+/* 發牌：每人 6 張、桌面 4 張、牌堆 24 張 */
+function createGame(rng, starter){
+  var deck = shuffle(makeDeck(), rng);
+  var players = [];
+  for (var p = 0; p < 4; p++) players.push({hand: [], captured: []});
+  for (var k = 0; k < 6; k++)
+    for (var q = 0; q < 4; q++) players[q].hand.push(deck.pop());
+  var table = [];
+  for (var m = 0; m < 4; m++) table.push(deck.pop());
+  return {players: players, table: table, deck: deck,
+          lastCapturer: -1, starter: starter || 0};
+}
+function playerScore(state, p){
+  var s = 0, cap = state.players[p].captured;
+  for (var i = 0; i < cap.length; i++) s += cardPoints(cap[i]);
+  return s;
+}
+function playerRedCount(state, p){
+  var n = 0, cap = state.players[p].captured;
+  for (var i = 0; i < cap.length; i++) if (cardPoints(cap[i]) > 0) n++;
+  return n;
+}
+/* 手牌階段所有合法配對 [{hi, tj}] */
+function legalCaptures(state, p){
+  var out = [], hand = state.players[p].hand;
+  for (var i = 0; i < hand.length; i++)
+    for (var j = 0; j < state.table.length; j++)
+      if (canPair(hand[i], state.table[j])) out.push({hi: i, tj: j});
+  return out;
+}
+function doHandCapture(state, p, hi, tj){
+  var h = state.players[p].hand.splice(hi, 1)[0];
+  var t = state.table.splice(tj, 1)[0];
+  state.players[p].captured.push(h, t);
+  state.lastCapturer = p;
+  return {hand: h, table: t, gain: cardPoints(h) + cardPoints(t)};
+}
+function doHandDiscard(state, p, hi){
+  var h = state.players[p].hand.splice(hi, 1)[0];
+  state.table.push(h);
+  return h;
+}
+function drawFlip(state){ return state.deck.length ? state.deck.pop() : null; }
+function resolveFlip(state, p, flip, tj){
+  if (tj >= 0){
+    var t = state.table.splice(tj, 1)[0];
+    state.players[p].captured.push(flip, t);
+    state.lastCapturer = p;
+    return {table: t, gain: cardPoints(flip) + cardPoints(t)};
+  }
+  state.table.push(flip);
+  return {table: null, gain: 0};
+}
+/* 結算：桌面剩牌歸最後吃牌者（無人吃過則歸先手），保證總分 100 */
+function settle(state){
+  var leftover = state.table.splice(0, state.table.length);
+  var receiver = state.lastCapturer >= 0 ? state.lastCapturer : state.starter;
+  for (var i = 0; i < leftover.length; i++)
+    state.players[receiver].captured.push(leftover[i]);
+  return {leftover: leftover, receiver: receiver};
+}
+
+/* ---------- AI（只看自己手牌、桌面與公開的已吃牌，不偷看他人手牌） ---------- */
+/* 已知牌 = 自己手牌 + 桌面 + 四家已吃下的牌；其餘為未知（牌堆＋他人手牌，只算張數） */
+function seenIds(state, p){
+  var seen = {};
+  var i, j;
+  for (i = 0; i < state.players[p].hand.length; i++) seen[state.players[p].hand[i].id] = 1;
+  for (i = 0; i < state.table.length; i++) seen[state.table[i].id] = 1;
+  for (i = 0; i < 4; i++)
+    for (j = 0; j < state.players[i].captured.length; j++)
+      seen[state.players[i].captured[j].id] = 1;
+  return seen;
+}
+function unseenCount(state, p){
+  var n = state.deck.length;
+  for (var i = 0; i < 4; i++) if (i !== p) n += state.players[i].hand.length;
+  return n;
+}
+/* 未知牌中，某點數還剩幾張（用公開資訊推算） */
+function unseenOfRank(state, p, rank, seen){
+  var n = 0;
+  for (var s = 0; s < 4; s++) if (!seen[SUITS[s] + rank]) n++;
+  return n;
+}
+/* 未知牌中，某點數的紅色得分牌還剩幾張 */
+function unseenRedScoring(state, p, rank, seen){
+  var n = 0, suits = ["H", "D"];
+  for (var s = 0; s < 2; s++) if (!seen[suits[s] + rank]) n++;
+  return n;
+}
+/* 一張手牌作為「鑰匙」的潛在價值：它能吃下哪種紅牌、那種紅牌還剩幾張未知 */
+function keyPotential(state, p, card, seen){
+  var cr = complementRank(card.rank);
+  var redPts = (cr === 1) ? 20 : (cr === 5 || cr === 9 || cr === 10) ? 10 : 0;
+  if (!redPts) return 0;
+  var left = unseenRedScoring(state, p, cr, seen);
+  if (!left) return 0;
+  /* 還剩 2 張時機會較高；只剩 1 張打折 */
+  var pot = redPts * (left >= 2 ? 0.62 : 0.42);
+  /* 剩餘回合越少，鑰匙越難等到目標，價值衰減（最後一張手牌時為 0） */
+  var future = state.players[p].hand.length - 1;
+  if (future < 3) pot *= Math.max(0, future) / 3;
+  return pot;
+}
+/* 下家手上有某點數牌的機率（以未知牌張數估算） */
+function nextHasRankProb(state, p, rank, seen){
+  var unseen = unseenCount(state, p);
+  if (unseen <= 0) return 0;
+  var copies = unseenOfRank(state, p, rank, seen);
+  if (!copies) return 0;
+  var nextHand = state.players[(p + 1) % 4].hand.length;
+  if (!nextHand) return 0;
+  return 1 - Math.pow(1 - copies / unseen, nextHand);
+}
+/*
+ * 評估手牌階段所有選項，回傳排序後的清單。
+ * 每一項 {type:'capture'|'discard', hi, tj, value, gain}
+ * value 以「約當分數」計：立即得分 + 阻擋對手 - 機會成本 - 送分風險。
+ */
+function evaluateHandOptions(state, p){
+  var seen = seenIds(state, p);
+  var hand = state.players[p].hand;
+  var options = [];
+  var i, j;
+  /* 手上同點數張數：有備份鑰匙時，用掉一張的成本較低 */
+  var rankCount = {};
+  for (i = 0; i < hand.length; i++) rankCount[hand[i].rank] = (rankCount[hand[i].rank] || 0) + 1;
+  function keyCost(card){
+    var pot = keyPotential(state, p, card, seen);
+    if (rankCount[card.rank] >= 2) pot *= 0.35;
+    return pot;
+  }
+  /* 配對選項 */
+  for (i = 0; i < hand.length; i++){
+    for (j = 0; j < state.table.length; j++){
+      if (!canPair(hand[i], state.table[j])) continue;
+      var h = hand[i], t = state.table[j];
+      var gain = cardPoints(h) + cardPoints(t);
+      var value = gain;
+      /* 拿走桌面鑰匙牌，阻擋對手之後用它吃紅牌 */
+      if (cardPoints(t) === 0) value += keyPotential(state, p, t, seen) * 0.35;
+      /* 用掉鑰匙手牌的機會成本（已吃到分就抵銷一部分） */
+      value -= Math.max(0, keyCost(h) - gain) * 0.85;
+      /* 吃下無分牌對：清掉桌面一張、減少下家配對目標（自己翻牌機會略降，淨計正值） */
+      if (gain === 0) value += 1.2;
+      /* 若桌面還有另一張紅牌等著這張鑰匙，不該浪費在無分目標上（已由 keyCost 反應） */
+      options.push({type: "capture", hi: i, tj: j, value: value, gain: gain});
+    }
+  }
+  /* 打出選項 */
+  for (i = 0; i < hand.length; i++){
+    var c = hand[i];
+    var v = 0;
+    var cr = complementRank(c.rank);
+    /* 送分風險 1：打出的牌本身有分，下家有配對牌就吃走 */
+    if (cardPoints(c) > 0)
+      v -= nextHasRankProb(state, p, cr, seen) * (cardPoints(c) + 4);
+    /* 送分風險 2：打出鑰匙牌，下家若有對應紅牌，吃下兩張得分 */
+    var redPts = (cr === 1) ? 20 : (cr === 5 || cr === 9 || cr === 10) ? 10 : 0;
+    if (redPts && unseenRedScoring(state, p, cr, seen) > 0){
+      /* 下家持有該紅牌的機率約當估算 */
+      var unseen = unseenCount(state, p);
+      var nextHand = state.players[(p + 1) % 4].hand.length;
+      var pRed = unseen > 0 ? 1 - Math.pow(1 - unseenRedScoring(state, p, cr, seen) / unseen, nextHand) : 0;
+      v -= pRed * redPts * 0.9;
+    }
+    /* 失去鑰匙的機會成本 */
+    v -= keyCost(c) * 0.8;
+    /* 打出後桌面多一張牌：自己翻牌較易配對，但也給下家多一個目標，約當小負值 */
+    v -= 0.2;
+    /* 保留成對潛力：手上有同鑰匙備份時打出較不痛（keyCost 已打折） */
+    options.push({type: "discard", hi: i, tj: -1, value: v, gain: 0});
+  }
+  options.sort(function(a, b){ return b.value - a.value; });
+  return options;
+}
+function aiHandAction(state, p, rng){
+  rng = rng || Math.random;
+  var opts = evaluateHandOptions(state, p);
+  if (!opts.length) return null;
+  /* 接近最佳的選項之間加一點隨機，避免打法太死板 */
+  var best = opts[0].value;
+  var near = opts.filter(function(o){ return o.value >= best - 0.6; });
+  return near[Math.floor(rng() * near.length)];
+}
+/* 翻牌配對：選吃下分數最高者；同分時拿走對手鑰匙、保留自己手牌的目標 */
+function aiFlipChoice(state, p, flip){
+  var seen = seenIds(state, p);
+  var bestTj = -1, bestVal = -Infinity;
+  var myRanks = {};
+  for (var i = 0; i < state.players[p].hand.length; i++)
+    myRanks[complementRank(state.players[p].hand[i].rank)] = 1;
+  for (var j = 0; j < state.table.length; j++){
+    var t = state.table[j];
+    if (!canPair(flip, t)) continue;
+    var v = cardPoints(t) * 10;
+    if (cardPoints(t) === 0) v += keyPotential(state, p, t, seen) * 0.4;
+    if (myRanks[t.rank] && cardPoints(t) === 0) v -= 1.2; /* 留給自己下回合 */
+    if (v > bestVal){ bestVal = v; bestTj = j; }
+  }
+  return bestTj;
+}
+if (typeof module !== "undefined" && module.exports){
+  module.exports = {
+    SUITS: SUITS, cardPoints: cardPoints, canPair: canPair,
+    complementRank: complementRank, makeDeck: makeDeck, shuffle: shuffle,
+    createGame: createGame, playerScore: playerScore,
+    playerRedCount: playerRedCount, legalCaptures: legalCaptures,
+    doHandCapture: doHandCapture, doHandDiscard: doHandDiscard,
+    drawFlip: drawFlip, resolveFlip: resolveFlip, settle: settle,
+    evaluateHandOptions: evaluateHandOptions, aiHandAction: aiHandAction,
+    aiFlipChoice: aiFlipChoice, keyPotential: keyPotential, seenIds: seenIds
+  };
+}
+
+/* ================= 介面 ================= */
+if (typeof document !== "undefined"){
+(function(){
+  var NAMES = ["你", "右家", "對家", "左家"];
+  var state = null;
+  var round = 1;
+  var totals = [0, 0, 0, 0];
+  var turn = 0;              /* 目前輪到誰 */
+  var phase = "idle";        /* hand=等你出手牌, flip=等你選翻牌目標, cpu=電腦回合, over=結算 */
+  var selectedHi = -1;
+  var flipCard = null;       /* 已翻出、等待配對選擇的牌 */
+  var playCard = null;       /* 展示區的牌（電腦打出的／翻出的） */
+  var playLabel = "";
+  var capturingTj = -1;      /* 正在吃下的桌面牌（動畫高亮） */
+  var hintHi = -1, hintTj = -1;
+  var justInId = null;
+  var generation = 0;        /* 重開時讓舊的非同步流程失效 */
+  var busy = false;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var scoresEl = $("scores"), tableEl = $("tableCards"), handEl = $("hand"),
+      msgEl = $("msg"), deckEl = $("deckPile"), playLabelEl = $("playLabel"),
+      playCardEl = $("playCard"), turnInfoEl = $("turnInfo"),
+      discardBtn = $("discardBtn"), hintBtn = $("hintBtn");
+
+  function cardName(c){ return SUIT_MARK[c.suit] + rankLabel(c.rank); }
+  function delay(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  function cardEl(card, cls){
+    var el = document.createElement(cls.indexOf("hcard") >= 0 || cls.indexOf("tcard") >= 0 ? "button" : "div");
+    el.className = "card " + cls + (isRed(card) ? " red" : " black");
+    el.setAttribute("aria-label", cardName(card) + (cardPoints(card) ? "，" + cardPoints(card) + "分" : ""));
+    var corner = document.createElement("span"); corner.className = "corner";
+    var rk = document.createElement("span"); rk.className = "rk"; rk.textContent = rankLabel(card.rank);
+    var st = document.createElement("span"); st.className = "st"; st.textContent = SUIT_MARK[card.suit];
+    corner.appendChild(rk); corner.appendChild(st);
+    var pip = document.createElement("span"); pip.className = "pip";
+    pip.textContent = SUIT_MARK[card.suit];
+    el.appendChild(corner); el.appendChild(pip);
+    if (cardPoints(card) > 0){
+      var pts = document.createElement("span"); pts.className = "pts";
+      pts.textContent = cardPoints(card);
+      el.appendChild(pts);
+    }
+    return el;
+  }
+
+  function matchableTableIdx(){
+    /* 目前等待配對的牌（所選手牌或翻出的牌）能吃哪些桌面牌 */
+    var src = null;
+    if (phase === "hand" && selectedHi >= 0) src = state.players[0].hand[selectedHi];
+    else if (phase === "flip" && flipCard) src = flipCard;
+    if (!src) return {};
+    var out = {};
+    for (var j = 0; j < state.table.length; j++)
+      if (canPair(src, state.table[j])) out[j] = 1;
+    return out;
+  }
+
+  function render(){
+    $("roundInfo").textContent = "第 " + round + " 局";
+    /* 分數板 */
+    scoresEl.innerHTML = "";
+    for (var p = 0; p < 4; p++){
+      var chip = document.createElement("div");
+      chip.className = "chip" + (turn === p && phase !== "over" ? " on" : "");
+      chip.innerHTML =
+        '<div class="nm">' + NAMES[p] + (p === 0 ? "" : "・電腦") + "</div>" +
+        '<div class="sc">' + playerScore(state, p) + ' <small>分</small></div>' +
+        '<div class="sub"><span class="rh">紅牌' + playerRedCount(state, p) + "</span>・手牌" +
+          state.players[p].hand.length + "</div>" +
+        '<div class="sub">累計 ' + totals[p] + " 分</div>";
+      scoresEl.appendChild(chip);
+    }
+    /* 牌堆 */
+    deckEl.textContent = state.deck.length;
+    deckEl.className = "pile" + (state.deck.length ? "" : " empty");
+    /* 展示區 */
+    playLabelEl.textContent = playLabel;
+    playCardEl.innerHTML = "";
+    if (playCard) playCardEl.appendChild(cardEl(playCard, "playcard justIn"));
+    turnInfoEl.innerHTML = phase === "over" ? "本局結束" :
+      "輪到<br><b style='font-size:15px'>" + NAMES[turn] + "</b>";
+    /* 桌面牌（依張數縮小，保證一畫面） */
+    var n = state.table.length;
+    var tcw = n <= 6 ? 62 : n <= 9 ? 56 : n <= 12 ? 50 : n <= 16 ? 44 : n <= 22 ? 38 : 33;
+    if (window.innerWidth > 640) tcw = Math.round(tcw * 1.18);
+    tableEl.style.setProperty("--tcw", tcw + "px");
+    var match = matchableTableIdx();
+    tableEl.innerHTML = "";
+    if (!n){
+      var note = document.createElement("div");
+      note.className = "emptyNote"; note.textContent = "桌面沒有牌";
+      tableEl.appendChild(note);
+    }
+    state.table.forEach(function(card, tj){
+      var cls = "tcard";
+      if (match[tj]) cls += " matchable";
+      if (tj === capturingTj) cls += " capturing";
+      if (tj === hintTj) cls += " hintpair";
+      if (card.id === justInId) cls += " justIn";
+      var el = cardEl(card, cls);
+      el.type = "button";
+      el.addEventListener("click", function(){ onTableTap(tj); });
+      tableEl.appendChild(el);
+    });
+    /* 手牌 */
+    handEl.innerHTML = "";
+    state.players[0].hand.forEach(function(card, hi){
+      var cls = "hcard";
+      if (hi === selectedHi) cls += " sel";
+      if (hi === hintHi) cls += " hintcard";
+      var el = cardEl(card, cls);
+      el.type = "button";
+      el.addEventListener("click", function(){ onHandTap(hi); });
+      handEl.appendChild(el);
+    });
+    if (!state.players[0].hand.length){
+      var done = document.createElement("div");
+      done.style.cssText = "font-weight:700;opacity:.7;padding:18px 0";
+      done.textContent = "手牌打完了";
+      handEl.appendChild(done);
+    }
+    discardBtn.disabled = !(phase === "hand" && selectedHi >= 0 && !busy);
+    hintBtn.disabled = !(phase === "hand" && !busy);
+  }
+
+  function setMsg(html){ msgEl.innerHTML = html; }
+
+  function clearHint(){ hintHi = -1; hintTj = -1; }
+
+  /* ---------- 你的操作 ---------- */
+  function onHandTap(hi){
+    if (busy) return;
+    if (phase !== "hand"){
+      setMsg(phase === "flip" ? "翻出的牌要先配對：點桌面亮起的牌吃下。" :
+             '<span class="warn">還沒輪到你</span>，等' + NAMES[turn] + "出完。");
+      return;
+    }
+    clearHint();
+    if (hi === selectedHi){
+      /* 再點一次 = 打出 */
+      userDiscard(hi);
+      return;
+    }
+    selectedHi = hi;
+    var card = state.players[0].hand[hi];
+    var match = matchableTableIdx();
+    var cnt = Object.keys(match).length;
+    if (cnt)
+      setMsg("已選 " + cardName(card) + "：點桌面亮起的牌吃下，或再點一次手牌打出。");
+    else
+      setMsg("已選 " + cardName(card) + "：桌面沒有能配的牌，再點一次（或按「打出」）放上桌面。");
+    render();
+  }
+
+  function onTableTap(tj){
+    if (busy) return;
+    var t = state.table[tj];
+    if (phase === "flip" && flipCard){
+      if (canPair(flipCard, t)){ userFlipCapture(tj); }
+      else setMsg('<span class="warn">' + cardName(flipCard) + " 不能配 " + cardName(t) + "</span>：" + pairReason(flipCard, t));
+      return;
+    }
+    if (phase !== "hand"){
+      setMsg('<span class="warn">還沒輪到你</span>，等' + NAMES[turn] + "出完。");
+      return;
+    }
+    if (selectedHi < 0){
+      setMsg("先點選一張手牌，再點桌面牌配對吃下。");
+      return;
+    }
+    var h = state.players[0].hand[selectedHi];
+    if (canPair(h, t)){ userHandCapture(selectedHi, tj); }
+    else setMsg('<span class="warn">' + cardName(h) + " 不能配 " + cardName(t) + "</span>：" + pairReason(h, t));
+  }
+
+  function pairReason(a, b){
+    if (a.rank <= 9 && b.rank <= 9)
+      return rankLabel(a.rank) + "＋" + rankLabel(b.rank) + "＝" + (a.rank + b.rank) + "，要剛好等於 10。";
+    if (a.rank >= 10 && b.rank >= 10)
+      return "10、J、Q、K 只能配相同點數。";
+    return "A～9 要湊成 10；10、J、Q、K 只能配相同點數，兩邊不能混配。";
+  }
+
+  async function userHandCapture(hi, tj){
+    var gen = generation;
+    busy = true; clearHint();
+    var h = state.players[0].hand[hi], t = state.table[tj];
+    playCard = h; playLabel = "你用這張吃牌";
+    capturingTj = tj; render();
+    await delay(480); if (gen !== generation) return;
+    var res = doHandCapture(state, 0, hi, tj);
+    capturingTj = -1; selectedHi = -1;
+    setMsg("你用 " + cardName(h) + " 吃下 " + cardName(t) +
+           (res.gain ? "，得 <b>" + res.gain + " 分</b>！" : "（0 分）。") + " 接著翻牌堆一張…");
+    render();
+    await delay(650); if (gen !== generation) return;
+    busy = false;
+    userFlipPhase(gen);
+  }
+
+  async function userDiscard(hi){
+    var gen = generation;
+    busy = true; clearHint();
+    var card = state.players[0].hand[hi];
+    playCard = card; playLabel = "你打出";
+    selectedHi = -1; render();
+    await delay(420); if (gen !== generation) return;
+    doHandDiscard(state, 0, hi);
+    justInId = card.id;
+    setMsg("你打出 " + cardName(card) + " 到桌面。接著翻牌堆一張…");
+    render();
+    await delay(600); if (gen !== generation) return;
+    justInId = null; busy = false;
+    userFlipPhase(gen);
+  }
+
+  function userFlipPhase(gen){
+    flipCard = drawFlip(state);
+    if (!flipCard){ endTurn(gen); return; }
+    playCard = flipCard; playLabel = "你翻到";
+    var targets = [];
+    for (var j = 0; j < state.table.length; j++)
+      if (canPair(flipCard, state.table[j])) targets.push(j);
+    if (!targets.length){
+      phase = "cpu"; /* 鎖定操作，短暫展示後放上桌面 */
+      setMsg("翻到 " + cardName(flipCard) + "，桌面沒有能配的牌，留在桌面。");
+      render();
+      setTimeout(function(){
+        if (gen !== generation) return;
+        resolveFlip(state, 0, flipCard, -1);
+        justInId = flipCard.id; flipCard = null;
+        render();
+        setTimeout(function(){ justInId = null; endTurn(gen); }, 450);
+      }, 950);
+    } else {
+      phase = "flip";
+      setMsg("翻到 " + cardName(flipCard) + "！點桌面亮起的牌吃下" +
+             (targets.length > 1 ? "（有 " + targets.length + " 張可選，挑分數高的）" : "") + "。");
+      render();
+    }
+  }
+
+  async function userFlipCapture(tj){
+    var gen = generation;
+    busy = true;
+    var t = state.table[tj];
+    capturingTj = tj; render();
+    await delay(480); if (gen !== generation) return;
+    var res = resolveFlip(state, 0, flipCard, tj);
+    capturingTj = -1;
+    setMsg("翻出的 " + cardName(flipCard) + " 吃下 " + cardName(t) +
+           (res.gain ? "，得 <b>" + res.gain + " 分</b>！" : "（0 分）。"));
+    flipCard = null;
+    render();
+    await delay(700); if (gen !== generation) return;
+    busy = false;
+    endTurn(gen);
+  }
+
+  /* ---------- 電腦回合 ---------- */
+  async function cpuTurn(p, gen){
+    phase = "cpu"; turn = p;
+    playCard = null; playLabel = "";
+    setMsg("輪到" + NAMES[p] + "…");
+    render();
+    await delay(620); if (gen !== generation) return;
+    /* 手牌階段 */
+    var act = aiHandAction(state, p);
+    if (act.type === "capture"){
+      var h = state.players[p].hand[act.hi], t = state.table[act.tj];
+      playCard = h; playLabel = NAMES[p] + "用這張吃牌";
+      capturingTj = act.tj; render();
+      await delay(720); if (gen !== generation) return;
+      var res = doHandCapture(state, p, act.hi, act.tj);
+      capturingTj = -1;
+      setMsg(NAMES[p] + "用 " + cardName(h) + " 吃下 " + cardName(t) +
+             (res.gain ? "，得 <b>" + res.gain + " 分</b>。" : "（0 分）。"));
+      render();
+    } else {
+      var c = state.players[p].hand[act.hi];
+      playCard = c; playLabel = NAMES[p] + "打出";
+      render();
+      await delay(620); if (gen !== generation) return;
+      doHandDiscard(state, p, act.hi);
+      justInId = c.id;
+      setMsg(NAMES[p] + "打出 " + cardName(c) + " 到桌面。");
+      render();
+      await delay(420); if (gen !== generation) return;
+      justInId = null;
+    }
+    await delay(420); if (gen !== generation) return;
+    /* 翻牌階段 */
+    var flip = drawFlip(state);
+    if (flip){
+      playCard = flip; playLabel = NAMES[p] + "翻到";
+      render();
+      await delay(720); if (gen !== generation) return;
+      var tj = aiFlipChoice(state, p, flip);
+      if (tj >= 0){
+        var t2 = state.table[tj];
+        capturingTj = tj; render();
+        await delay(560); if (gen !== generation) return;
+        var res2 = resolveFlip(state, p, flip, tj);
+        capturingTj = -1;
+        setMsg(NAMES[p] + "翻到 " + cardName(flip) + "，吃下 " + cardName(t2) +
+               (res2.gain ? "，得 <b>" + res2.gain + " 分</b>。" : "（0 分）。"));
+        render();
+      } else {
+        resolveFlip(state, p, flip, -1);
+        justInId = flip.id;
+        setMsg(NAMES[p] + "翻到 " + cardName(flip) + "，不能配，留在桌面。");
+        render();
+        await delay(420); if (gen !== generation) return;
+        justInId = null;
+      }
+      await delay(520); if (gen !== generation) return;
+    }
+    endTurn(gen);
+  }
+
+  function endTurn(gen){
+    if (gen !== generation) return;
+    playCard = null; playLabel = "";
+    var allEmpty = state.deck.length === 0 &&
+      state.players.every(function(pl){ return pl.hand.length === 0; });
+    if (allEmpty){ finishRound(gen); return; }
+    turn = (turn + 1) % 4;
+    if (turn === 0){
+      phase = "hand"; selectedHi = -1; clearHint();
+      var caps = legalCaptures(state, 0);
+      setMsg(caps.length ? "輪到你：點選手牌，桌面亮起的牌可以吃下。" :
+                           "輪到你：手牌和桌面湊不出配對，選一張打出吧。");
+      render();
+    } else {
+      cpuTurn(turn, gen);
+    }
+  }
+
+  function finishRound(gen){
+    phase = "over";
+    var res = settle(state);
+    var scores = [0,1,2,3].map(function(p){ return playerScore(state, p); });
+    for (var p = 0; p < 4; p++) totals[p] += scores[p];
+    render();
+    var best = Math.max.apply(null, scores);
+    var winners = NAMES.filter(function(_, i){ return scores[i] === best; });
+    $("settleTitle").textContent = "第 " + round + " 局結算";
+    var html = '<p style="margin:0 0 8px">本局最高分：<b>' + winners.join("、") +
+               "</b>（" + best + " 分）" +
+               (winners.indexOf("你") >= 0 && winners.length === 1 ? "，恭喜你贏了！" : "") + "</p>";
+    if (res.leftover.length){
+      var leftPts = res.leftover.reduce(function(s, c){ return s + cardPoints(c); }, 0);
+      html += '<p class="note" style="margin:0 0 8px">桌面剩 ' + res.leftover.length +
+              " 張牌歸最後吃牌的" + NAMES[res.receiver] +
+              (leftPts ? "（含紅牌 " + leftPts + " 分）" : "") + "。</p>";
+    }
+    html += '<table class="settle"><tr><th style="text-align:left">玩家</th><th>本局</th><th>紅牌</th><th>累計</th></tr>';
+    for (var q = 0; q < 4; q++){
+      var reds = state.players[q].captured.filter(function(c){ return cardPoints(c) > 0; });
+      html += '<tr class="' + (scores[q] === best ? "win" : "") + '">' +
+        '<td class="nm">' + NAMES[q] + (q ? "・電腦" : "") + "</td>" +
+        "<td>" + scores[q] + " 分</td><td>" + reds.length + " 張</td>" +
+        "<td>" + totals[q] + " 分</td></tr>" +
+        '<tr><td colspan="4" class="capList" style="text-align:left">' +
+        (reds.length ? reds.map(function(c){
+            return '<span class="r">' + cardName(c) + "</span>(" + cardPoints(c) + ")";
+          }).join("　") : "沒有吃到紅牌") +
+        "</td></tr>";
+    }
+    html += "</table>";
+    $("settleBody").innerHTML = html;
+    setMsg("本局結束，四家共 100 分。看結算，準備下一局！");
+    setTimeout(function(){
+      if (gen !== generation) return;
+      $("settleOverlay").classList.add("show");
+    }, 650);
+  }
+
+  function startRound(){
+    generation++;
+    var gen = generation;
+    var starter = (round - 1) % 4;
+    state = createGame(Math.random, starter);
+    turn = starter;
+    selectedHi = -1; flipCard = null; playCard = null; playLabel = "";
+    capturingTj = -1; justInId = null; busy = false; clearHint();
+    $("settleOverlay").classList.remove("show");
+    if (starter === 0){
+      phase = "hand";
+      setMsg("第 " + round + " 局開始，你先出：點選手牌配對，或打出一張。");
+      render();
+    } else {
+      phase = "cpu";
+      setMsg("第 " + round + " 局開始，" + NAMES[starter] + "先出。");
+      render();
+      setTimeout(function(){ if (gen === generation) cpuTurn(starter, gen); }, 700);
+    }
+  }
+
+  /* ---------- 按鈕 ---------- */
+  discardBtn.addEventListener("click", function(){
+    if (phase === "hand" && selectedHi >= 0 && !busy) userDiscard(selectedHi);
+  });
+  hintBtn.addEventListener("click", function(){
+    if (phase !== "hand" || busy) return;
+    var opts = evaluateHandOptions(state, 0);
+    if (!opts.length) return;
+    var best = opts[0];
+    var hand = state.players[0].hand;
+    clearHint();
+    hintHi = best.hi;
+    if (best.type === "capture"){
+      hintTj = best.tj;
+      selectedHi = best.hi;
+      setMsg("提示：用 " + cardName(hand[best.hi]) + " 吃下 " +
+             cardName(state.table[best.tj]) +
+             (best.gain ? "，得 " + best.gain + " 分。" : "（0 分，先清掉桌面鑰匙牌）。") +
+             "已幫你選好，點亮起的牌即可。");
+    } else {
+      selectedHi = best.hi;
+      var seen = seenIds(state, 0);
+      var hasKey = hand.some(function(c){ return keyPotential(state, 0, c, seen) >= 4; });
+      setMsg("提示：打出 " + cardName(hand[best.hi]) + "。" +
+             (hasKey ? "先保留能吃紅牌的鑰匙牌，別幫下家開門。" : "這張風險最低。") +
+             "已幫你選好，按「打出所選牌」。");
+    }
+    render();
+  });
+  $("rulesBtn").addEventListener("click", function(){ $("rulesOverlay").classList.add("show"); });
+  $("rulesClose").addEventListener("click", function(){ $("rulesOverlay").classList.remove("show"); });
+  $("rulesOverlay").addEventListener("click", function(e){
+    if (e.target === this) this.classList.remove("show");
+  });
+  $("restartBtn").addEventListener("click", function(){
+    round = 1; totals = [0, 0, 0, 0];
+    startRound();
+    setMsg("重新開始：第 1 局，累計分數歸零。你先出，點選手牌配對或打出。");
+  });
+  $("nextRoundBtn").addEventListener("click", function(){
+    round++;
+    startRound();
+  });
+  window.addEventListener("resize", render);
+
+  startRound();
+})();
+}
+</script>
+</body>
+</html>

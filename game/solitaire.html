@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>接龍</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --felt-1:#177245; --felt-2:#0d4d2c; --panel:rgba(0,0,0,.28);
+    --ink:#f4fbf6; --ink-dim:#cfe8d8; --gold:#f2c14e; --gold-ink:#3a2a05;
+    --btn:#ffffff22; --btn-border:#ffffff3d; --slot-border:#ffffff55;
+    --card-bg:#fffdf7; --red:#c62828; --black:#21262b;
+    --gap:6px; --cw:48px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --felt-1:#0f5132; --felt-2:#07331d; --panel:rgba(0,0,0,.4); }
+  }
+  html,body{ height:100%; }
+  body{
+    margin:0; color:var(--ink);
+    font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+    background:radial-gradient(120% 90% at 50% 0%, var(--felt-1), var(--felt-2) 78%);
+    overflow:hidden;
+  }
+  #app{
+    height:100dvh; max-width:620px; margin:0 auto;
+    display:flex; flex-direction:column; gap:6px;
+    padding:6px 8px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  /* ---------- header ---------- */
+  header{ display:flex; align-items:center; gap:8px; min-height:38px; }
+  #backLink{
+    color:var(--ink); text-decoration:none; font-size:15px; font-weight:600;
+    padding:8px 10px; border:1px solid var(--btn-border); border-radius:999px;
+    background:var(--btn); white-space:nowrap;
+  }
+  header h1{ font-size:20px; margin:0; letter-spacing:.35em; flex:1; text-align:center; text-indent:.35em; }
+  .iconBtn{
+    min-height:38px; padding:6px 14px; border-radius:999px; cursor:pointer;
+    border:1px solid var(--btn-border); background:var(--btn); color:var(--ink);
+    font-size:15px; font-weight:600; font-family:inherit;
+  }
+  /* ---------- stats row ---------- */
+  #stats{
+    display:flex; align-items:center; gap:10px; font-size:14px; color:var(--ink-dim);
+    background:var(--panel); border-radius:10px; padding:4px 10px; min-height:36px;
+  }
+  #stats b{ color:var(--ink); font-variant-numeric:tabular-nums; }
+  #stats .spacer{ flex:1; }
+  .seg{ display:flex; border:1px solid var(--btn-border); border-radius:999px; overflow:hidden; }
+  .seg button{
+    min-height:32px; padding:4px 12px; border:0; background:transparent; color:var(--ink-dim);
+    font-size:14px; font-weight:600; cursor:pointer; font-family:inherit;
+  }
+  .seg button.active{ background:var(--gold); color:var(--gold-ink); }
+  /* ---------- top piles ---------- */
+  #topRow{ display:grid; grid-template-columns:repeat(7,1fr); gap:var(--gap); }
+  .slot{
+    position:relative; aspect-ratio:5/7; border-radius:9%;
+    border:2px dashed var(--slot-border);
+  }
+  .slot .ghost{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:calc(var(--cw)*.55); color:#ffffff40; pointer-events:none;
+  }
+  .slot .ghost.red{ color:#ff9d9d66; }
+  .slot .slotLabel{
+    position:absolute; inset:0; display:flex; flex-direction:column; gap:2px;
+    align-items:center; justify-content:center; font-size:13px; color:var(--ink-dim);
+    pointer-events:none; text-align:center; line-height:1.25;
+  }
+  .slot .slotLabel .big{ font-size:calc(var(--cw)*.5); color:var(--ink); }
+  #wasteSlot{ border-color:transparent; }
+  #wasteSlot.empty{ border-color:var(--slot-border); }
+  .badge{
+    position:absolute; right:-4px; bottom:-4px; z-index:5;
+    background:var(--gold); color:var(--gold-ink); font-size:12px; font-weight:700;
+    min-width:22px; height:22px; padding:0 5px; border-radius:999px;
+    display:flex; align-items:center; justify-content:center; pointer-events:none;
+    box-shadow:0 1px 4px rgba(0,0,0,.4);
+  }
+  /* ---------- cards ---------- */
+  .card{
+    position:absolute; left:0; top:0; width:100%; aspect-ratio:5/7;
+    background:var(--card-bg); border-radius:9%;
+    box-shadow:0 1px 3px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.14);
+    cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:manipulation;
+  }
+  .card.red{ color:var(--red); } .card.black{ color:var(--black); }
+  .card .corner{
+    position:absolute; top:2%; left:6%; display:flex; align-items:baseline; gap:1px;
+    font-weight:800; line-height:1; pointer-events:none;
+  }
+  .card .corner b{ font-size:calc(var(--cw)*.34); }
+  .card .corner i{ font-style:normal; font-size:calc(var(--cw)*.26); }
+  .card .pip{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:calc(var(--cw)*.62); pointer-events:none; padding-top:18%;
+  }
+  .card .pip.face{ font-size:calc(var(--cw)*.58); font-weight:800; font-family:Georgia,serif; }
+  .card.back{
+    background:
+      repeating-linear-gradient(45deg,#2b5ea7 0 6px,#24508c 6px 12px);
+    box-shadow:0 1px 3px rgba(0,0,0,.45), inset 0 0 0 3px #fffdf7, inset 0 0 0 5px #2b5ea7;
+  }
+  .card.selected{ outline:3px solid var(--gold); outline-offset:-1px; transform:translateY(-6px); }
+  .card.hintGlow, .slot.hintGlow{ animation:hintPulse .55s ease-in-out infinite alternate; }
+  @keyframes hintPulse{
+    from{ outline:3px solid #7ee2ff; outline-offset:1px; }
+    to{ outline:3px solid #7ee2ff; outline-offset:5px; }
+  }
+  .shake{ animation:shake .32s ease-in-out; }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); } 25%{ transform:translateX(-5px); }
+    55%{ transform:translateX(5px); } 80%{ transform:translateX(-3px); }
+  }
+  .card.selected.shake{ animation:shakeSel .32s ease-in-out; }
+  @keyframes shakeSel{
+    0%,100%{ transform:translate(-0,-6px); } 25%{ transform:translate(-5px,-6px); }
+    55%{ transform:translate(5px,-6px); } 80%{ transform:translate(-3px,-6px); }
+  }
+  /* ---------- tableau ---------- */
+  #tableau{ flex:1; min-height:0; display:grid; grid-template-columns:repeat(7,1fr); gap:var(--gap); }
+  .col{ position:relative; height:100%; }
+  .col .slot{ width:100%; }
+  /* ---------- message + actions ---------- */
+  #msg{
+    min-height:22px; font-size:14.5px; text-align:center; color:var(--ink);
+    display:flex; align-items:center; justify-content:center; padding:0 4px;
+  }
+  #actions{ display:flex; gap:8px; padding-bottom:6px; }
+  #actions button{
+    flex:1; min-height:46px; border-radius:12px; cursor:pointer;
+    border:1px solid var(--btn-border); background:var(--btn); color:var(--ink);
+    font-size:16px; font-weight:700; font-family:inherit;
+  }
+  #actions button:active{ transform:scale(.97); }
+  #actions button:disabled{ opacity:.38; }
+  #autoBtn{ background:var(--gold); color:var(--gold-ink); border-color:transparent; }
+  #autoBtn[hidden]{ display:none; }
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:50; display:none;
+    align-items:center; justify-content:center; padding:18px;
+    background:rgba(0,0,0,.55);
+  }
+  .overlay.open{ display:flex; }
+  .panel{
+    background:#123f28; color:var(--ink); border:1px solid #ffffff33; border-radius:18px;
+    max-width:480px; width:100%; max-height:88dvh; overflow:auto; padding:20px 22px;
+    box-shadow:0 18px 50px rgba(0,0,0,.5);
+  }
+  @media (prefers-color-scheme: dark){ .panel{ background:#0a2c1a; } }
+  .panel h2{ margin:0 0 12px; font-size:21px; }
+  .panel p, .panel li{ font-size:15px; line-height:1.65; color:var(--ink-dim); }
+  .panel b{ color:var(--ink); }
+  .panel ul{ margin:6px 0 12px; padding-left:20px; }
+  .panel .closeBtn{
+    width:100%; min-height:46px; margin-top:8px; border:0; border-radius:12px; cursor:pointer;
+    background:var(--gold); color:var(--gold-ink); font-size:16px; font-weight:700; font-family:inherit;
+  }
+  #winPanel{ text-align:center; position:relative; z-index:2; }
+  #winPanel .suits{ font-size:34px; letter-spacing:.2em; }
+  #winPanel .result{ font-size:17px; color:var(--ink); margin:10px 0 4px; }
+  #winPanel .result b{ color:var(--gold); font-size:20px; }
+  .fallSuit{
+    position:fixed; top:-40px; z-index:1; pointer-events:none;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{
+    to{ transform:translateY(112dvh) rotate(560deg); opacity:.15; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .shake,.card.selected.shake,.card.hintGlow,.slot.hintGlow,.fallSuit{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a id="backLink" href="../index.html">← 回首頁</a>
+    <h1>接龍</h1>
+    <button class="iconBtn" id="helpBtn" type="button">說明</button>
+  </header>
+
+  <div id="stats">
+    <span>時間 <b id="timeEl">0:00</b></span>
+    <span>步數 <b id="movesEl">0</b></span>
+    <span id="redealEl"></span>
+    <span class="spacer"></span>
+    <div class="seg" role="group" aria-label="抽牌張數">
+      <button id="draw1Btn" type="button">抽 1 張</button>
+      <button id="draw3Btn" type="button">抽 3 張</button>
+    </div>
+  </div>
+
+  <div id="topRow">
+    <div class="slot" id="stockSlot" data-act="stock" data-key="stock" role="button" aria-label="抽牌堆"></div>
+    <div class="slot" id="wasteSlot" data-key="waste" aria-label="廢牌堆"></div>
+    <div></div>
+    <div class="slot foundation" data-act="foundation" data-suit="s" data-key="f-s" role="button" aria-label="黑桃基礎堆"></div>
+    <div class="slot foundation" data-act="foundation" data-suit="h" data-key="f-h" role="button" aria-label="紅心基礎堆"></div>
+    <div class="slot foundation" data-act="foundation" data-suit="d" data-key="f-d" role="button" aria-label="方塊基礎堆"></div>
+    <div class="slot foundation" data-act="foundation" data-suit="c" data-key="f-c" role="button" aria-label="梅花基礎堆"></div>
+  </div>
+
+  <div id="tableau"></div>
+
+  <div id="msg" aria-live="polite"></div>
+
+  <div id="actions">
+    <button id="undoBtn" type="button">↩ 復原</button>
+    <button id="hintBtn" type="button">提示</button>
+    <button id="autoBtn" type="button" hidden>自動完成</button>
+    <button id="restartBtn" type="button">重新開始</button>
+  </div>
+</div>
+
+<div class="overlay" id="helpOverlay" role="dialog" aria-label="玩法說明">
+  <div class="panel">
+    <h2>接龍玩法</h2>
+    <p>目標：把 52 張牌依花色從 <b>A 到 K</b> 全部疊上右上角四個<b>基礎堆</b>。</p>
+    <ul>
+      <li><b>牌列接牌：</b>下方七列，牌要<b>紅黑交替、點數遞減</b>往下接（例如黑桃 8 上面接紅心 7）。一串接好的牌可以整串一起移。</li>
+      <li><b>空列</b>只能放 <b>K</b>（或 K 開頭的牌串）。</li>
+      <li>把牌列最上面的牌移走後，下面蓋著的牌會自動翻開。</li>
+      <li><b>抽牌：</b>點左上角抽牌堆，牌翻到旁邊的廢牌堆，只有最上面一張能用。抽完後點空的抽牌堆可以把廢牌堆翻回去重抽。</li>
+      <li><b>抽 1 張：</b>重洗次數不限。<b>抽 3 張：</b>一次翻 3 張、只能用最上面那張，重洗最多 <b>3 次</b>，比較有挑戰。切換抽牌張數會重新開局。</li>
+    </ul>
+    <p><b>操作</b></p>
+    <ul>
+      <li>點一張牌（或一串牌）選取，再點目的地移動；再點一次選取的牌取消。</li>
+      <li><b>點兩下</b>一張牌，自動送上基礎堆（放得上去的話）。</li>
+      <li><b>提示</b>會亮出一個可行的移動；<b>復原</b>可以退回上一步。</li>
+      <li>所有牌都翻開、且能一路收尾時，會出現<b>自動完成</b>按鈕。</li>
+    </ul>
+    <button class="closeBtn" id="helpClose" type="button">知道了</button>
+  </div>
+</div>
+
+<div class="overlay" id="winOverlay" role="dialog" aria-label="過關">
+  <div class="panel" id="winPanel">
+    <div class="suits">♠ <span style="color:#ff8a8a">♥</span> <span style="color:#ff8a8a">♦</span> ♣</div>
+    <h2>恭喜過關！</h2>
+    <p class="result">用時 <b id="winTime">0:00</b>　步數 <b id="winMoves">0</b></p>
+    <p id="winMode"></p>
+    <button class="closeBtn" id="winAgain" type="button">再玩一局</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= 純邏輯（可獨立測試） ================= */
+var SUITS = ['s','h','d','c'];
+var SUIT_SYM = { s:'♠', h:'♥', d:'♦', c:'♣' };
+var SUIT_NAME = { s:'黑桃', h:'紅心', d:'方塊', c:'梅花' };
+function colorOf(suit){ return (suit==='h'||suit==='d') ? 'red' : 'black'; }
+function rankLabel(r){ return r===1?'A':r===11?'J':r===12?'Q':r===13?'K':String(r); }
+function cardName(c){ return SUIT_NAME[c.suit] + rankLabel(c.rank); }
+function createDeck(){
+  var d = [];
+  SUITS.forEach(function(s){ for (var r=1;r<=13;r++) d.push({ id:s+r, suit:s, rank:r, faceUp:false }); });
+  return d;
+}
+function shuffle(a, rng){
+  rng = rng || Math.random;
+  for (var i=a.length-1;i>0;i--){ var j=Math.floor(rng()*(i+1)); var t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+function redealLimit(drawCount){ return drawCount===3 ? 3 : Infinity; }
+function newGame(drawCount, rng){
+  var deck = shuffle(createDeck(), rng);
+  var tableau = [[],[],[],[],[],[],[]];
+  for (var c=0;c<7;c++){
+    for (var i=0;i<=c;i++){
+      var card = deck.pop();
+      card.faceUp = (i===c);
+      tableau[c].push(card);
+    }
+  }
+  return {
+    drawCount: drawCount, stock: deck, waste: [],
+    foundations: { s:[], h:[], d:[], c:[] },
+    tableau: tableau, moves: 0, redealsUsed: 0, won: false
+  };
+}
+function canPlaceOnTableau(card, destTop){
+  if (!destTop) return card.rank === 13;
+  return destTop.faceUp && colorOf(card.suit) !== colorOf(destTop.suit) && card.rank === destTop.rank - 1;
+}
+function canPlaceOnFoundation(card, pile, suit){
+  return card.suit === suit && card.rank === pile.length + 1;
+}
+function isValidSequence(cards){
+  for (var i=0;i<cards.length;i++){
+    if (!cards[i].faceUp) return false;
+    if (i>0){
+      var prev = cards[i-1], cur = cards[i];
+      if (colorOf(prev.suit) === colorOf(cur.suit) || cur.rank !== prev.rank - 1) return false;
+    }
+  }
+  return cards.length > 0;
+}
+function getMovingCards(state, from){
+  if (from.type === 'waste'){
+    return state.waste.length ? [state.waste[state.waste.length-1]] : null;
+  }
+  if (from.type === 'foundation'){
+    var pile = state.foundations[from.suit];
+    return pile.length ? [pile[pile.length-1]] : null;
+  }
+  if (from.type === 'tableau'){
+    var col = state.tableau[from.col];
+    if (from.index < 0 || from.index >= col.length) return null;
+    var cards = col.slice(from.index);
+    return isValidSequence(cards) ? cards : null;
+  }
+  return null;
+}
+function foundationTotal(state){
+  return SUITS.reduce(function(n,s){ return n + state.foundations[s].length; }, 0);
+}
+/* from: {type:'waste'} | {type:'foundation',suit} | {type:'tableau',col,index}
+   to:   {type:'foundation',suit} | {type:'tableau',col} */
+function applyMove(state, from, to){
+  var cards = getMovingCards(state, from);
+  if (!cards || !cards.length) return false;
+  if (to.type === 'foundation'){
+    if (cards.length !== 1) return false;
+    if (!canPlaceOnFoundation(cards[0], state.foundations[to.suit], to.suit)) return false;
+  } else if (to.type === 'tableau'){
+    if (from.type === 'tableau' && from.col === to.col) return false;
+    var dest = state.tableau[to.col];
+    var destTop = dest.length ? dest[dest.length-1] : null;
+    if (!canPlaceOnTableau(cards[0], destTop)) return false;
+  } else return false;
+
+  if (from.type === 'waste') state.waste.pop();
+  else if (from.type === 'foundation') state.foundations[from.suit].pop();
+  else {
+    var col = state.tableau[from.col];
+    col.splice(from.index, cards.length);
+    if (col.length && !col[col.length-1].faceUp) col[col.length-1].faceUp = true;
+  }
+  if (to.type === 'foundation'){
+    cards[0].faceUp = true;
+    state.foundations[to.suit].push(cards[0]);
+  } else {
+    cards.forEach(function(c){ state.tableau[to.col].push(c); });
+  }
+  state.moves++;
+  if (foundationTotal(state) === 52) state.won = true;
+  return true;
+}
+function drawCards(state){
+  if (!state.stock.length) return false;
+  var n = Math.min(state.drawCount, state.stock.length);
+  for (var i=0;i<n;i++){
+    var card = state.stock.pop();
+    card.faceUp = true;
+    state.waste.push(card);
+  }
+  state.moves++;
+  return true;
+}
+function redeal(state){
+  if (state.stock.length || !state.waste.length) return false;
+  if (state.redealsUsed >= redealLimit(state.drawCount)) return false;
+  state.stock = state.waste.slice().reverse();
+  state.stock.forEach(function(c){ c.faceUp = false; });
+  state.waste = [];
+  state.redealsUsed++;
+  state.moves++;
+  return true;
+}
+function findHint(state){
+  var wasteTop = state.waste.length ? state.waste[state.waste.length-1] : null;
+  var c, i, dest;
+  // 1. 廢牌 -> 基礎堆
+  if (wasteTop && canPlaceOnFoundation(wasteTop, state.foundations[wasteTop.suit], wasteTop.suit))
+    return { from:{type:'waste'}, to:{type:'foundation',suit:wasteTop.suit},
+             text:'把' + cardName(wasteTop) + '送上基礎堆' };
+  // 2. 牌列頂 -> 基礎堆
+  for (c=0;c<7;c++){
+    var col = state.tableau[c];
+    if (!col.length) continue;
+    var top = col[col.length-1];
+    if (top.faceUp && canPlaceOnFoundation(top, state.foundations[top.suit], top.suit))
+      return { from:{type:'tableau',col:c,index:col.length-1}, to:{type:'foundation',suit:top.suit},
+               text:'把' + cardName(top) + '送上基礎堆' };
+  }
+  // 3. 移牌串露出蓋牌
+  for (c=0;c<7;c++){
+    var colA = state.tableau[c];
+    for (i=1;i<colA.length;i++){
+      if (colA[i-1].faceUp || !colA[i].faceUp) continue;
+      var stack = colA.slice(i);
+      if (!isValidSequence(stack)) continue;
+      for (dest=0;dest<7;dest++){
+        if (dest===c) continue;
+        var dcol = state.tableau[dest];
+        var dtop = dcol.length ? dcol[dcol.length-1] : null;
+        if (canPlaceOnTableau(stack[0], dtop))
+          return { from:{type:'tableau',col:c,index:i}, to:{type:'tableau',col:dest},
+                   text:'把' + cardName(stack[0]) + (stack.length>1?'開頭的牌串':'') +
+                        (dtop ? '移到' + cardName(dtop) + '上' : '移到空列') + '，露出下面的蓋牌' };
+      }
+    }
+  }
+  // 4. 廢牌 -> 牌列
+  if (wasteTop){
+    for (dest=0;dest<7;dest++){
+      var dcol2 = state.tableau[dest];
+      var dtop2 = dcol2.length ? dcol2[dcol2.length-1] : null;
+      if (canPlaceOnTableau(wasteTop, dtop2))
+        return { from:{type:'waste'}, to:{type:'tableau',col:dest},
+                 text:'把廢牌堆的' + cardName(wasteTop) + (dtop2 ? '接到' + cardName(dtop2) + '上' : '放到空列') };
+    }
+  }
+  // 5. 牌列之間移牌（跳過把整列 K 搬到另一個空列這種無意義移動）
+  for (c=0;c<7;c++){
+    var colB = state.tableau[c];
+    for (i=0;i<colB.length;i++){
+      if (!colB[i].faceUp) continue;
+      var stackB = colB.slice(i);
+      if (!isValidSequence(stackB)) continue;
+      for (dest=0;dest<7;dest++){
+        if (dest===c) continue;
+        var dcol3 = state.tableau[dest];
+        var dtop3 = dcol3.length ? dcol3[dcol3.length-1] : null;
+        if (i===0 && !dtop3) continue;
+        if (canPlaceOnTableau(stackB[0], dtop3))
+          return { from:{type:'tableau',col:c,index:i}, to:{type:'tableau',col:dest},
+                   text:'把' + cardName(stackB[0]) + (stackB.length>1?'開頭的牌串':'') +
+                        (dtop3 ? '移到' + cardName(dtop3) + '上' : '移到空列') };
+      }
+    }
+  }
+  // 6. 基礎堆 -> 牌列（最後手段）
+  for (var s=0;s<SUITS.length;s++){
+    var pile = state.foundations[SUITS[s]];
+    if (!pile.length) continue;
+    var ftop = pile[pile.length-1];
+    for (dest=0;dest<7;dest++){
+      var dcol4 = state.tableau[dest];
+      var dtop4 = dcol4.length ? dcol4[dcol4.length-1] : null;
+      if (dtop4 && canPlaceOnTableau(ftop, dtop4))
+        return { from:{type:'foundation',suit:SUITS[s]}, to:{type:'tableau',col:dest},
+                 text:'把基礎堆的' + cardName(ftop) + '拿回來接到' + cardName(dtop4) + '上' };
+    }
+  }
+  return null;
+}
+function canAutoComplete(state){
+  if (state.stock.length) return false;
+  for (var c=0;c<7;c++)
+    for (var i=0;i<state.tableau[c].length;i++)
+      if (!state.tableau[c][i].faceUp) return false;
+  // 模擬貪婪收尾：廢牌頂與各列頂輪流送基礎堆
+  var found = {};
+  SUITS.forEach(function(s){ found[s] = state.foundations[s].length; });
+  var waste = state.waste.slice();
+  var cols = state.tableau.map(function(col){ return col.slice(); });
+  var progress = true;
+  while (progress){
+    progress = false;
+    if (waste.length && waste[waste.length-1].rank === found[waste[waste.length-1].suit] + 1){
+      found[waste[waste.length-1].suit]++; waste.pop(); progress = true;
+    }
+    for (var k=0;k<7;k++){
+      var col = cols[k];
+      if (col.length && col[col.length-1].rank === found[col[col.length-1].suit] + 1){
+        found[col[col.length-1].suit]++; col.pop(); progress = true;
+      }
+    }
+  }
+  return SUITS.reduce(function(n,s){ return n + found[s]; }, 0) === 52;
+}
+function autoStep(state){
+  var wasteTop = state.waste.length ? state.waste[state.waste.length-1] : null;
+  if (wasteTop && canPlaceOnFoundation(wasteTop, state.foundations[wasteTop.suit], wasteTop.suit))
+    return applyMove(state, {type:'waste'}, {type:'foundation', suit:wasteTop.suit});
+  // 先送點數小的，避免把需要的牌壓住（模擬已保證可完成，順序僅影響觀感）
+  var best = null;
+  for (var c=0;c<7;c++){
+    var col = state.tableau[c];
+    if (!col.length) continue;
+    var top = col[col.length-1];
+    if (canPlaceOnFoundation(top, state.foundations[top.suit], top.suit) &&
+        (!best || top.rank < best.rank)) best = { col:c, index:col.length-1, suit:top.suit, rank:top.rank };
+  }
+  if (best) return applyMove(state, {type:'tableau',col:best.col,index:best.index},
+                                   {type:'foundation',suit:best.suit});
+  return false;
+}
+if (typeof module !== 'undefined' && module.exports){
+  module.exports = { SUITS:SUITS, colorOf:colorOf, rankLabel:rankLabel, createDeck:createDeck,
+    shuffle:shuffle, redealLimit:redealLimit, newGame:newGame, canPlaceOnTableau:canPlaceOnTableau,
+    canPlaceOnFoundation:canPlaceOnFoundation, isValidSequence:isValidSequence,
+    getMovingCards:getMovingCards, applyMove:applyMove, drawCards:drawCards, redeal:redeal,
+    findHint:findHint, canAutoComplete:canAutoComplete, autoStep:autoStep, foundationTotal:foundationTotal };
+}
+
+/* ================= UI ================= */
+if (typeof document !== 'undefined'){
+(function(){
+  var state = newGame(1);
+  var undoStack = [];
+  var selected = null;         // {type:'waste'} | {type:'foundation',suit} | {type:'tableau',col,index}
+  var busy = false;            // 自動完成進行中
+  var lastTap = { id:null, time:0 };
+  var hintKeys = null, hintTimer = null;
+  var startedAt = null, elapsedBefore = 0, timerId = null;
+
+  var $ = function(id){ return document.getElementById(id); };
+  var stockSlot=$('stockSlot'), wasteSlot=$('wasteSlot'), tableauEl=$('tableau'),
+      msgEl=$('msg'), timeEl=$('timeEl'), movesEl=$('movesEl'), redealEl=$('redealEl'),
+      undoBtn=$('undoBtn'), autoBtn=$('autoBtn');
+
+  function fmtTime(sec){
+    sec = Math.floor(sec);
+    return Math.floor(sec/60) + ':' + ('0' + (sec%60)).slice(-2);
+  }
+  function elapsedSec(){
+    return elapsedBefore + (startedAt ? (Date.now()-startedAt)/1000 : 0);
+  }
+  function startTimer(){
+    if (startedAt || state.won) return;
+    startedAt = Date.now();
+    timerId = setInterval(function(){ timeEl.textContent = fmtTime(elapsedSec()); }, 500);
+  }
+  function stopTimer(){
+    if (startedAt){ elapsedBefore = elapsedSec(); startedAt = null; }
+    if (timerId){ clearInterval(timerId); timerId = null; }
+    timeEl.textContent = fmtTime(elapsedBefore);
+  }
+  function setMsg(t){ msgEl.textContent = t; }
+  var DEFAULT_MSG = '點抽牌堆抽牌，或點一張牌選取、再點目的地移動。';
+
+  function snapshot(){ return JSON.stringify(state); }
+  function doAction(fn){
+    var snap = snapshot();
+    if (!fn()) return false;
+    undoStack.push(snap);
+    if (undoStack.length > 300) undoStack.shift();
+    startTimer();
+    afterAction();
+    return true;
+  }
+  function afterAction(){
+    clearHint();
+    render();
+    if (state.won){ stopTimer(); showWin(); }
+  }
+  function clearHint(){
+    hintKeys = null;
+    if (hintTimer){ clearTimeout(hintTimer); hintTimer = null; }
+  }
+
+  /* ---------- 渲染 ---------- */
+  function cardHTML(card, act, extra, style, key, sel){
+    var cls = 'card ' + colorOf(card.suit) + (sel ? ' selected' : '');
+    var label = rankLabel(card.rank);
+    var pip = (card.rank >= 11)
+      ? '<span class="pip face">' + label + SUIT_SYM[card.suit] + '</span>'
+      : '<span class="pip">' + SUIT_SYM[card.suit] + '</span>';
+    var role = (act === 'waste' || act === 'tcard') ? ' role="button"' : '';
+    return '<div class="' + cls + '" data-act="' + act + '" ' + extra +
+      ' data-key="' + key + '" style="' + style + '"' + role + ' aria-label="' + cardName(card) + '">' +
+      '<span class="corner"><b>' + label + '</b><i>' + SUIT_SYM[card.suit] + '</i></span>' + pip + '</div>';
+  }
+  function render(){
+    // 統計
+    movesEl.textContent = state.moves;
+    timeEl.textContent = fmtTime(elapsedSec());
+    if (state.drawCount === 3)
+      redealEl.innerHTML = '重洗 <b>' + state.redealsUsed + '/3</b>';
+    else
+      redealEl.innerHTML = '重洗 <b>不限</b>';
+    $('draw1Btn').classList.toggle('active', state.drawCount === 1);
+    $('draw3Btn').classList.toggle('active', state.drawCount === 3);
+    undoBtn.disabled = !undoStack.length || busy;
+    autoBtn.hidden = busy || state.won || !canAutoComplete(state);
+
+    // 牌寬變數（字體大小跟著牌寬縮放）
+    var cw = stockSlot.clientWidth || 48;
+    document.documentElement.style.setProperty('--cw', cw + 'px');
+
+    // 抽牌堆
+    if (state.stock.length){
+      stockSlot.innerHTML = '<div class="card back" data-act="stock" data-key="stock" aria-label="抽牌堆，剩 ' +
+        state.stock.length + ' 張"></div><span class="badge">' + state.stock.length + '</span>';
+      stockSlot.classList.remove('hintGlow');
+    } else if (state.waste.length){
+      var left = redealLimit(state.drawCount) - state.redealsUsed;
+      stockSlot.innerHTML = '<div class="slotLabel"><span class="big">↻</span><span>' +
+        (left > 0 ? '重洗牌堆' : '重洗用完') + '</span></div>';
+    } else {
+      stockSlot.innerHTML = '<div class="slotLabel"><span>空</span></div>';
+    }
+
+    // 廢牌堆（抽 3 張時扇形顯示最後三張）
+    var fan = state.drawCount === 3 ? Math.min(3, state.waste.length) : Math.min(1, state.waste.length);
+    wasteSlot.classList.toggle('empty', !state.waste.length);
+    if (!state.waste.length){
+      wasteSlot.innerHTML = '';
+    } else {
+      var html = '';
+      for (var i=0;i<fan;i++){
+        var idx = state.waste.length - fan + i;
+        var card = state.waste[idx];
+        var isTop = idx === state.waste.length - 1;
+        var sel = isTop && selected && selected.type === 'waste';
+        html += cardHTML(card, isTop ? 'waste' : 'none', '',
+          'left:' + (i * Math.round(cw*0.28)) + 'px;z-index:' + i, isTop ? 'waste' : 'waste-'+idx, sel);
+      }
+      wasteSlot.innerHTML = html;
+    }
+
+    // 基礎堆
+    document.querySelectorAll('.foundation').forEach(function(slot){
+      var suit = slot.getAttribute('data-suit');
+      var pile = state.foundations[suit];
+      if (pile.length){
+        var top = pile[pile.length-1];
+        var sel = selected && selected.type === 'foundation' && selected.suit === suit;
+        slot.innerHTML = cardHTML(top, 'foundation', 'data-suit="' + suit + '"', '', 'f-'+suit, sel);
+      } else {
+        slot.innerHTML = '<div class="ghost ' + colorOf(suit) + '">' + SUIT_SYM[suit] + '</div>';
+      }
+    });
+
+    // 牌列
+    var colH = tableauEl.clientHeight || 300;
+    var cardH = cw * 1.4;
+    var out = '';
+    for (var c=0;c<7;c++){
+      var col = state.tableau[c];
+      out += '<div class="col" data-col="' + c + '">';
+      if (!col.length){
+        out += '<div class="slot" data-act="emptyCol" data-col="' + c + '" data-key="t-' + c +
+               '-empty" role="button" aria-label="空列，只能放 K"></div>';
+      } else {
+        // 間距：蓋牌小步、明牌大步；太長就等比壓縮，保證一畫面放得下
+        var steps = [];
+        for (var k=0;k<col.length-1;k++)
+          steps.push(col[k].faceUp ? cardH*0.30 : cardH*0.15);
+        var total = steps.reduce(function(a,b){ return a+b; }, 0);
+        var avail = Math.max(colH - cardH, 0);
+        var scale = total > avail && total > 0 ? avail/total : 1;
+        var topPos = 0;
+        for (var j=0;j<col.length;j++){
+          var cd = col[j];
+          var style = 'top:' + Math.round(topPos) + 'px;z-index:' + j;
+          if (cd.faceUp){
+            var selCard = selected && selected.type==='tableau' &&
+                          selected.col===c && j>=selected.index;
+            out += cardHTML(cd, 'tcard', 'data-col="' + c + '" data-idx="' + j + '"',
+                            style, 't-'+c+'-'+j, selCard);
+          } else {
+            out += '<div class="card back" data-act="tcard" data-col="' + c + '" data-idx="' + j +
+                   '" data-key="t-' + c + '-' + j + '" style="' + style +
+                   '" aria-hidden="true"></div>';
+          }
+          if (j < steps.length) topPos += steps[j] * scale;
+        }
+      }
+      out += '</div>';
+    }
+    tableauEl.innerHTML = out;
+
+    // 提示高亮
+    if (hintKeys){
+      hintKeys.forEach(function(key){
+        var el = document.querySelector('[data-key="' + key + '"]');
+        if (el) el.classList.add('hintGlow');
+      });
+    }
+  }
+
+  function shakeEl(el){
+    if (!el) return;
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('shake');
+    setTimeout(function(){ el.classList.remove('shake'); }, 380);
+  }
+  function elByKey(key){ return document.querySelector('[data-key="' + key + '"]'); }
+
+  /* ---------- 操作 ---------- */
+  function tryMoveTo(to, destEl){
+    if (!selected) return false;
+    var from = selected;
+    var ok = doAction(function(){ return applyMove(state, from, to); });
+    if (ok){
+      selected = null;
+      setMsg(state.won ? '過關了！' : DEFAULT_MSG);
+      render();
+    } else {
+      shakeEl(destEl);
+      setMsg(to.type === 'foundation'
+        ? '送不上去：基礎堆要同花色、由 A 往上疊。'
+        : '這樣接不過去：牌列要紅黑交替、點數遞減；空列只能放 K。');
+    }
+    return ok;
+  }
+  function tryAutoFoundation(from, card, el){
+    var ok = doAction(function(){
+      return applyMove(state, from, { type:'foundation', suit: card.suit });
+    });
+    if (ok){
+      selected = null;
+      setMsg(state.won ? '過關了！' : cardName(card) + ' 已送上基礎堆。');
+      render();
+    } else {
+      shakeEl(el);
+      setMsg(cardName(card) + ' 現在還送不上基礎堆（要同花色依序 A、2、3…）。');
+    }
+    return ok;
+  }
+  function isDoubleTap(id){
+    var now = Date.now();
+    var dbl = lastTap.id === id && now - lastTap.time < 400;
+    lastTap = { id: dbl ? null : id, time: now };
+    return dbl;
+  }
+
+  document.getElementById('app').addEventListener('click', function(ev){
+    if (busy) return;
+    var el = ev.target.closest('[data-act]');
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+
+    if (act === 'stock'){
+      selected = null;
+      if (state.stock.length){
+        doAction(function(){ return drawCards(state); });
+        setMsg(DEFAULT_MSG);
+      } else if (state.waste.length){
+        if (doAction(function(){ return redeal(state); })){
+          setMsg('廢牌堆已翻回去，可以重新抽了。');
+        } else {
+          shakeEl(stockSlot);
+          setMsg('重洗次數用完了（抽 3 張最多重洗 3 次）。可以按提示找路，或重新開始。');
+        }
+      } else {
+        setMsg('抽牌堆和廢牌堆都空了。');
+      }
+      render();
+      return;
+    }
+
+    if (act === 'waste'){
+      var wtop = state.waste[state.waste.length-1];
+      if (!wtop) return;
+      if (isDoubleTap(wtop.id)){ tryAutoFoundation({type:'waste'}, wtop, el); return; }
+      selected = (selected && selected.type==='waste') ? null : { type:'waste' };
+      setMsg(selected ? '已選取' + cardName(wtop) + '，點目的地移動（點兩下送基礎堆）。' : DEFAULT_MSG);
+      render();
+      return;
+    }
+
+    if (act === 'foundation'){
+      var suit = el.getAttribute('data-suit');
+      if (selected){
+        tryMoveTo({ type:'foundation', suit:suit }, el);
+      } else {
+        var pile = state.foundations[suit];
+        if (pile.length){
+          selected = { type:'foundation', suit:suit };
+          setMsg('已選取基礎堆的' + cardName(pile[pile.length-1]) + '，點牌列可以拿回來接。');
+          render();
+        } else {
+          setMsg(SUIT_NAME[suit] + '基礎堆：先把' + SUIT_NAME[suit] + 'A 送上來（點兩下那張 A）。');
+        }
+      }
+      return;
+    }
+
+    if (act === 'emptyCol'){
+      var ecol = +el.getAttribute('data-col');
+      if (selected) tryMoveTo({ type:'tableau', col:ecol }, el);
+      else setMsg('空列只能放 K（或 K 開頭的牌串）。');
+      return;
+    }
+
+    if (act === 'tcard'){
+      var col = +el.getAttribute('data-col');
+      var idx = +el.getAttribute('data-idx');
+      var pile2 = state.tableau[col];
+      var card = pile2[idx];
+      var isTop = idx === pile2.length - 1;
+      if (card.faceUp && isTop && isDoubleTap(card.id)){
+        tryAutoFoundation({ type:'tableau', col:col, index:idx }, card, el);
+        return;
+      }
+      if (selected && !(selected.type==='tableau' && selected.col===col)){
+        tryMoveTo({ type:'tableau', col:col }, elByKey('t-'+col+'-'+(pile2.length-1)) || el);
+        return;
+      }
+      if (!card.faceUp){
+        shakeEl(el);
+        setMsg('這張還蓋著，把它上面的牌移走就會翻開。');
+        return;
+      }
+      if (selected && selected.type==='tableau' && selected.col===col && selected.index===idx){
+        selected = null;
+        setMsg(DEFAULT_MSG);
+      } else {
+        selected = { type:'tableau', col:col, index:idx };
+        var n = pile2.length - idx;
+        setMsg('已選取' + cardName(card) + (n>1 ? ' 開頭的 ' + n + ' 張牌串' : '') +
+               '，點目的地移動' + (isTop ? '（點兩下送基礎堆）' : '') + '。');
+      }
+      render();
+      return;
+    }
+  });
+
+  /* ---------- 按鈕 ---------- */
+  undoBtn.addEventListener('click', function(){
+    if (busy || !undoStack.length) return;
+    state = JSON.parse(undoStack.pop());
+    selected = null;
+    clearHint();
+    $('winOverlay').classList.remove('open');
+    setMsg('已復原一步。');
+    render();
+  });
+
+  $('hintBtn').addEventListener('click', function(){
+    if (busy) return;
+    var hint = findHint(state);
+    clearHint();
+    if (hint){
+      var fromKey, toKey;
+      if (hint.from.type === 'waste') fromKey = 'waste';
+      else if (hint.from.type === 'foundation') fromKey = 'f-' + hint.from.suit;
+      else fromKey = 't-' + hint.from.col + '-' + hint.from.index;
+      if (hint.to.type === 'foundation') toKey = 'f-' + hint.to.suit;
+      else {
+        var dcol = state.tableau[hint.to.col];
+        toKey = dcol.length ? 't-' + hint.to.col + '-' + (dcol.length-1) : 't-' + hint.to.col + '-empty';
+      }
+      hintKeys = [fromKey, toKey];
+      setMsg('提示：' + hint.text + '。');
+    } else if (state.stock.length){
+      hintKeys = ['stock'];
+      setMsg('提示：現在沒有可移的牌，點抽牌堆抽新牌。');
+    } else if (state.waste.length && state.redealsUsed < redealLimit(state.drawCount)){
+      hintKeys = ['stock'];
+      setMsg('提示：沒有可移的牌，點抽牌堆位置把廢牌堆翻回去重抽。');
+    } else {
+      setMsg('提示：這局沒有路了，建議重新開始。');
+    }
+    render();
+    if (hintKeys){
+      hintTimer = setTimeout(function(){ clearHint(); render(); }, 3000);
+    }
+  });
+
+  autoBtn.addEventListener('click', function(){
+    if (busy || !canAutoComplete(state)) return;
+    busy = true;
+    selected = null;
+    undoStack.push(snapshot());
+    startTimer();
+    render();
+    var iv = setInterval(function(){
+      if (!autoStep(state) || state.won){
+        clearInterval(iv);
+        busy = false;
+        afterAction();
+        if (state.won) setMsg('過關了！');
+      } else {
+        render();
+      }
+    }, 90);
+  });
+
+  function startNew(drawCount){
+    state = newGame(drawCount);
+    undoStack = [];
+    selected = null;
+    busy = false;
+    clearHint();
+    stopTimer();
+    elapsedBefore = 0;
+    $('winOverlay').classList.remove('open');
+    document.querySelectorAll('.fallSuit').forEach(function(n){ n.remove(); });
+    setMsg(drawCount === 3
+      ? '抽 3 張模式：一次翻 3 張、重洗最多 3 次。點抽牌堆開始。'
+      : '抽 1 張模式：重洗不限次數。點抽牌堆開始。');
+    render();
+  }
+  $('restartBtn').addEventListener('click', function(){ startNew(state.drawCount); });
+  $('draw1Btn').addEventListener('click', function(){ if (state.drawCount !== 1) startNew(1); });
+  $('draw3Btn').addEventListener('click', function(){ if (state.drawCount !== 3) startNew(3); });
+  $('winAgain').addEventListener('click', function(){ startNew(state.drawCount); });
+
+  $('helpBtn').addEventListener('click', function(){ $('helpOverlay').classList.add('open'); });
+  $('helpClose').addEventListener('click', function(){ $('helpOverlay').classList.remove('open'); });
+  $('helpOverlay').addEventListener('click', function(ev){
+    if (ev.target === this) this.classList.remove('open');
+  });
+
+  function showWin(){
+    $('winTime').textContent = fmtTime(elapsedBefore);
+    $('winMoves').textContent = state.moves;
+    $('winMode').textContent = state.drawCount === 3 ? '抽 3 張模式完成，厲害！' : '抽 1 張模式完成！';
+    $('winOverlay').classList.add('open');
+    var syms = ['♠','♥','♦','♣'];
+    for (var i=0;i<28;i++){
+      var s = document.createElement('span');
+      s.className = 'fallSuit';
+      s.textContent = syms[i % 4];
+      s.style.left = (Math.random()*96) + 'vw';
+      s.style.fontSize = (18 + Math.random()*26) + 'px';
+      s.style.color = (i % 4 === 1 || i % 4 === 2) ? '#ff8a8a' : '#e8f5ec';
+      s.style.animationDuration = (2.2 + Math.random()*2.4) + 's';
+      s.style.animationDelay = (Math.random()*1.2) + 's';
+      document.body.appendChild(s);
+      (function(node){ setTimeout(function(){ node.remove(); }, 6500); })(s);
+    }
+  }
+
+  var resizeTimer = null;
+  window.addEventListener('resize', function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(render, 80);
+  });
+
+  // 供驗證/除錯：暴露狀態與邏輯
+  window.__klondike = {
+    getState: function(){ return state; },
+    setState: function(s){ state = s; selected = null; render(); },
+    render: render,
+    logic: { applyMove:applyMove, drawCards:drawCards, redeal:redeal,
+             findHint:findHint, canAutoComplete:canAutoComplete, newGame:newGame }
+  };
+
+  setMsg(DEFAULT_MSG);
+  render();
+  // 字體/版面穩定後再量一次牌寬
+  requestAnimationFrame(render);
+})();
+}
+</script>
+</body>
+</html>

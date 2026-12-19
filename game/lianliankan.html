@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>麻將連連看</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    color: #f3ead2;
+    background:
+      radial-gradient(120% 90% at 50% 0%, #1e7a4a 0%, #145c36 45%, #0b3d24 100%);
+    overflow: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  button:disabled { cursor: default; opacity: .45; }
+
+  #app {
+    height: 100dvh;
+    max-width: 540px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+
+  /* ---------- top bar ---------- */
+  header {
+    display: flex; align-items: center; gap: 8px; min-height: 38px;
+  }
+  #homeLink {
+    color: #ffe9a8; text-decoration: none; font-size: 14px; font-weight: 700;
+    padding: 8px 10px; border: 1px solid rgba(255,233,168,.45); border-radius: 999px;
+    background: rgba(0,0,0,.22); white-space: nowrap; line-height: 1;
+  }
+  h1 {
+    flex: 1; text-align: center; margin: 0;
+    font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+    font-size: clamp(19px, 5.4vw, 25px); letter-spacing: .14em; color: #fff6d8;
+    text-shadow: 0 2px 6px rgba(0,0,0,.45); white-space: nowrap;
+  }
+  .iconBtn {
+    min-width: 38px; min-height: 38px; padding: 0 10px;
+    border: 1px solid rgba(255,233,168,.45); border-radius: 999px;
+    background: rgba(0,0,0,.22); color: #ffe9a8; font-size: 15px; font-weight: 700;
+  }
+
+  /* ---------- stats ---------- */
+  #stats {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .stat {
+    background: rgba(0,0,0,.28); border: 1px solid rgba(255,233,168,.22);
+    border-radius: 10px; padding: 3px 2px 4px; text-align: center; line-height: 1.15;
+  }
+  .stat .k { font-size: 11px; color: #cfe6c9; letter-spacing: .2em; }
+  .stat .v { font-size: 18px; font-weight: 800; color: #fff6d8; font-variant-numeric: tabular-nums; }
+  .stat .v.hot { color: #ffb340; }
+
+  /* ---------- difficulty ---------- */
+  #diffBar {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  }
+  .diffBtn {
+    min-height: 36px; border-radius: 10px; font-size: 15px; font-weight: 700;
+    border: 1px solid rgba(255,233,168,.35); background: rgba(0,0,0,.22); color: #e8f2dd;
+  }
+  .diffBtn small { font-weight: 400; font-size: 12px; opacity: .85; }
+  .diffBtn.on {
+    background: linear-gradient(180deg, #ffd968, #f0b93c); color: #4a2f00;
+    border-color: #ffe9a8; box-shadow: 0 2px 8px rgba(0,0,0,.35);
+  }
+
+  #message {
+    margin: 0; min-height: 20px; text-align: center;
+    font-size: 13.5px; color: #eaf5df; line-height: 20px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  #message.warn { color: #ffd0a0; font-weight: 700; }
+
+  /* ---------- board ---------- */
+  #boardWrap {
+    position: relative; flex: 1; min-height: 0;
+    padding: 12px;
+    background: rgba(0,0,0,.18);
+    border: 1px solid rgba(255,233,168,.18);
+    border-radius: 16px;
+    box-shadow: inset 0 2px 18px rgba(0,0,0,.35);
+  }
+  #board {
+    height: 100%; display: grid; gap: 4px;
+    --tw: 54px;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  #board.shuffling { opacity: .25; transform: scale(.97) rotate(-.6deg); }
+  #pathSvg {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: visible; z-index: 5;
+  }
+  #pathSvg polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+  #pathLineBg { stroke: rgba(255,255,255,.9); stroke-width: 7; }
+  #pathLine { stroke: #ffcf3f; stroke-width: 3.5; filter: drop-shadow(0 0 5px rgba(255,190,40,.95)); }
+
+  .tile {
+    border: 0; padding: 0; background: none; min-height: 0; min-width: 0;
+    position: relative;
+  }
+  .face {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: linear-gradient(165deg, #fffdf4 0%, #f7efdb 55%, #eadfc2 100%);
+    border: 1px solid #cbbd97;
+    border-bottom: 4px solid #8fae7c;
+    border-radius: 7px;
+    box-shadow: 0 2px 4px rgba(0,0,0,.4), inset 0 1px 0 #fff;
+    font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+    overflow: hidden;
+    transition: transform .12s ease, box-shadow .12s ease, opacity .18s ease;
+  }
+  .tile:active .face { transform: scale(.95); }
+  .tile.selected { z-index: 3; }
+  .tile.selected .face {
+    transform: translateY(-3px) scale(1.07);
+    outline: 3px solid #ffb340; outline-offset: -1px;
+    box-shadow: 0 6px 14px rgba(0,0,0,.5), 0 0 0 2px rgba(255,180,60,.55);
+  }
+  .tile.hinted .face { animation: hintPulse .45s ease-in-out 3 alternate; }
+  @keyframes hintPulse {
+    from { outline: 3px solid rgba(80,220,255,.25); outline-offset: -1px; }
+    to   { outline: 3px solid #50dcff; outline-offset: -1px;
+           box-shadow: 0 0 14px rgba(80,220,255,.9); transform: scale(1.06); }
+  }
+  .tile.matched .face {
+    outline: 3px solid #ffd23f; outline-offset: -1px;
+    box-shadow: 0 0 16px rgba(255,210,63,.95);
+  }
+  .tile.vanish .face { opacity: 0; transform: scale(.6); }
+  .tile.gone { visibility: hidden; pointer-events: none; }
+  .tile.shake .face { animation: shake .32s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-4px); }
+    40% { transform: translateX(4px); }
+    60% { transform: translateX(-3px); }
+    80% { transform: translateX(3px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tile.shake .face, .tile.hinted .face { animation: none; }
+    .tile.hinted .face { outline: 3px solid #50dcff; outline-offset: -1px; }
+    #board, .face { transition: none; }
+  }
+
+  /* tile face contents */
+  .wanNum { font-size: calc(var(--tw) * .40); font-weight: 800; color: #1d3a8f; line-height: 1.05; }
+  .wanSuit { font-size: calc(var(--tw) * .44); font-weight: 800; color: #c1272d; line-height: 1.05; }
+  .bigChar { font-size: calc(var(--tw) * .58); font-weight: 800; line-height: 1; }
+  .wind { color: #173a5e; }
+  .zhong { color: #c1272d; }
+  .fa { color: #177245; }
+  .baiBox {
+    width: 58%; height: 68%;
+    border: calc(var(--tw) * .055) solid #1d4e9e; border-radius: 4px;
+    box-shadow: inset 0 0 0 2px #f7efdb, inset 0 0 0 4px rgba(29,78,158,.45);
+  }
+  .pipBox { position: relative; width: 78%; height: 84%; }
+  .pip {
+    position: absolute; width: 30%; height: 30%;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: calc(var(--tw) * .035) solid currentColor;
+    background: radial-gradient(circle, currentColor 0 26%, transparent 30%);
+  }
+  .pip.blue { color: #1d4e9e; } .pip.green { color: #177245; } .pip.red { color: #c1272d; }
+  .oneTong {
+    width: 72%; aspect-ratio: 1; border-radius: 50%;
+    border: calc(var(--tw) * .07) solid #1d4e9e;
+    background:
+      radial-gradient(circle, #c1272d 0 18%, #f7efdb 20% 34%, #177245 36% 52%, #f7efdb 54% 66%, transparent 68%);
+  }
+  .stick {
+    position: absolute; width: 20%; height: 30%;
+    transform: translate(-50%, -50%);
+    border-radius: 999px;
+    background:
+      linear-gradient(180deg, transparent 30%, rgba(0,0,0,.28) 30% 36%, transparent 36% 64%, rgba(0,0,0,.28) 64% 70%, transparent 70%),
+      linear-gradient(90deg, rgba(255,255,255,.55), transparent 45%),
+      currentColor;
+    color: #177245;
+  }
+  .stick.red { color: #c1272d; } .stick.blue { color: #1d4e9e; }
+  .oneTiao {
+    width: 34%; height: 80%; border-radius: 999px; position: relative;
+    background:
+      linear-gradient(180deg, transparent 24%, rgba(0,0,0,.3) 24% 29%, transparent 29% 47%, rgba(0,0,0,.3) 47% 52%, transparent 52% 71%, rgba(0,0,0,.3) 71% 76%, transparent 76%),
+      linear-gradient(90deg, rgba(255,255,255,.6), transparent 45%),
+      #177245;
+  }
+
+  .floatScore {
+    position: absolute; z-index: 6; pointer-events: none;
+    transform: translate(-50%, -50%);
+    font-size: 22px; font-weight: 900; color: #ffd23f;
+    text-shadow: 0 2px 6px rgba(0,0,0,.7);
+    animation: floatUp .85s ease-out forwards;
+  }
+  @keyframes floatUp {
+    from { opacity: 0; margin-top: 8px; }
+    25% { opacity: 1; }
+    to { opacity: 0; margin-top: -34px; }
+  }
+
+  /* ---------- controls ---------- */
+  #controls { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .ctlBtn {
+    min-height: 48px; border-radius: 12px; font-size: 16px; font-weight: 800;
+    border: 1px solid rgba(255,233,168,.5);
+    background: linear-gradient(180deg, #fff6d8, #f3dfae); color: #4a2f00;
+    box-shadow: 0 3px 8px rgba(0,0,0,.35);
+  }
+  .ctlBtn:active { transform: translateY(1px); }
+  .ctlBtn small { font-weight: 700; font-size: 12.5px; color: #8a5a00; }
+
+  /* ---------- modals ---------- */
+  .modal {
+    position: fixed; inset: 0; z-index: 20;
+    background: rgba(4,26,15,.72);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal[hidden] { display: none; }
+  .card {
+    width: 100%; max-width: 420px; max-height: 88dvh; overflow: auto;
+    background: linear-gradient(170deg, #fffdf4, #f3ead2);
+    color: #33301f; border-radius: 18px; padding: 20px 20px 16px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55);
+    border-bottom: 6px solid #8fae7c;
+  }
+  .card h2 {
+    margin: 0 0 10px; text-align: center; font-size: 24px; letter-spacing: .1em;
+    font-family: "Noto Serif TC", "Songti TC", serif; color: #145c36;
+  }
+  .card p, .card li { font-size: 15px; line-height: 1.65; }
+  .card ul { margin: 6px 0 12px; padding-left: 20px; }
+  .card .row { display: flex; gap: 10px; margin-top: 14px; }
+  .card .row button {
+    flex: 1; min-height: 48px; border-radius: 12px; font-size: 16px; font-weight: 800;
+    border: 1px solid #c9a94e; background: linear-gradient(180deg, #ffd968, #f0b93c); color: #4a2f00;
+  }
+  .card .row button.ghost { background: #fffdf4; color: #145c36; border-color: #8fae7c; }
+  .resultGrid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 4px;
+  }
+  .resultGrid div {
+    background: rgba(20,92,54,.08); border-radius: 10px; padding: 8px; text-align: center;
+  }
+  .resultGrid .k { font-size: 12px; color: #5a6b4d; letter-spacing: .15em; }
+  .resultGrid .v { font-size: 21px; font-weight: 900; color: #145c36; font-variant-numeric: tabular-nums; }
+  .stars { text-align: center; font-size: 30px; letter-spacing: .25em; color: #f0b93c; margin: 2px 0; }
+</style>
+</head>
+<body>
+<main id="app">
+  <header>
+    <a id="homeLink" href="../index.html">← 回首頁</a>
+    <h1>麻將連連看</h1>
+    <button class="iconBtn" id="soundBtn" type="button" aria-label="音效開關">♪</button>
+    <button class="iconBtn" id="helpBtn" type="button">說明</button>
+  </header>
+
+  <section id="stats" aria-label="遊戲狀態">
+    <div class="stat"><div class="k">時間</div><div class="v" id="stTime">00:00</div></div>
+    <div class="stat"><div class="k">得分</div><div class="v" id="stScore">0</div></div>
+    <div class="stat"><div class="k">剩餘</div><div class="v" id="stLeft">24 對</div></div>
+    <div class="stat"><div class="k">連消</div><div class="v" id="stCombo">—</div></div>
+  </section>
+
+  <nav id="diffBar" aria-label="難度">
+    <button class="diffBtn" type="button" data-diff="easy">簡單 <small>6×6</small></button>
+    <button class="diffBtn on" type="button" data-diff="normal">普通 <small>6×8</small></button>
+    <button class="diffBtn" type="button" data-diff="hard">困難 <small>8×10</small></button>
+  </nav>
+
+  <p id="message" aria-live="polite">點兩張相同牌，連線不超過兩個轉彎就能消去</p>
+
+  <section id="boardWrap">
+    <div id="board" role="grid" aria-label="麻將牌盤"></div>
+    <svg id="pathSvg" aria-hidden="true">
+      <polyline id="pathLineBg" points=""></polyline>
+      <polyline id="pathLine" points=""></polyline>
+    </svg>
+  </section>
+
+  <section id="controls">
+    <button class="ctlBtn" id="hintBtn" type="button">提示 <small id="hintLeft">剩 3</small></button>
+    <button class="ctlBtn" id="shuffleBtn" type="button">洗牌 <small id="shuffleLeft">剩 3</small></button>
+    <button class="ctlBtn" id="restartBtn" type="button">重新開始</button>
+  </section>
+</main>
+
+<div class="modal" id="helpModal" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="card">
+    <h2 id="helpTitle">玩法說明</h2>
+    <ul>
+      <li>點選<b>兩張圖案相同</b>的麻將牌：若兩牌之間能用直線連起來，且<b>轉彎不超過兩次</b>、不穿過其他牌，兩張牌就會消去。</li>
+      <li>連線可以<b>繞到牌盤外圍</b>的空白邊界，所以邊邊的牌常常有出路。</li>
+      <li>牌面有萬子、筒子、條子 1–9，風牌東南西北，以及中、發、白。</li>
+      <li>消得越快、連續消（連消）越多，得分越高；選錯不會扣分，放心試。</li>
+      <li><b>提示</b>會亮出一組可消的牌，<b>洗牌</b>會重排剩下的牌，每局各 3 次。</li>
+      <li>如果盤面無路可走，會自動免費洗牌，不會卡死。</li>
+    </ul>
+    <div class="row"><button id="helpClose" type="button">知道了，開始玩</button></div>
+  </div>
+</div>
+
+<div class="modal" id="winModal" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle">
+  <div class="card">
+    <h2 id="winTitle">🎉 過關！</h2>
+    <div class="stars" id="winStars">★★★</div>
+    <div class="resultGrid">
+      <div><div class="k">用時</div><div class="v" id="winTime">00:00</div></div>
+      <div><div class="k">得分</div><div class="v" id="winScore">0</div></div>
+      <div><div class="k">最高連消</div><div class="v" id="winCombo">0</div></div>
+      <div><div class="k">難度</div><div class="v" id="winDiff">普通</div></div>
+    </div>
+    <div class="row">
+      <button class="ghost" id="winAgain" type="button">再來一局</button>
+      <button id="winNext" type="button">下一難度 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= 純邏輯（可無頭測試） ================= */
+var NUM_CN = ["一","二","三","四","五","六","七","八","九"];
+var TYPES = [];
+(function buildTypes() {
+  var i;
+  for (i = 1; i <= 9; i++) TYPES.push({ id: "wan" + i, suit: "wan", n: i, label: NUM_CN[i-1] + "萬" });
+  for (i = 1; i <= 9; i++) TYPES.push({ id: "tong" + i, suit: "tong", n: i, label: NUM_CN[i-1] + "筒" });
+  for (i = 1; i <= 9; i++) TYPES.push({ id: "tiao" + i, suit: "tiao", n: i, label: NUM_CN[i-1] + "條" });
+  ["東","南","西","北"].forEach(function (c, k) {
+    TYPES.push({ id: "wind" + k, suit: "wind", ch: c, label: c + "風" });
+  });
+  TYPES.push({ id: "dragon0", suit: "dragon", ch: "中", label: "紅中" });
+  TYPES.push({ id: "dragon1", suit: "dragon", ch: "發", label: "發財" });
+  TYPES.push({ id: "dragon2", suit: "dragon", ch: "白", label: "白板" });
+})();
+var TYPE_BY_ID = {};
+TYPES.forEach(function (t) { TYPE_BY_ID[t.id] = t; });
+
+function shuffleArray(arr, rng) {
+  rng = rng || Math.random;
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(rng() * (i + 1));
+    var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+  }
+  return arr;
+}
+
+/* 路徑判定：board[y][x] 為牌 id 或 null。
+   允許走到牌盤外圍一格的邊界（x=-1..cols, y=-1..rows），最多兩個轉彎。
+   回傳簡化後的折線點 [{x,y},...]（含起訖牌），連不起來回傳 null。 */
+function findPath(board, cols, rows, a, b) {
+  if (a.x === b.x && a.y === b.y) return null;
+  var DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+  function blocked(x, y) {
+    if (x === b.x && y === b.y) return false;
+    if (x < 0 || x >= cols || y < 0 || y >= rows) return false; // 外圍邊界
+    return board[y][x] !== null;
+  }
+  // Dijkstra：成本 = 轉彎數 * 1000 + 步數，優先少轉彎
+  var best = {};   // "x,y,dir" -> cost
+  var parent = {}; // "x,y,dir" -> prevKey
+  var pq = [{ x: a.x, y: a.y, dir: 4, turns: 0, steps: 0, cost: 0, key: a.x + "," + a.y + ",4" }];
+  best[pq[0].key] = 0;
+  var goalKey = null;
+  while (pq.length) {
+    var bi = 0;
+    for (var i = 1; i < pq.length; i++) if (pq[i].cost < pq[bi].cost) bi = i;
+    var cur = pq.splice(bi, 1)[0];
+    if (best[cur.key] < cur.cost) continue;
+    if (cur.x === b.x && cur.y === b.y) { goalKey = cur.key; break; }
+    for (var d = 0; d < 4; d++) {
+      var nx = cur.x + DIRS[d][0], ny = cur.y + DIRS[d][1];
+      if (nx < -1 || nx > cols || ny < -1 || ny > rows) continue;
+      if (blocked(nx, ny)) continue;
+      var turns = cur.turns + (cur.dir !== 4 && cur.dir !== d ? 1 : 0);
+      if (turns > 2) continue;
+      var steps = cur.steps + 1;
+      var cost = turns * 1000 + steps;
+      var key = nx + "," + ny + "," + d;
+      if (best[key] !== undefined && best[key] <= cost) continue;
+      best[key] = cost;
+      parent[key] = cur.key;
+      pq.push({ x: nx, y: ny, dir: d, turns: turns, steps: steps, cost: cost, key: key });
+    }
+  }
+  if (!goalKey) return null;
+  var cells = [];
+  var k = goalKey;
+  while (k) {
+    var parts = k.split(",");
+    cells.push({ x: +parts[0], y: +parts[1] });
+    k = parent[k];
+  }
+  cells.reverse();
+  // 簡化共線點，只留轉折點
+  var pts = [cells[0]];
+  for (var m = 1; m < cells.length - 1; m++) {
+    var p0 = cells[m-1], p1 = cells[m], p2 = cells[m+1];
+    if (!((p0.x === p1.x && p1.x === p2.x) || (p0.y === p1.y && p1.y === p2.y))) pts.push(p1);
+  }
+  pts.push(cells[cells.length - 1]);
+  return pts;
+}
+
+function positionsByType(board, cols, rows) {
+  var map = {};
+  for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+    var id = board[y][x];
+    if (id) { (map[id] = map[id] || []).push({ x: x, y: y }); }
+  }
+  return map;
+}
+
+/* 找出所有可消組合（回傳陣列，元素 {type,a,b,path}） */
+function findAllMoves(board, cols, rows) {
+  var map = positionsByType(board, cols, rows);
+  var moves = [];
+  Object.keys(map).forEach(function (id) {
+    var ps = map[id];
+    for (var i = 0; i < ps.length; i++) for (var j = i + 1; j < ps.length; j++) {
+      var path = findPath(board, cols, rows, ps[i], ps[j]);
+      if (path) moves.push({ type: id, a: ps[i], b: ps[j], path: path });
+    }
+  });
+  return moves;
+}
+function findMove(board, cols, rows, rng) {
+  var moves = findAllMoves(board, cols, rows);
+  if (!moves.length) return null;
+  rng = rng || Math.random;
+  return moves[Math.floor(rng() * moves.length)];
+}
+
+/* 產生牌盤：每種牌成對出現，開局至少有數組可消 */
+function createBoard(cols, rows, rng) {
+  rng = rng || Math.random;
+  var pairs = cols * rows / 2;
+  var bestBoard = null, bestMoves = -1;
+  for (var attempt = 0; attempt < 300; attempt++) {
+    var pool = shuffleArray(TYPES.map(function (t) { return t.id; }), rng);
+    var tiles = [];
+    for (var p = 0; p < pairs; p++) {
+      var id = pool[p % pool.length];
+      tiles.push(id, id);
+    }
+    shuffleArray(tiles, rng);
+    var board = [];
+    for (var y = 0; y < rows; y++) board.push(tiles.slice(y * cols, (y + 1) * cols));
+    var moves = findAllMoves(board, cols, rows).length;
+    if (moves > bestMoves) { bestMoves = moves; bestBoard = board; }
+    if (moves >= 4) break;
+  }
+  return bestBoard;
+}
+
+/* 重排剩餘牌（就地修改 board），保證洗完至少有一組可消（若還有牌） */
+function shuffleRemaining(board, cols, rows, rng) {
+  rng = rng || Math.random;
+  var pos = [], ids = [];
+  for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+    if (board[y][x]) { pos.push({ x: x, y: y }); ids.push(board[y][x]); }
+  }
+  if (ids.length < 2) return board;
+  for (var attempt = 0; attempt < 300; attempt++) {
+    shuffleArray(ids, rng);
+    pos.forEach(function (p, i) { board[p.y][p.x] = ids[i]; });
+    if (findAllMoves(board, cols, rows).length > 0) break;
+  }
+  return board;
+}
+
+/* ================= 介面 ================= */
+if (typeof document !== "undefined") {
+(function () {
+  var DIFFS = {
+    easy:   { cols: 6, rows: 6,  label: "簡單", par: 150 },
+    normal: { cols: 6, rows: 8,  label: "普通", par: 300 },
+    hard:   { cols: 8, rows: 10, label: "困難", par: 600 }
+  };
+  var DIFF_ORDER = ["easy", "normal", "hard"];
+  var COMBO_WINDOW = 5000;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var boardEl = $("board"), wrapEl = $("boardWrap"), msgEl = $("message");
+  var svgEl = $("pathSvg"), lineEl = $("pathLine"), lineBgEl = $("pathLineBg");
+
+  var state = {
+    diff: "normal", cols: 6, rows: 8, board: [],
+    selected: null, locked: false, won: false,
+    score: 0, combo: 0, maxCombo: 0, lastMatchAt: 0,
+    hintsLeft: 3, shufflesLeft: 3, autoShuffles: 0,
+    elapsedMs: 0, segStart: null, timerId: null
+  };
+
+  /* ---- 音效 ---- */
+  var audioCtx = null, soundOn = true;
+  function beep(freq, delay, dur) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (delay || 0);
+      var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = "sine"; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.16, t + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + (dur || 0.14));
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + (dur || 0.14) + 0.05);
+    } catch (e) { /* 無音效也沒關係 */ }
+  }
+
+  /* ---- 牌面繪製 ---- */
+  var PIP_LAYOUT = {
+    2: [[1,0],[1,2]],
+    3: [[0,0],[1,1],[2,2]],
+    4: [[0,0],[2,0],[0,2],[2,2]],
+    5: [[0,0],[2,0],[1,1],[0,2],[2,2]],
+    6: [[0,0],[2,0],[0,1],[2,1],[0,2],[2,2]],
+    7: [[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[2,2]],
+    8: [[0,0],[1,0],[2,0],[0,1],[2,1],[0,2],[1,2],[2,2]],
+    9: [[0,0],[1,0],[2,0],[0,1],[1,1],[2,1],[0,2],[1,2],[2,2]]
+  };
+  var PIP_COLORS = ["blue", "green", "red"];
+  function faceHTML(type) {
+    if (type.suit === "wan") {
+      return '<div class="wanNum">' + NUM_CN[type.n - 1] + '</div><div class="wanSuit">萬</div>';
+    }
+    if (type.suit === "tong") {
+      if (type.n === 1) return '<div class="oneTong"></div>';
+      var s = '<div class="pipBox">';
+      PIP_LAYOUT[type.n].forEach(function (p, i) {
+        var color = (type.n === 5 && i === 4) ? "red" : PIP_COLORS[(p[0] + p[1]) % 3];
+        s += '<span class="pip ' + color + '" style="left:' + (18 + p[0] * 32) + '%;top:' + (18 + p[1] * 32) + '%"></span>';
+      });
+      return s + "</div>";
+    }
+    if (type.suit === "tiao") {
+      if (type.n === 1) return '<div class="oneTiao"></div>';
+      var t = '<div class="pipBox">';
+      PIP_LAYOUT[type.n].forEach(function (p, i) {
+        var cls = (type.n === 5 && i === 4) ? "stick red" : "stick";
+        t += '<span class="' + cls + '" style="left:' + (18 + p[0] * 32) + '%;top:' + (18 + p[1] * 32) + '%"></span>';
+      });
+      return t + "</div>";
+    }
+    if (type.suit === "wind") return '<div class="bigChar wind">' + type.ch + "</div>";
+    if (type.id === "dragon0") return '<div class="bigChar zhong">中</div>';
+    if (type.id === "dragon1") return '<div class="bigChar fa">發</div>';
+    return '<div class="baiBox"></div>';
+  }
+
+  function tileEl(x, y) {
+    return boardEl.children[y * state.cols + x];
+  }
+  function renderBoard() {
+    boardEl.innerHTML = "";
+    boardEl.style.gridTemplateColumns = "repeat(" + state.cols + ", 1fr)";
+    boardEl.style.gridTemplateRows = "repeat(" + state.rows + ", 1fr)";
+    for (var y = 0; y < state.rows; y++) for (var x = 0; x < state.cols; x++) {
+      (function (x, y) {
+        var id = state.board[y][x];
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tile" + (id ? "" : " gone");
+        btn.setAttribute("role", "gridcell");
+        if (id) {
+          btn.setAttribute("aria-label", TYPE_BY_ID[id].label);
+          btn.innerHTML = '<span class="face">' + faceHTML(TYPE_BY_ID[id]) + "</span>";
+        } else {
+          btn.disabled = true;
+          btn.setAttribute("aria-hidden", "true");
+          btn.innerHTML = '<span class="face"></span>';
+        }
+        btn.addEventListener("click", function () { onTileTap(x, y); });
+        boardEl.appendChild(btn);
+      })(x, y);
+    }
+    fitTileSize();
+  }
+  function fitTileSize() {
+    var r = boardEl.getBoundingClientRect();
+    if (r.width > 0) boardEl.style.setProperty("--tw", (r.width / state.cols) + "px");
+  }
+  window.addEventListener("resize", fitTileSize);
+
+  /* ---- 狀態列 ---- */
+  function fmtTime(ms) {
+    var s = Math.floor(ms / 1000);
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+  function remainingPairs() {
+    var n = 0;
+    state.board.forEach(function (row) { row.forEach(function (id) { if (id) n++; }); });
+    return n / 2;
+  }
+  function updateStats() {
+    $("stScore").textContent = state.score;
+    $("stLeft").textContent = remainingPairs() + " 對";
+    var comboEl = $("stCombo");
+    comboEl.textContent = state.combo >= 2 ? "×" + state.combo : "—";
+    comboEl.className = "v" + (state.combo >= 2 ? " hot" : "");
+    $("hintLeft").textContent = "剩 " + state.hintsLeft;
+    $("shuffleLeft").textContent = "剩 " + state.shufflesLeft;
+    $("hintBtn").disabled = state.hintsLeft <= 0 || state.won;
+    $("shuffleBtn").disabled = state.shufflesLeft <= 0 || state.won;
+  }
+  function say(text, warn) {
+    msgEl.textContent = text;
+    msgEl.className = warn ? "warn" : "";
+  }
+
+  /* ---- 計時 ---- */
+  function elapsed() {
+    return state.elapsedMs + (state.segStart ? Date.now() - state.segStart : 0);
+  }
+  function startTimer() {
+    stopTimer();
+    state.segStart = Date.now();
+    state.timerId = setInterval(function () {
+      $("stTime").textContent = fmtTime(elapsed());
+      if (state.combo > 0 && Date.now() - state.lastMatchAt > COMBO_WINDOW) {
+        state.combo = 0; updateStats();
+      }
+    }, 250);
+    $("stTime").textContent = fmtTime(elapsed());
+  }
+  function pauseTimer() {
+    if (state.segStart) { state.elapsedMs += Date.now() - state.segStart; state.segStart = null; }
+    stopTimer();
+  }
+  function stopTimer() {
+    if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+  }
+
+  /* ---- 連線動畫 ---- */
+  function cellCenter(x, y) {
+    var wrap = wrapEl.getBoundingClientRect();
+    var grid = boardEl.getBoundingClientRect();
+    var cw = grid.width / state.cols, ch = grid.height / state.rows;
+    var px, py;
+    if (x < 0) px = grid.left - wrap.left - 7;
+    else if (x >= state.cols) px = grid.left - wrap.left + grid.width + 7;
+    else px = grid.left - wrap.left + (x + 0.5) * cw;
+    if (y < 0) py = grid.top - wrap.top - 7;
+    else if (y >= state.rows) py = grid.top - wrap.top + grid.height + 7;
+    else py = grid.top - wrap.top + (y + 0.5) * ch;
+    return { x: px, y: py };
+  }
+  function drawPath(pts) {
+    var str = pts.map(function (p) {
+      var c = cellCenter(p.x, p.y);
+      return c.x.toFixed(1) + "," + c.y.toFixed(1);
+    }).join(" ");
+    lineBgEl.setAttribute("points", str);
+    lineEl.setAttribute("points", str);
+    try {
+      var len = lineEl.getTotalLength();
+      [lineEl, lineBgEl].forEach(function (el) {
+        el.style.strokeDasharray = len;
+        el.style.strokeDashoffset = len;
+        el.getBoundingClientRect();
+        el.style.transition = "stroke-dashoffset .22s ease-out";
+        el.style.strokeDashoffset = "0";
+      });
+    } catch (e) { /* 直接顯示即可 */ }
+  }
+  function clearPath() {
+    lineEl.setAttribute("points", "");
+    lineBgEl.setAttribute("points", "");
+    [lineEl, lineBgEl].forEach(function (el) {
+      el.style.transition = "none";
+      el.style.strokeDasharray = "none";
+      el.style.strokeDashoffset = "0";
+    });
+  }
+  function floatScore(mid, text) {
+    var el = document.createElement("div");
+    el.className = "floatScore";
+    el.textContent = text;
+    el.style.left = mid.x + "px";
+    el.style.top = mid.y + "px";
+    wrapEl.appendChild(el);
+    setTimeout(function () { el.remove(); }, 900);
+  }
+
+  /* ---- 遊戲流程 ---- */
+  function clearSelection() {
+    if (state.selected) {
+      var el = tileEl(state.selected.x, state.selected.y);
+      if (el) el.classList.remove("selected");
+      state.selected = null;
+    }
+  }
+  function clearHints() {
+    Array.prototype.forEach.call(boardEl.querySelectorAll(".hinted"), function (el) {
+      el.classList.remove("hinted");
+    });
+  }
+  function shake(x, y) {
+    var el = tileEl(x, y);
+    if (!el) return;
+    el.classList.remove("shake");
+    void el.offsetWidth;
+    el.classList.add("shake");
+    setTimeout(function () { el.classList.remove("shake"); }, 360);
+  }
+
+  function onTileTap(x, y) {
+    if (state.locked || state.won) return;
+    var id = state.board[y][x];
+    if (!id) return;
+    clearHints();
+    if (!state.selected) {
+      state.selected = { x: x, y: y };
+      tileEl(x, y).classList.add("selected");
+      beep(620, 0, 0.07);
+      return;
+    }
+    var sel = state.selected;
+    if (sel.x === x && sel.y === y) { clearSelection(); return; }
+    var selId = state.board[sel.y][sel.x];
+    if (selId !== id) {
+      shake(x, y);
+      say("圖案不同：「" + TYPE_BY_ID[selId].label + "」配「" + TYPE_BY_ID[id].label + "」不行", true);
+      beep(220, 0, 0.12);
+      clearSelection();
+      state.selected = { x: x, y: y };
+      tileEl(x, y).classList.add("selected");
+      return;
+    }
+    var path = findPath(state.board, state.cols, state.rows, sel, { x: x, y: y });
+    if (!path) {
+      shake(sel.x, sel.y); shake(x, y);
+      say("這兩張「" + TYPE_BY_ID[id].label + "」連不起來（被擋住或轉彎超過兩次）", true);
+      beep(220, 0, 0.12);
+      clearSelection();
+      state.selected = { x: x, y: y };
+      tileEl(x, y).classList.add("selected");
+      return;
+    }
+    doMatch(sel, { x: x, y: y }, path);
+  }
+
+  function doMatch(a, b, path) {
+    state.locked = true;
+    clearSelection();
+    tileEl(a.x, a.y).classList.add("matched");
+    tileEl(b.x, b.y).classList.add("matched");
+    drawPath(path);
+    beep(880, 0, 0.12); beep(1318, 0.09, 0.16);
+
+    var now = Date.now();
+    state.combo = (now - state.lastMatchAt <= COMBO_WINDOW) ? state.combo + 1 : 1;
+    state.lastMatchAt = now;
+    state.maxCombo = Math.max(state.maxCombo, state.combo);
+    var gained = 100 + (state.combo - 1) * 20;
+    state.score += gained;
+    var ca = cellCenter(a.x, a.y), cb = cellCenter(b.x, b.y);
+    floatScore({ x: (ca.x + cb.x) / 2, y: (ca.y + cb.y) / 2 },
+               "+" + gained + (state.combo >= 2 ? " 連消×" + state.combo : ""));
+    say(state.combo >= 2 ? "連消 ×" + state.combo + "！繼續保持" : "消去了！");
+    updateStats();
+
+    setTimeout(function () {
+      tileEl(a.x, a.y).classList.add("vanish");
+      tileEl(b.x, b.y).classList.add("vanish");
+    }, 340);
+    setTimeout(function () {
+      state.board[a.y][a.x] = null;
+      state.board[b.y][b.x] = null;
+      clearPath();
+      renderBoard();
+      updateStats();
+      if (remainingPairs() === 0) { win(); return; }
+      if (!findMove(state.board, state.cols, state.rows)) {
+        state.autoShuffles++;
+        say("無路可走了，自動免費洗牌…", true);
+        beep(440, 0, 0.15); beep(440, 0.18, 0.15);
+        setTimeout(function () {
+          doShuffle(true);
+          say("已自動洗牌，繼續消！");
+          state.locked = false;
+        }, 750);
+        return;
+      }
+      state.locked = false;
+    }, 560);
+  }
+
+  function doShuffle(isAuto) {
+    clearSelection(); clearHints(); clearPath();
+    boardEl.classList.add("shuffling");
+    setTimeout(function () {
+      shuffleRemaining(state.board, state.cols, state.rows);
+      renderBoard();
+      boardEl.classList.remove("shuffling");
+      updateStats();
+    }, 190);
+    if (!isAuto) beep(520, 0, 0.1);
+  }
+
+  function win() {
+    state.won = true;
+    state.locked = false;
+    pauseTimer();
+    var ms = elapsed();
+    var par = DIFFS[state.diff].par * 1000;
+    var stars = ms <= par ? 3 : (ms <= par * 1.8 ? 2 : 1);
+    $("winStars").textContent = "★★★☆☆☆".slice(3 - stars, 6 - stars);
+    $("winTime").textContent = fmtTime(ms);
+    $("winScore").textContent = state.score;
+    $("winCombo").textContent = state.maxCombo >= 2 ? "×" + state.maxCombo : "—";
+    $("winDiff").textContent = DIFFS[state.diff].label;
+    var idx = DIFF_ORDER.indexOf(state.diff);
+    $("winNext").style.display = idx < DIFF_ORDER.length - 1 ? "" : "none";
+    if (idx < DIFF_ORDER.length - 1) {
+      $("winNext").textContent = "下一難度：" + DIFFS[DIFF_ORDER[idx + 1]].label + " →";
+    }
+    say("全部消完了，太厲害了！");
+    updateStats();
+    [784, 988, 1175, 1568].forEach(function (f, i) { beep(f, i * 0.13, 0.22); });
+    setTimeout(function () { $("winModal").hidden = false; }, 450);
+  }
+
+  function newGame(diff) {
+    state.diff = diff || state.diff;
+    var d = DIFFS[state.diff];
+    state.cols = d.cols; state.rows = d.rows;
+    state.board = createBoard(d.cols, d.rows);
+    state.selected = null; state.locked = false; state.won = false;
+    state.score = 0; state.combo = 0; state.maxCombo = 0; state.lastMatchAt = 0;
+    state.hintsLeft = 3; state.shufflesLeft = 3; state.autoShuffles = 0;
+    state.elapsedMs = 0;
+    $("winModal").hidden = true;
+    clearPath();
+    renderBoard();
+    updateStats();
+    say("點兩張相同牌，連線不超過兩個轉彎就能消去");
+    Array.prototype.forEach.call(document.querySelectorAll(".diffBtn"), function (btn) {
+      btn.classList.toggle("on", btn.getAttribute("data-diff") === state.diff);
+    });
+    startTimer();
+  }
+
+  /* ---- 按鈕 ---- */
+  $("hintBtn").addEventListener("click", function () {
+    if (state.locked || state.won || state.hintsLeft <= 0) return;
+    var move = findMove(state.board, state.cols, state.rows);
+    if (!move) { say("目前無路可走，馬上自動洗牌…", true); return; }
+    state.hintsLeft--;
+    clearSelection(); clearHints();
+    tileEl(move.a.x, move.a.y).classList.add("hinted");
+    tileEl(move.b.x, move.b.y).classList.add("hinted");
+    say("提示：兩張「" + TYPE_BY_ID[move.type].label + "」可以消");
+    beep(990, 0, 0.1);
+    updateStats();
+    setTimeout(clearHints, 1600);
+  });
+  $("shuffleBtn").addEventListener("click", function () {
+    if (state.locked || state.won || state.shufflesLeft <= 0) return;
+    state.shufflesLeft--;
+    doShuffle(false);
+    say("已洗牌，剩下的牌重新排過了");
+    updateStats();
+  });
+  $("restartBtn").addEventListener("click", function () { newGame(state.diff); });
+  Array.prototype.forEach.call(document.querySelectorAll(".diffBtn"), function (btn) {
+    btn.addEventListener("click", function () { newGame(btn.getAttribute("data-diff")); });
+  });
+  $("winAgain").addEventListener("click", function () { newGame(state.diff); });
+  $("winNext").addEventListener("click", function () {
+    var idx = DIFF_ORDER.indexOf(state.diff);
+    if (idx < DIFF_ORDER.length - 1) newGame(DIFF_ORDER[idx + 1]);
+  });
+
+  var helpWasRunning = false;
+  $("helpBtn").addEventListener("click", function () {
+    helpWasRunning = !!state.segStart;
+    pauseTimer();
+    $("helpModal").hidden = false;
+  });
+  $("helpClose").addEventListener("click", function () {
+    $("helpModal").hidden = true;
+    if (helpWasRunning && !state.won) startTimer();
+  });
+  $("soundBtn").addEventListener("click", function () {
+    soundOn = !soundOn;
+    $("soundBtn").textContent = soundOn ? "♪" : "✕";
+    $("soundBtn").style.opacity = soundOn ? "1" : ".55";
+    if (soundOn) beep(880, 0, 0.1);
+  });
+
+  newGame("normal");
+
+  /* 供測試驅動 */
+  window.__lian = {
+    state: state,
+    newGame: newGame,
+    findMove: function () { return findMove(state.board, state.cols, state.rows); },
+    remainingPairs: remainingPairs
+  };
+})();
+}
+</script>
+</body>
+</html>
