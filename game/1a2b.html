@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>1A2B 猜數字</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#dde6f5;
+    --bg2:#cdd9f0;
+    --surface:#ffffff;
+    --surface2:#eef2fb;
+    --ink:#16213d;
+    --muted:#65728f;
+    --line:#c3cfe6;
+    --navy:#1d2b52;
+    --coral:#f4513f;
+    --coral-soft:#ffe3df;
+    --teal:#089e82;
+    --teal-soft:#d7f3ec;
+    --amber:#f5a400;
+    --amber-soft:#fff0cf;
+    --key:#ffffff;
+    --key-shadow:#b9c6e2;
+    --slot-empty:#f4f7fd;
+    --shadow:0 10px 28px rgba(29,43,82,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1424;
+      --bg2:#0e1424;
+      --surface:#1a2340;
+      --surface2:#141c33;
+      --ink:#f0f4ff;
+      --muted:#9aa7c6;
+      --line:#2c3a5f;
+      --navy:#2c3f74;
+      --coral:#ff6b5a;
+      --coral-soft:#472722;
+      --teal:#2cc9a7;
+      --teal-soft:#173d35;
+      --amber:#ffb62e;
+      --amber-soft:#453310;
+      --key:#232f52;
+      --key-shadow:#0a0f1f;
+      --slot-empty:#141c33;
+      --shadow:0 10px 28px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    overscroll-behavior:none;
+  }
+  button{font-family:inherit;cursor:pointer;color:inherit}
+  button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+
+  .app{
+    max-width:520px;margin:0 auto;height:100dvh;
+    display:flex;flex-direction:column;
+    padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    gap:clamp(5px,1dvh,9px);
+    overflow:hidden;
+  }
+
+  [hidden]{display:none !important}
+
+  /* top bars */
+  .topbar,.modebar{display:flex;align-items:center;gap:8px;flex:none}
+  .segmented.mode button.active{background:var(--coral);box-shadow:0 3px 8px rgba(244,81,63,.35)}
+  .daily-banner{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;
+    background:var(--amber-soft);border:1.5px solid var(--amber);border-radius:14px;
+    padding:7px 12px;font-size:13.5px;font-weight:700;line-height:1.3;
+  }
+  .daily-banner .daily-date{font-weight:900;white-space:nowrap}
+  .daily-banner .daily-status{color:var(--muted);text-align:right;min-width:0}
+  .daily-banner .daily-status strong{color:var(--ink)}
+  .daily-banner.done{background:var(--teal-soft);border-color:var(--teal)}
+  .daily-banner.done .daily-status{color:var(--ink);font-weight:900}
+  .segmented{
+    display:flex;background:var(--surface2);border:1.5px solid var(--line);
+    border-radius:999px;padding:3px;flex:1;
+  }
+  .segmented button{
+    flex:1;border:0;background:transparent;border-radius:999px;
+    min-height:34px;font-size:14px;font-weight:700;color:var(--muted);
+    transition:background .15s,color .15s;
+  }
+  .segmented button.active{background:var(--navy);color:#fff;box-shadow:0 3px 8px rgba(29,43,82,.3)}
+  .icon-btn{
+    width:40px;height:40px;flex:none;border-radius:50%;
+    border:1.5px solid var(--line);background:var(--surface);
+    font-size:19px;font-weight:900;display:grid;place-items:center;
+  }
+  .icon-btn:active{transform:scale(.94)}
+
+  /* stats */
+  .stats{display:flex;gap:8px;flex:none}
+  .stat{
+    flex:1;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;
+    padding:4px 4px 5px;text-align:center;
+  }
+  .stat .label{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.12em}
+  .stat .value{font-family:"Baloo 2",sans-serif;font-size:18px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+
+  /* slots */
+  .stage{background:var(--surface);border:1.5px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:10px 12px 7px;flex:none}
+  .slots{display:flex;justify-content:center;gap:10px}
+  .slot{
+    width:clamp(44px,7.6dvh,58px);height:clamp(46px,8.6dvh,64px);border-radius:14px;display:grid;place-items:center;
+    font-family:"Baloo 2",sans-serif;font-size:clamp(28px,5dvh,38px);font-weight:800;line-height:1;
+    background:var(--slot-empty);border:2.5px dashed var(--line);color:transparent;
+    transition:border-color .15s,background .15s;
+  }
+  .slot.next{border-color:var(--amber);border-style:solid;animation:pulse 1.1s ease-in-out infinite}
+  .slot.filled{
+    background:var(--navy);border:2.5px solid var(--navy);color:#fff;
+    box-shadow:0 5px 0 var(--key-shadow);
+    animation:pop .18s ease;
+  }
+  .slots.won .slot.filled{background:var(--teal);border-color:var(--teal)}
+  .slots.len3 .slot{width:clamp(52px,9dvh,66px)}
+  .slots.len5 .slot{width:clamp(40px,6.8dvh,50px);height:clamp(44px,8dvh,58px);font-size:clamp(25px,4.6dvh,34px)}
+  @keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(245,164,0,.0)}50%{box-shadow:0 0 0 5px rgba(245,164,0,.22)}}
+  .shake{animation:shake .4s ease}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+  .message{min-height:20px;text-align:center;font-size:14px;font-weight:700;margin-top:6px;color:var(--muted)}
+  .message strong{color:var(--ink)}
+  .message .a{color:var(--coral)} .message .b{color:var(--teal)}
+
+  /* history */
+  .history-wrap{flex:1 1 150px;min-height:132px;display:flex;flex-direction:column;background:var(--surface);border:1.5px solid var(--line);border-radius:20px;overflow:hidden;transition:border-color .25s,box-shadow .25s}
+  .history-wrap.flash{border-color:var(--amber);box-shadow:0 0 0 4px var(--amber-soft)}
+  .history-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:6px 12px;border-bottom:1.5px solid var(--line);flex:none;
+  }
+  .history-head h2{margin:0;font-size:15px;font-weight:900;letter-spacing:.06em;display:flex;align-items:center;gap:7px;white-space:nowrap}
+  .history-count{font-size:12px;font-weight:900;color:var(--ink);background:var(--amber-soft);border:1px solid var(--amber);border-radius:999px;padding:1px 8px;letter-spacing:0}
+  .legend{display:flex;gap:12px;font-size:12px;color:var(--muted);font-weight:700}
+  .legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+  .dot-a{background:var(--coral)} .dot-b{background:var(--teal)}
+  .history{flex:1;overflow-y:auto;padding:8px 10px;-webkit-overflow-scrolling:touch}
+  .empty{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);text-align:center;padding:8px 12px}
+  .empty .big{font-family:"Baloo 2",sans-serif;font-size:21px;font-weight:800;color:var(--muted);letter-spacing:.18em;line-height:1.1}
+  .empty p{margin:0;font-size:13.5px;line-height:1.5}
+  .row{
+    display:flex;align-items:center;gap:10px;padding:6px;border-radius:12px;
+    animation:slidein .25s ease;
+  }
+  .row:nth-child(odd){background:var(--surface2)}
+  .row.latest{background:var(--amber-soft);outline:2px solid var(--amber);outline-offset:-2px}
+  @keyframes slidein{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+  .row .no{font-size:12px;font-weight:700;color:var(--muted);width:26px;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+  .row .digits{display:flex;gap:5px;flex:1}
+  .mini{
+    width:32px;height:36px;border-radius:9px;display:grid;place-items:center;
+    background:var(--surface);border:1.5px solid var(--line);
+    font-family:"Baloo 2",sans-serif;font-size:21px;font-weight:800;
+  }
+  .row.win .mini{background:var(--teal);border-color:var(--teal);color:#fff}
+  .result{display:flex;align-items:center;gap:8px;flex:none}
+  .dots{display:flex;gap:3px}
+  .dots i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+  .dots i.a{background:var(--coral)} .dots i.b{background:var(--teal)}
+  .badge{
+    font-family:"Baloo 2",sans-serif;font-weight:800;font-size:16px;
+    padding:3px 10px;border-radius:999px;background:var(--surface2);border:1.5px solid var(--line);
+    min-width:64px;text-align:center;
+  }
+  .badge .a{color:var(--coral)} .badge .b{color:var(--teal)}
+  .badge.zero{color:var(--muted)}
+
+  /* notes */
+  .notes{display:flex;flex-direction:column;gap:3px;flex:none}
+  .notes .notes-label{font-size:12px;font-weight:900;color:var(--muted);line-height:1.25}
+  .notes .notes-label span{font-weight:500}
+  .notes-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+  .note{
+    min-height:clamp(28px,4.6dvh,36px);border-radius:10px;border:1.5px solid var(--line);background:var(--surface);
+    font-family:"Baloo 2",sans-serif;font-size:16px;font-weight:800;padding:0;position:relative;
+    transition:all .15s;
+  }
+  .note.excluded{color:var(--muted);opacity:.45;text-decoration:line-through;background:var(--surface2)}
+  .note.likely{background:var(--amber-soft);border-color:var(--amber);color:var(--ink)}
+  .note.likely::after{content:"✓";position:absolute;top:-7px;right:-3px;font-size:11px;font-family:"Noto Sans TC",sans-serif;font-weight:900;color:#fff;background:var(--amber);width:16px;height:16px;border-radius:50%;display:grid;place-items:center}
+
+  /* keypad */
+  .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:none}
+  .key{
+    min-height:clamp(38px,6.8dvh,52px);border-radius:14px;border:0;background:var(--key);
+    font-family:"Baloo 2",sans-serif;font-size:clamp(21px,3.8dvh,26px);font-weight:800;
+    box-shadow:0 4px 0 var(--key-shadow);
+    transition:transform .06s,box-shadow .06s,opacity .15s;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  }
+  .key:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--key-shadow)}
+  .key:disabled{opacity:.28;box-shadow:0 4px 0 var(--key-shadow)}
+  .key.fn{font-family:"Noto Sans TC",sans-serif;font-size:16px;font-weight:900;color:var(--muted)}
+  .key.fn.del{font-size:24px}
+  .actions{display:flex;gap:8px;flex:none}
+  .submit{
+    flex:1;min-height:clamp(44px,7dvh,54px);border:0;border-radius:16px;
+    background:var(--coral);color:#fff;font-size:18px;font-weight:900;letter-spacing:.14em;
+    box-shadow:0 5px 0 #b93224;transition:transform .06s,box-shadow .06s,opacity .15s;
+    touch-action:manipulation;
+  }
+  .submit:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #b93224}
+  .submit:disabled{opacity:.35}
+  .submit.done{background:var(--teal);box-shadow:0 5px 0 #067a64;opacity:1}
+  .giveup{
+    flex:none;min-height:clamp(44px,7dvh,54px);padding:0 16px;border-radius:16px;
+    border:1.5px solid var(--line);background:var(--surface);
+    font-size:15px;font-weight:700;color:var(--muted);
+  }
+  .giveup.confirm{border-color:var(--coral);color:var(--coral);background:var(--coral-soft)}
+  .giveup:disabled{opacity:.35;cursor:default}
+
+  /* modal */
+  .overlay{
+    position:fixed;inset:0;background:rgba(10,16,34,.55);backdrop-filter:blur(3px);
+    display:none;align-items:center;justify-content:center;padding:20px;z-index:50;
+  }
+  .overlay.open{display:flex}
+  .card{
+    background:var(--surface);border-radius:24px;max-width:400px;width:100%;
+    padding:26px 24px;text-align:center;box-shadow:var(--shadow);
+    animation:cardin .3s cubic-bezier(.2,1.4,.4,1);max-height:88dvh;overflow-y:auto;
+  }
+  @keyframes cardin{from{opacity:0;transform:scale(.85) translateY(16px)}to{opacity:1;transform:none}}
+  .card h2{margin:0 0 6px;font-size:26px;font-weight:900}
+  .card .sub{color:var(--muted);font-size:15px;line-height:1.65;margin:0 0 14px}
+  .answer-tiles{display:flex;justify-content:center;gap:8px;margin:14px 0}
+  .answer-tiles .slot{width:54px;height:62px;font-size:36px;background:var(--teal);border-color:var(--teal);color:#fff;box-shadow:0 5px 0 rgba(0,0,0,.18);animation:pop .4s ease both}
+  .answer-tiles .slot:nth-child(2){animation-delay:.08s}
+  .answer-tiles .slot:nth-child(3){animation-delay:.16s}
+  .answer-tiles .slot:nth-child(4){animation-delay:.24s}
+  .answer-tiles .slot:nth-child(5){animation-delay:.32s}
+  .win-stats{display:flex;gap:8px;margin:16px 0}
+  .win-stats .stat{background:var(--surface2)}
+  .primary{
+    width:100%;min-height:56px;border:0;border-radius:16px;background:var(--coral);color:#fff;
+    font-size:19px;font-weight:900;letter-spacing:.1em;box-shadow:0 5px 0 #b93224;
+  }
+  .primary:active{transform:translateY(3px);box-shadow:0 2px 0 #b93224}
+  .rules{text-align:left;font-size:15px;line-height:1.75}
+  .rules p{margin:0 0 10px}
+  .rules .ex{background:var(--surface2);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+  .rules b.a{color:var(--coral)} .rules b.b{color:var(--teal)}
+  .confetti{position:fixed;top:-16px;z-index:60;pointer-events:none;border-radius:2px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110dvh) rotate(720deg);opacity:.85}}
+
+  @media (min-width:820px){
+    .app{max-width:920px;display:grid;grid-template-columns:430px 1fr;grid-template-rows:repeat(8,auto);align-content:center;column-gap:16px;padding-top:18px}
+    .modebar{grid-column:1}.topbar{grid-column:1}.daily-banner{grid-column:1}.stats{grid-column:1}.stage{grid-column:1}
+    .history-wrap{grid-column:2;grid-row:1 / span 8;height:min(780px,calc(100dvh - 36px));align-self:center}
+    .notes{grid-column:1}.keypad{grid-column:1}.actions{grid-column:1}
+    .key{min-height:54px}
+  }
+  /* Short phone screens (incl. host bottom bar): shrink everything else
+     first so the guess history always keeps room for at least two rows. */
+  @media (max-height:820px){
+    .app{gap:5px;padding-top:6px}
+    .segmented button{min-height:30px}
+    .icon-btn{width:36px;height:36px}
+    .stat{padding:2px 4px 3px}
+    .stat .label{font-size:10px}
+    .stat .value{font-size:16px}
+    .daily-banner{padding:5px 12px;font-size:13px}
+    .stage{padding:7px 12px 5px}
+    .slot{width:48px;height:48px;font-size:30px}
+    .slots.len3 .slot{width:54px}
+    .slots.len5 .slot{width:42px;height:46px;font-size:27px}
+    .message{min-height:18px;margin-top:4px;font-size:13px}
+    .notes .notes-label{font-size:11px}
+    .note{min-height:28px}
+    .key{min-height:42px;font-size:22px}
+    .submit,.giveup{min-height:46px}
+  }
+  @media (max-height:680px){
+    .stats{display:none}
+    .notes .notes-label{display:none}
+    .slot{width:44px;height:42px;font-size:27px}
+    .slots.len3 .slot{width:50px}
+    .slots.len5 .slot{width:39px;height:40px;font-size:24px}
+    .note{min-height:26px;font-size:15px}
+    .key{min-height:36px;font-size:20px}
+    .submit,.giveup{min-height:42px}
+    .history-wrap{min-height:124px}
+    .history-head{padding:4px 12px}
+  }
+  @media (max-height:540px){
+    .slot{width:40px;height:38px;font-size:24px}
+    .slots.len5 .slot{width:36px;height:36px;font-size:21px}
+    .message{display:none}
+    .note{min-height:23px}
+    .key{min-height:31px;font-size:18px}
+    .submit,.giveup{min-height:38px}
+    .history-wrap{min-height:108px}
+    .empty .big{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="modebar">
+    <div class="segmented mode" role="tablist" aria-label="選擇模式">
+      <button type="button" data-mode="daily" class="active">每日挑戰</button>
+      <button type="button" data-mode="free">自由練習</button>
+    </div>
+    <button type="button" class="icon-btn" id="newGameBtn" aria-label="重新開始" title="重新開始">↻</button>
+    <button type="button" class="icon-btn" id="rulesBtn" aria-label="玩法說明" title="玩法說明">?</button>
+  </div>
+
+  <div class="topbar" id="lenBar" hidden>
+    <div class="segmented" role="tablist" aria-label="選擇位數">
+      <button type="button" data-len="3">3 位數</button>
+      <button type="button" data-len="4" class="active">4 位數</button>
+      <button type="button" data-len="5">5 位數</button>
+    </div>
+  </div>
+
+  <div class="daily-banner" id="dailyBanner">
+    <span class="daily-date" id="dailyDate">今日挑戰</span>
+    <span class="daily-status" id="dailyStatus"></span>
+  </div>
+
+  <div class="stats" id="statsRow" hidden>
+    <div class="stat"><div class="label">已猜次數</div><div class="value" id="statTries">0</div></div>
+    <div class="stat"><div class="label">時間</div><div class="value" id="statTime">0:00</div></div>
+    <div class="stat"><div class="label">最佳紀錄</div><div class="value" id="statBest">—</div></div>
+  </div>
+
+  <section class="stage" aria-label="目前輸入">
+    <div class="slots len4" id="slots"></div>
+    <div class="message" id="message" aria-live="polite">猜一個 4 位數，數字不重複</div>
+  </section>
+
+  <section class="history-wrap" aria-label="猜測紀錄">
+    <div class="history-head">
+      <h2>猜測紀錄 <span class="history-count" id="historyCount">共 0 次</span></h2>
+      <div class="legend">
+        <span><i class="dot dot-a"></i>A 位置對</span>
+        <span><i class="dot dot-b"></i>B 位置錯</span>
+      </div>
+    </div>
+    <div class="history" id="history">
+      <div class="empty" id="emptyState">
+        <div class="big">? ? ? ?</div>
+        <p>還沒有猜過。送出後，每次猜測和 A/B 結果都會列在這裡，最新一筆在最上面。</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="notes" aria-label="數字筆記">
+    <div class="notes-label">數字筆記 <span>— 點按標記：劃掉＝排除，打勾＝很可能</span></div>
+    <div class="notes-grid" id="notesGrid"></div>
+  </div>
+
+  <div class="keypad" id="keypad" aria-label="數字鍵盤"></div>
+
+  <div class="actions">
+    <button type="button" class="giveup" id="giveupBtn">放棄</button>
+    <button type="button" class="submit" id="submitBtn" disabled>送出猜測</button>
+  </div>
+</div>
+
+<!-- win / reveal modal -->
+<div class="overlay" id="endOverlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="card">
+    <h2 id="endTitle">猜中了！</h2>
+    <p class="sub" id="endSub"></p>
+    <div class="answer-tiles" id="answerTiles"></div>
+    <div class="win-stats">
+      <div class="stat"><div class="label">次數</div><div class="value" id="endTries">0</div></div>
+      <div class="stat"><div class="label">時間</div><div class="value" id="endTime">0:00</div></div>
+      <div class="stat"><div class="label" id="endBestLabel">最佳</div><div class="value" id="endBest">—</div></div>
+    </div>
+    <button type="button" class="primary" id="againBtn">再玩一局</button>
+  </div>
+</div>
+
+<!-- rules modal -->
+<div class="overlay" id="rulesOverlay" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="card">
+    <h2 id="rulesTitle" style="text-align:left">怎麼玩 1A2B？</h2>
+    <div class="rules">
+      <p>電腦藏了一個數字，每一位都<strong>不重複</strong>（0 可以放在最前面）。你的任務是用最少的次數把它猜出來。</p>
+      <p>每次猜完會給你提示：</p>
+      <p><b class="a">A</b> ＝ 數字對、位置也對<br><b class="b">B</b> ＝ 數字對、但位置不對</p>
+      <div class="ex">
+        例如答案是 <strong>1 2 3 4</strong>，你猜 <strong>1 3 5 6</strong>：<br>
+        「1」位置正確 → <b class="a">1A</b>；「3」有出現但位置錯 → <b class="b">1B</b><br>
+        結果就是 <strong>1A1B</strong>。
+      </div>
+      <p>猜到 <strong>4A0B</strong> 就贏了！</p>
+      <p>小技巧：下方「筆記」可以點按數字，標記成<em>已排除</em>（劃掉）或<em>很可能</em>（打勾），幫你整理推理。猜到 0A0B 時，那幾個數字會自動被劃掉。</p>
+      <p><strong>每日挑戰</strong>：每天有一組固定的 4 位數題目，同一天重開遊戲題目不變，隔天自動換新。猜中後會記錄完成狀態與連續完成天數，進度也會保留。想多練習就切到「自由練習」，可以選 3、4、5 位數無限重玩。</p>
+    </div>
+    <button type="button" class="primary" id="rulesCloseBtn">知道了，開始猜</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var len = 4;
+  var answer = [];
+  var current = [];
+  var tries = 0;
+  var guessed = {};       // "1234" -> true
+  var notes = {};         // digit -> 0 unknown, 1 excluded, 2 likely
+  var finished = false;
+  var startedAt = null;
+  var timerId = null;
+  var elapsed = 0;
+  var best = {};          // len -> tries (this session)
+  var giveupArmed = false;
+  var mode = 'daily';     // 'daily' | 'free'
+  var dailyKey = null;    // YYYY-MM-DD of the loaded daily puzzle
+  var dailyData = null;   // persisted daily state (localStorage)
+  var dailyGuesses = [];  // [{g:'1234', a:1, b:2}, ...] in guess order
+  var freeState = null;   // snapshot of the free-practice game while in daily mode
+  var DAILY_STORE_KEY = '1a2b-daily-challenge-v1';
+
+  var slotsEl = document.getElementById('slots');
+  var messageEl = document.getElementById('message');
+  var historyEl = document.getElementById('history');
+  var historyWrapEl = document.querySelector('.history-wrap');
+  var keypadEl = document.getElementById('keypad');
+  var notesEl = document.getElementById('notesGrid');
+  var submitBtn = document.getElementById('submitBtn');
+  var giveupBtn = document.getElementById('giveupBtn');
+  var lenBarEl = document.getElementById('lenBar');
+  var statsRowEl = document.getElementById('statsRow');
+  var dailyBannerEl = document.getElementById('dailyBanner');
+  var dailyDateEl = document.getElementById('dailyDate');
+  var dailyStatusEl = document.getElementById('dailyStatus');
+
+  function fmtTime(sec){
+    var m = Math.floor(sec/60), s = sec%60;
+    return m + ':' + (s<10?'0':'') + s;
+  }
+  function buzz(ms){ if(navigator.vibrate) try{ navigator.vibrate(ms); }catch(e){} }
+
+  /* ---------- daily challenge ---------- */
+  function dateKey(d){
+    return d.getFullYear() + '-' +
+      String(d.getMonth()+1).padStart(2,'0') + '-' +
+      String(d.getDate()).padStart(2,'0');
+  }
+  function todayKey(){ return dateKey(new Date()); }
+  function offsetKey(days){
+    var d = new Date();
+    d.setDate(d.getDate() + days);
+    return dateKey(d);
+  }
+  function dailyDateLabel(){
+    var d = new Date();
+    var weekdays = ['日','一','二','三','四','五','六'];
+    return (d.getMonth()+1) + '月' + d.getDate() + '日 週' + weekdays[d.getDay()];
+  }
+  // Deterministic 4-digit answer for a date: same all day, new next day.
+  function dailyAnswerFor(key){
+    var h = 2166136261;
+    var str = '1A2B-daily-' + key;
+    for(var i=0;i<str.length;i++){
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    var seed = h >>> 0;
+    function rand(){ // mulberry32
+      seed = (seed + 0x6D2B79F5) >>> 0;
+      var t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    var pool = ['0','1','2','3','4','5','6','7','8','9'];
+    for(var j=pool.length-1;j>0;j--){
+      var k = Math.floor(rand() * (j+1));
+      var tmp = pool[j]; pool[j] = pool[k]; pool[k] = tmp;
+    }
+    return pool.slice(0,4);
+  }
+  function loadDailyData(){
+    var stored = null;
+    try{
+      var raw = window.localStorage.getItem(DAILY_STORE_KEY);
+      if(raw) stored = JSON.parse(raw);
+    }catch(e){ stored = null; }
+    var today = todayKey();
+    if(stored && stored.date === today) return stored;
+    // New day: fresh puzzle, but carry the streak bookkeeping over.
+    return {
+      date: today,
+      guesses: [],
+      notes: {},
+      current: [],
+      elapsed: 0,
+      completed: false,
+      gaveUp: false,
+      streak: (stored && stored.streak) || 0,
+      lastCompleted: (stored && stored.lastCompleted) || null,
+      bestStreak: (stored && stored.bestStreak) || 0
+    };
+  }
+  function effectiveStreak(){
+    if(!dailyData) return 0;
+    if(dailyData.gaveUp && dailyData.date === todayKey()) return 0;
+    if(dailyData.lastCompleted === todayKey() || dailyData.lastCompleted === offsetKey(-1)){
+      return dailyData.streak || 0;
+    }
+    return 0;
+  }
+  function saveDaily(){
+    if(mode !== 'daily' || !dailyData || dailyKey !== todayKey()) return;
+    dailyData.guesses = dailyGuesses;
+    dailyData.notes = notes;
+    dailyData.current = current.slice();
+    dailyData.elapsed = elapsed;
+    try{ window.localStorage.setItem(DAILY_STORE_KEY, JSON.stringify(dailyData)); }catch(e){}
+  }
+  function updateDailyBanner(){
+    if(mode !== 'daily' || !dailyData) return;
+    dailyDateEl.textContent = dailyDateLabel();
+    var streak = effectiveStreak();
+    dailyBannerEl.classList.toggle('done', !!dailyData.completed);
+    if(dailyData.completed){
+      dailyStatusEl.innerHTML = '✓ 今日完成 · <strong>' + tries + ' 次</strong> · 連勝 ' + streak + ' 天';
+    } else if(dailyData.gaveUp){
+      dailyStatusEl.innerHTML = '今日已放棄 · 共猜 ' + tries + ' 次 · 明天換新題';
+    } else {
+      dailyStatusEl.innerHTML = '已猜 <strong>' + tries + ' 次</strong> · 連勝 ' + streak + ' 天';
+    }
+  }
+  function checkDailyRollover(){
+    if(mode === 'daily' && dailyKey && dailyKey !== todayKey()){
+      initDaily();
+      setMessage('新的一天，今日挑戰已換新題目！');
+      return true;
+    }
+    return false;
+  }
+
+  /* ---------- keypad ---------- */
+  var keyBtns = {};
+  ['1','2','3','4','5','6','7','8','9','clear','0','del'].forEach(function(k){
+    var b = document.createElement('button');
+    b.type = 'button';
+    if(k==='clear'){ b.className='key fn'; b.textContent='清空'; b.setAttribute('aria-label','清空輸入'); }
+    else if(k==='del'){ b.className='key fn del'; b.innerHTML='<svg width="30" height="22" viewBox="0 0 30 22" fill="none" aria-hidden="true" style="vertical-align:middle"><path d="M11 2h15a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H11L3 11z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 7l7 8M22 7l-7 8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'; b.setAttribute('aria-label','刪除一位'); }
+    else { b.className='key'; b.textContent=k; b.setAttribute('aria-label','數字 '+k); keyBtns[k]=b; }
+    b.addEventListener('click', function(){
+      if(k==='clear') clearInput();
+      else if(k==='del') backspace();
+      else inputDigit(k);
+    });
+    keypadEl.appendChild(b);
+  });
+
+  /* ---------- notes ---------- */
+  var noteBtns = {};
+  for(var d=0; d<=9; d++){
+    (function(digit){
+      var b = document.createElement('button');
+      b.type='button'; b.className='note'; b.textContent=digit;
+      b.setAttribute('aria-label','標記數字 '+digit);
+      b.addEventListener('click', function(){
+        notes[digit] = ((notes[digit]||0)+1)%3;
+        renderNotes(); buzz(8); saveDaily();
+      });
+      noteBtns[digit]=b;
+      notesEl.appendChild(b);
+    })(d);
+  }
+  function renderNotes(){
+    for(var i=0;i<=9;i++){
+      var st = notes[i]||0;
+      noteBtns[i].className = 'note' + (st===1?' excluded':st===2?' likely':'');
+    }
+  }
+
+  /* ---------- game flow ---------- */
+  function emptyHistoryHtml(){
+    return '<div class="empty" id="emptyState"><div class="big">' +
+      new Array(len+1).join('? ').trim() +
+      '</div><p>還沒有猜過。送出後，每次猜測和 A/B 結果都會列在這裡，最新一筆在最上面。</p></div>';
+  }
+  function resetGiveupBtn(){
+    giveupArmed = false;
+    giveupBtn.textContent = '放棄';
+    giveupBtn.className = 'giveup';
+  }
+  function newGame(){
+    var pool = ['0','1','2','3','4','5','6','7','8','9'];
+    answer = [];
+    for(var i=0;i<len;i++){
+      var idx = Math.floor(Math.random()*pool.length);
+      answer.push(pool.splice(idx,1)[0]);
+    }
+    current = []; tries = 0; guessed = {}; notes = {};
+    finished = false; startedAt = null; elapsed = 0;
+    stopTimer();
+    resetGiveupBtn();
+    historyEl.innerHTML = emptyHistoryHtml();
+    setMessage('猜一個 ' + len + ' 位數，數字不重複');
+    renderAll();
+  }
+
+  function initDaily(){
+    stopTimer();
+    len = 4;
+    dailyKey = todayKey();
+    dailyData = loadDailyData();
+    answer = dailyAnswerFor(dailyKey);
+    dailyGuesses = dailyData.guesses || [];
+    tries = dailyGuesses.length;
+    guessed = {};
+    dailyGuesses.forEach(function(rec){ guessed[rec.g] = true; });
+    notes = dailyData.notes || {};
+    elapsed = dailyData.elapsed || 0;
+    finished = !!(dailyData.completed || dailyData.gaveUp);
+    current = finished ? answer.slice() : (dailyData.current || []).slice();
+    startedAt = null;
+    resetGiveupBtn();
+    historyEl.innerHTML = emptyHistoryHtml();
+    dailyGuesses.forEach(function(rec, idx){
+      addHistoryRow(rec.g.split(''), {a:rec.a, b:rec.b}, rec.a === 4, idx+1, false);
+    });
+    if(dailyData.completed){
+      setMessage('<strong>今日挑戰完成！</strong>用了 <strong>' + tries + ' 次</strong>猜中，連勝 ' + effectiveStreak() + ' 天，明天見');
+    } else if(dailyData.gaveUp){
+      setMessage('今日答案是 <strong>' + answer.join('') + '</strong>，明天換新題目再挑戰');
+    } else if(tries > 0){
+      setMessage('繼續今日挑戰，已猜 ' + tries + ' 次');
+    } else {
+      setMessage('今日挑戰：猜出 4 位數，數字不重複');
+    }
+    renderAll();
+    if(!finished && (tries > 0 || current.length > 0)) startTimerIfNeeded();
+    saveDaily();
+  }
+
+  function snapshotFree(){
+    freeState = {
+      len: len, answer: answer.slice(), current: current.slice(),
+      tries: tries, guessed: guessed, notes: notes, finished: finished,
+      elapsed: elapsed, started: startedAt !== null,
+      historyHtml: historyEl.innerHTML, messageHtml: messageEl.innerHTML
+    };
+  }
+  function restoreFree(){
+    if(!freeState){ len = 4; syncLenButtons(); newGame(); return; }
+    len = freeState.len;
+    answer = freeState.answer.slice();
+    current = freeState.current.slice();
+    tries = freeState.tries;
+    guessed = freeState.guessed;
+    notes = freeState.notes;
+    finished = freeState.finished;
+    elapsed = freeState.elapsed;
+    startedAt = null;
+    resetGiveupBtn();
+    historyEl.innerHTML = freeState.historyHtml;
+    syncLenButtons();
+    setMessage(freeState.messageHtml);
+    renderAll();
+    if(freeState.started && !finished) startTimerIfNeeded();
+  }
+  function syncLenButtons(){
+    document.querySelectorAll('.segmented [data-len]').forEach(function(b){
+      b.classList.toggle('active', parseInt(b.getAttribute('data-len'),10) === len);
+    });
+  }
+  function switchMode(next){
+    if(next === mode) return;
+    if(mode === 'daily'){ saveDaily(); } else { snapshotFree(); }
+    stopTimer();
+    startedAt = null;
+    mode = next;
+    document.querySelectorAll('.segmented [data-mode]').forEach(function(b){
+      b.classList.toggle('active', b.getAttribute('data-mode') === mode);
+    });
+    lenBarEl.hidden = mode === 'daily';
+    statsRowEl.hidden = mode === 'daily';
+    dailyBannerEl.hidden = mode !== 'daily';
+    resetGiveupBtn();
+    buzz(10);
+    if(mode === 'daily') initDaily(); else restoreFree();
+  }
+
+  function startTimerIfNeeded(){
+    if(startedAt !== null || finished) return;
+    startedAt = Date.now() - elapsed*1000;
+    timerId = setInterval(function(){
+      if(checkDailyRollover()) return;
+      elapsed = Math.floor((Date.now()-startedAt)/1000);
+      document.getElementById('statTime').textContent = fmtTime(elapsed);
+      if(elapsed % 10 === 0) saveDaily();
+    }, 500);
+  }
+  function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+
+  function setMessage(html){ messageEl.innerHTML = html; }
+
+  function renderAll(){
+    // slots
+    var dailyDone = mode === 'daily' && dailyData && dailyData.completed;
+    slotsEl.className = 'slots len' + len + (dailyDone ? ' won' : '');
+    slotsEl.innerHTML = '';
+    for(var i=0;i<len;i++){
+      var s = document.createElement('div');
+      var ch = current[i];
+      s.className = 'slot' + (ch ? ' filled' : (!finished && i===current.length ? ' next' : ''));
+      s.textContent = ch || '0';
+      slotsEl.appendChild(s);
+    }
+    // keypad availability
+    for(var k in keyBtns){
+      keyBtns[k].disabled = finished || current.length>=len || current.indexOf(k)!==-1;
+    }
+    submitBtn.disabled = finished || current.length!==len;
+    submitBtn.classList.toggle('done', !!dailyDone);
+    submitBtn.textContent = dailyDone ? '✓ 今日挑戰完成'
+      : (mode === 'daily' && dailyData && dailyData.gaveUp) ? '明天再來挑戰'
+      : '送出猜測';
+    giveupBtn.disabled = finished;
+    updateDailyBanner();
+    document.getElementById('statTries').textContent = tries;
+    document.getElementById('historyCount').textContent = '共 ' + tries + ' 次';
+    document.getElementById('statTime').textContent = fmtTime(elapsed);
+    document.getElementById('statBest').textContent = best[len] ? best[len]+' 次' : '—';
+    renderNotes();
+  }
+
+  function inputDigit(d){
+    if(checkDailyRollover()) return;
+    if(finished || current.length>=len || current.indexOf(d)!==-1) return;
+    startTimerIfNeeded();
+    current.push(d);
+    buzz(8);
+    renderAll();
+    saveDaily();
+  }
+  function backspace(){
+    if(finished || !current.length) return;
+    current.pop(); buzz(8); renderAll(); saveDaily();
+  }
+  function clearInput(){
+    if(finished || !current.length) return;
+    current = []; buzz(8); renderAll(); saveDaily();
+  }
+
+  function score(guess){
+    var a=0,b=0;
+    for(var i=0;i<len;i++){
+      if(guess[i]===answer[i]) a++;
+      else if(answer.indexOf(guess[i])!==-1) b++;
+    }
+    return {a:a,b:b};
+  }
+
+  function addHistoryRow(guess, res, isWin, no, flash){
+    var empty = document.getElementById('emptyState');
+    if(empty) empty.remove();
+    var prevLatest = historyEl.querySelector('.row.latest');
+    if(prevLatest) prevLatest.classList.remove('latest');
+    var row = document.createElement('div');
+    row.className = 'row latest' + (isWin?' win':'');
+    var digitsHtml = guess.map(function(ch){ return '<span class="mini">'+ch+'</span>'; }).join('');
+    var dots = '';
+    for(var i=0;i<len;i++){
+      dots += '<i class="'+(i<res.a?'a':i<res.a+res.b?'b':'')+'"></i>';
+    }
+    row.innerHTML =
+      '<span class="no">#'+(no || tries)+'</span>' +
+      '<span class="digits">'+digitsHtml+'</span>' +
+      '<span class="result"><span class="dots">'+dots+'</span>' +
+      '<span class="badge'+(res.a+res.b===0?' zero':'')+'"><span class="a">'+res.a+'A</span><span class="b">'+res.b+'B</span></span></span>';
+    historyEl.insertBefore(row, historyEl.firstChild);
+    historyEl.scrollTop = 0;
+    if(flash !== false){
+      historyWrapEl.classList.add('flash');
+      setTimeout(function(){ historyWrapEl.classList.remove('flash'); }, 900);
+    }
+  }
+
+  function submit(){
+    if(checkDailyRollover()) return;
+    if(finished || current.length!==len) return;
+    var key = current.join('');
+    if(guessed[key]){
+      slotsEl.classList.remove('shake'); void slotsEl.offsetWidth;
+      slotsEl.classList.add('shake');
+      setMessage('<strong>'+key+'</strong> 已經猜過了，換一組試試');
+      buzz([40,40,40]);
+      return;
+    }
+    guessed[key] = true;
+    tries++;
+    var guess = current.slice();
+    var res = score(guess);
+    var isWin = res.a === len;
+    addHistoryRow(guess, res, isWin, tries, true);
+    if(mode === 'daily') dailyGuesses.push({g:key, a:res.a, b:res.b});
+
+    // auto-notes: 0A0B -> all excluded; all digits found -> others excluded
+    if(res.a+res.b===0){
+      guess.forEach(function(ch){ notes[ch]=1; });
+    } else if(res.a+res.b===len && !isWin){
+      for(var i=0;i<=9;i++){ if(guess.indexOf(String(i))===-1) notes[i]=1; }
+      guess.forEach(function(ch){ if(notes[ch]!==1) notes[ch]=2; });
+    }
+
+    current = [];
+    if(isWin){
+      finished = true;
+      stopTimer();
+      if(!best[len] || tries<best[len]) best[len]=tries;
+      if(mode === 'daily' && dailyData){
+        dailyData.completed = true;
+        if(dailyData.lastCompleted === offsetKey(-1)){
+          dailyData.streak = (dailyData.streak || 0) + 1;
+        } else if(dailyData.lastCompleted !== todayKey()){
+          dailyData.streak = 1;
+        }
+        dailyData.lastCompleted = todayKey();
+        if(dailyData.streak > (dailyData.bestStreak || 0)) dailyData.bestStreak = dailyData.streak;
+        current = answer.slice();
+        setMessage('<strong>今日挑戰完成！</strong>用了 <strong>' + tries + ' 次</strong>猜中，連勝 ' + dailyData.streak + ' 天');
+      } else {
+        setMessage('<strong>猜中了！</strong>答案就是 <strong>'+key+'</strong>');
+      }
+      buzz([60,50,60,50,140]);
+      renderAll();
+      saveDaily();
+      setTimeout(function(){ showEnd(true); confetti(); }, 450);
+    } else {
+      if(res.a+res.b===0){
+        setMessage('<strong>'+key+'</strong> → <span class="a">0A</span><span class="b">0B</span>，這 '+len+' 個數字都不在答案裡');
+      } else {
+        setMessage('<strong>'+key+'</strong> → <span class="a">'+res.a+'A</span><span class="b">'+res.b+'B</span>' +
+          (res.a>0 && res.b===0 ? '，有位置猜對了！' : res.b===len-res.a && res.a+res.b===len ? '，數字全對，只差位置！' : '，繼續推理'));
+      }
+      buzz(res.a>0 ? 35 : 15);
+      renderAll();
+      saveDaily();
+    }
+  }
+
+  function rating(t){
+    if(len===3) return t<=4?'神乎其技，太強了！':t<=6?'推理高手！':t<=9?'猜得不錯！':'堅持到底，終於破關！';
+    if(len===5) return t<=6?'神乎其技，太強了！':t<=9?'推理高手！':t<=13?'猜得不錯！':'堅持到底，終於破關！';
+    return t<=5?'神乎其技，太強了！':t<=7?'推理高手！':t<=10?'猜得不錯！':'堅持到底，終於破關！';
+  }
+
+  function showEnd(won){
+    var isDaily = mode === 'daily';
+    document.getElementById('endTitle').textContent = won
+      ? (isDaily ? '🎉 今日挑戰完成！' : '🎉 猜中了！')
+      : '答案揭曉';
+    document.getElementById('endSub').textContent = won
+      ? rating(tries) + (isDaily ? '連勝 ' + effectiveStreak() + ' 天，明天有新題目。' : '')
+      : (isDaily ? '今日挑戰到此結束，明天換新題目再討回來！' : '沒關係，下一局再討回來！');
+    var tiles = document.getElementById('answerTiles');
+    tiles.innerHTML = answer.map(function(ch){ return '<div class="slot">'+ch+'</div>'; }).join('');
+    document.getElementById('endTries').textContent = tries + ' 次';
+    document.getElementById('endTime').textContent = fmtTime(elapsed);
+    document.getElementById('endBestLabel').textContent = isDaily ? '連勝' : '最佳';
+    document.getElementById('endBest').textContent = isDaily
+      ? effectiveStreak() + ' 天'
+      : (best[len] ? best[len]+' 次' : '—');
+    document.getElementById('againBtn').textContent = isDaily ? '去自由練習' : '再玩一局';
+    document.getElementById('endOverlay').classList.add('open');
+  }
+
+  function confetti(){
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var colors = ['#f4513f','#089e82','#f5a400','#3b6fe0','#9b5de5'];
+    for(var i=0;i<90;i++){
+      var c = document.createElement('div');
+      c.className='confetti';
+      var size = 6+Math.random()*7;
+      c.style.left = (Math.random()*100)+'vw';
+      c.style.width = size+'px';
+      c.style.height = (size*0.45)+'px';
+      c.style.background = colors[i%colors.length];
+      c.style.animationDuration = (1.6+Math.random()*1.6)+'s';
+      c.style.animationDelay = (Math.random()*0.5)+'s';
+      c.style.transform = 'rotate('+(Math.random()*360)+'deg)';
+      document.body.appendChild(c);
+      (function(el){ setTimeout(function(){ el.remove(); }, 3800); })(c);
+    }
+  }
+
+  /* ---------- wiring ---------- */
+  submitBtn.addEventListener('click', submit);
+  document.getElementById('newGameBtn').addEventListener('click', function(){
+    buzz(10);
+    if(mode === 'daily'){
+      setMessage(finished
+        ? '今日挑戰已結束，明天會換新題目；想多玩就切到自由練習'
+        : '每日挑戰每天只有一題，不能重開；想練習就切到自由練習');
+      return;
+    }
+    newGame();
+  });
+  document.getElementById('againBtn').addEventListener('click', function(){
+    document.getElementById('endOverlay').classList.remove('open');
+    if(mode === 'daily') switchMode('free'); else newGame();
+  });
+  document.querySelectorAll('.segmented [data-mode]').forEach(function(b){
+    b.addEventListener('click', function(){ switchMode(b.getAttribute('data-mode')); });
+  });
+  giveupBtn.addEventListener('click', function(){
+    if(finished) return;
+    if(!giveupArmed){
+      giveupArmed = true;
+      giveupBtn.textContent = '確定放棄？';
+      giveupBtn.className = 'giveup confirm';
+      setTimeout(function(){
+        if(giveupArmed && !finished){
+          giveupArmed=false; giveupBtn.textContent='放棄'; giveupBtn.className='giveup';
+        }
+      }, 3000);
+      return;
+    }
+    finished = true;
+    stopTimer();
+    current = answer.slice();
+    if(mode === 'daily' && dailyData){
+      dailyData.gaveUp = true;
+      dailyData.streak = 0;
+      setMessage('今日答案是 <strong>'+answer.join('')+'</strong>，明天換新題目再挑戰');
+    } else {
+      setMessage('答案是 <strong>'+answer.join('')+'</strong>');
+    }
+    buzz(60);
+    renderAll();
+    saveDaily();
+    showEnd(false);
+  });
+
+  var segBtns = document.querySelectorAll('.segmented [data-len]');
+  segBtns.forEach(function(b){
+    b.addEventListener('click', function(){
+      if(mode !== 'free') return;
+      var newLen = parseInt(b.getAttribute('data-len'),10);
+      if(newLen===len) return;
+      len = newLen;
+      syncLenButtons();
+      buzz(10);
+      newGame();
+    });
+  });
+
+  var rulesOverlay = document.getElementById('rulesOverlay');
+  document.getElementById('rulesBtn').addEventListener('click', function(){ rulesOverlay.classList.add('open'); });
+  document.getElementById('rulesCloseBtn').addEventListener('click', function(){ rulesOverlay.classList.remove('open'); });
+  rulesOverlay.addEventListener('click', function(e){ if(e.target===rulesOverlay) rulesOverlay.classList.remove('open'); });
+
+  document.addEventListener('keydown', function(e){
+    if(rulesOverlay.classList.contains('open')){
+      if(e.key==='Escape') rulesOverlay.classList.remove('open');
+      return;
+    }
+    if(document.getElementById('endOverlay').classList.contains('open')){
+      if(e.key==='Enter') document.getElementById('againBtn').click();
+      return;
+    }
+    if(/^[0-9]$/.test(e.key)) inputDigit(e.key);
+    else if(e.key==='Backspace') backspace();
+    else if(e.key==='Enter') submit();
+    else if(e.key==='Escape') clearInput();
+  });
+
+  window.addEventListener('pagehide', saveDaily);
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'hidden') saveDaily();
+    else checkDailyRollover();
+  });
+
+  initDaily();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2761 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>橋牌遊戲</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "PingFang TC", "PingFang SC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+    background: #0b2e1f;
+    color: #f3ecd9;
+    overflow: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+
+  #app {
+    height: 100dvh;
+    max-width: 620px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(120% 90% at 50% 30%, #1d6b45 0%, #14532d 55%, #0d3d21 100%);
+    box-shadow: 0 0 40px rgba(0,0,0,.55);
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+
+  /* ---------- header / status ---------- */
+  header {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px 4px;
+    flex: 0 0 auto;
+  }
+  .scoreboard {
+    display: flex; align-items: baseline; gap: 6px;
+    background: rgba(0,0,0,.32);
+    border: 1px solid rgba(212,175,55,.45);
+    border-radius: 10px;
+    padding: 4px 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .scoreboard .side { font-size: 13px; color: #cfe3d2; }
+  .scoreboard .pts { font-size: 20px; font-weight: 800; color: #fff; min-width: 34px; text-align: center; }
+  .scoreboard .colon { color: #d4af37; font-weight: 800; }
+  header .spacer { flex: 1; }
+  .hbtn {
+    min-height: 36px; min-width: 52px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.35);
+    background: rgba(0,0,0,.28);
+    color: #f3ecd9; font-size: 14px; font-weight: 700;
+  }
+  .hbtn:active { background: rgba(0,0,0,.5); }
+
+  #statusbar {
+    flex: 0 0 auto;
+    display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center;
+    padding: 2px 12px;
+    font-size: 13px; color: #dcead9;
+    font-variant-numeric: tabular-nums;
+  }
+  #statusbar b { color: #ffd968; }
+  #statusbar .vul { color: #ff9d8a; font-weight: 700; }
+  #message {
+    flex: 0 0 auto;
+    min-height: 26px;
+    padding: 2px 12px 4px;
+    font-size: 15px; font-weight: 700; color: #fff8e1;
+    text-align: center;
+  }
+  #message.warn { color: #ffb199; }
+  #infoLine {
+    flex: 0 0 auto;
+    min-height: 20px;
+    padding: 0 12px 2px;
+    font-size: 13px; font-weight: 600; color: #a8d8ea;
+    text-align: center;
+    line-height: 1.35;
+  }
+
+  /* ---------- hands ---------- */
+  .handwrap { flex: 0 0 auto; padding: 0 10px; }
+  .handlabel {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 700; color: #e8f2e4;
+    min-height: 20px;
+  }
+  .handlabel .role { color: #ffd968; font-size: 12px; }
+  .handlabel .count { color: #b9d2ba; font-weight: 400; font-size: 12px; }
+  .turndot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #ffd968; box-shadow: 0 0 8px #ffd968;
+    visibility: hidden; flex: 0 0 auto;
+  }
+  .turndot.on { visibility: visible; }
+  .hand {
+    position: relative;
+    height: var(--handH, 76px);
+  }
+  #topHandWrap { --handH: clamp(54px, 9.5dvh, 70px); }
+  #southHandWrap { --handH: clamp(64px, 12dvh, 88px); }
+
+  .card {
+    position: absolute; top: 0;
+    width: var(--cardW, 54px); height: 100%;
+    background: linear-gradient(160deg, #ffffff 0%, #f4efe0 100%);
+    border: 1px solid #b9b09a;
+    border-radius: 7px;
+    box-shadow: 0 2px 5px rgba(0,0,0,.35);
+    padding: 3px 0 0 5px;
+    text-align: left;
+    line-height: 1.02;
+    transition: transform .15s ease, box-shadow .15s ease;
+    user-select: none;
+  }
+  #topHandWrap .card { --cardW: clamp(42px, 11vw, 54px); }
+  #southHandWrap .card { --cardW: clamp(48px, 13vw, 62px); }
+  .card .rs { display: flex; flex-direction: column; align-items: flex-start; font-weight: 800; font-size: clamp(15px, 4.4vw, 19px); line-height: 1.0; }
+  .card .rs .su { font-size: .82em; }
+  .card .big {
+    position: absolute; right: 3px; bottom: 1px;
+    font-size: clamp(17px, 5vw, 23px); opacity: .28;
+  }
+  .s0 { color: #1e7d32; } /* clubs */
+  .s1 { color: #d35400; } /* diamonds */
+  .s2 { color: #c0272d; } /* hearts */
+  .s3 { color: #17233b; } /* spades */
+  .card.back {
+    background:
+      repeating-linear-gradient(45deg, #7a1f2b 0 6px, #93293a 6px 12px);
+    border-color: #e8dcc0;
+    box-shadow: inset 0 0 0 3px #f4efe0, 0 2px 5px rgba(0,0,0,.35);
+    padding: 0;
+  }
+  button.card.legal {
+    transform: translateY(-11px);
+    box-shadow: 0 0 0 2px #ffd968, 0 8px 14px rgba(0,0,0,.45);
+  }
+  #topHandWrap button.card.legal { transform: translateY(9px); }
+  button.card.hinted {
+    box-shadow: 0 0 0 3px #4fc3f7, 0 8px 14px rgba(0,0,0,.45);
+  }
+  button.card.dim { filter: brightness(.82); }
+  @keyframes shake {
+    0%,100% { margin-left: 0; } 25% { margin-left: -4px; } 75% { margin-left: 4px; }
+  }
+  .card.shake { animation: shake .22s ease 2; }
+  @media (prefers-reduced-motion: reduce) {
+    .card { transition: none; }
+    .card.shake { animation: none; }
+  }
+
+  /* ---------- middle table ---------- */
+  #middle {
+    flex: 1 1 auto; min-height: 118px;
+    display: flex; align-items: stretch; gap: 6px;
+    padding: 4px 8px;
+  }
+  .seatbadge {
+    flex: 0 0 52px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    background: rgba(0,0,0,.26);
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 12px;
+    font-size: 13px; font-weight: 700; text-align: center;
+    padding: 4px 2px;
+  }
+  .seatbadge .who { font-size: 16px; }
+  .seatbadge .role { color: #ffd968; font-size: 11px; min-height: 14px; }
+  .seatbadge .cnt { color: #b9d2ba; font-size: 11px; font-weight: 400; }
+  .seatbadge.turn { border-color: #ffd968; box-shadow: 0 0 0 1px #ffd968, 0 0 14px rgba(255,217,104,.35); }
+  .dealerTag, .vulTag {
+    font-size: 10px; font-weight: 800; border-radius: 6px; padding: 1px 5px;
+  }
+  .dealerTag { background: #d4af37; color: #2b2103; }
+  .vulTag { background: #b03a2e; color: #fff; }
+
+  #center {
+    flex: 1 1 auto; min-width: 0;
+    background: rgba(0,0,0,.22);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 14px;
+    display: flex; flex-direction: column;
+    padding: 6px 8px;
+    overflow: hidden;
+  }
+
+  /* bidding table */
+  #bidTableWrap { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+  table.bids { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 14px; text-align: center; }
+  table.bids th {
+    color: #cfe3d2; font-size: 12px; font-weight: 700;
+    padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.22);
+    position: sticky; top: 0; background: #175434;
+  }
+  table.bids td { padding: 2.5px 0; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+  table.bids td.pass { color: #9db8a2; font-weight: 400; }
+  table.bids td.me { background: rgba(255,217,104,.16); border-radius: 6px; }
+  table.bids td.last { outline: 1.5px solid #ffd968; border-radius: 6px; }
+  .suitSym.s0 { color: #7fd08a; } .suitSym.s1 { color: #ffb27d; }
+  .suitSym.s2 { color: #ff9d9d; } .suitSym.s3 { color: #cfe0ff; }
+  #centerFoot {
+    flex: 0 0 auto; text-align: center; font-size: 13px; color: #dcead9; padding-top: 3px;
+  }
+  #centerFoot b { color: #ffd968; }
+
+  /* trick */
+  #trickArea {
+    flex: 1 1 auto; position: relative; min-height: 0;
+    display: none;
+  }
+  .trickSlot {
+    position: absolute;
+    width: clamp(44px, 12vw, 56px); height: clamp(60px, 15dvh, 78px);
+    transform: translate(-50%, -50%);
+  }
+  .trickSlot .card { position: relative; width: 100%; height: 100%; }
+  .trickSlot .slotLabel {
+    position: absolute; inset: 0;
+    border: 1.5px dashed rgba(255,255,255,.28); border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,.55); font-size: 13px; font-weight: 700;
+  }
+  .trickSlot.winner .card { box-shadow: 0 0 0 3px #ffd968, 0 6px 14px rgba(0,0,0,.5); }
+  #slotN { left: 50%; top: 24%; }
+  #slotS { left: 50%; top: 78%; }
+  #slotW { left: 20%; top: 51%; }
+  #slotE { left: 80%; top: 51%; }
+  #trickMid {
+    position: absolute; left: 50%; top: 51%; transform: translate(-50%,-50%);
+    font-size: 12px; color: #cfe3d2; text-align: center; pointer-events: none;
+    width: 34%;
+  }
+  #trickMid b { color: #ffd968; font-size: 14px; }
+
+  /* ---------- controls ---------- */
+  #controls {
+    flex: 0 0 auto;
+    padding: 4px 10px 8px;
+  }
+  .bidRow { display: flex; gap: 6px; margin-bottom: 6px; }
+  .bidRow:last-child { margin-bottom: 0; }
+  .lvlBtn, .strainBtn, .passBtn {
+    flex: 1 1 0; min-height: 42px;
+    border-radius: 10px; border: 1px solid rgba(255,255,255,.3);
+    background: rgba(0,0,0,.3); color: #f3ecd9;
+    font-size: 17px; font-weight: 800;
+  }
+  .lvlBtn.sel { background: #d4af37; color: #2b2103; border-color: #ffe9a3; }
+  .strainBtn { background: #f7f2e2; color: #17233b; font-size: 19px; }
+  .strainBtn .nt { font-size: 15px; letter-spacing: .5px; }
+  .passBtn { flex: 1.35 1 0; background: #33513f; font-size: 16px; }
+  .lvlBtn:disabled, .strainBtn:disabled, .passBtn:disabled { opacity: .32; }
+  .strainBtn:not(:disabled):active, .passBtn:not(:disabled):active { transform: scale(.97); }
+  #bidHintLine { display:flex; align-items:center; justify-content:center; gap:8px; font-size: 12px; color: #b9d2ba; margin-bottom: 5px; min-height: 28px; }
+  #bidHintBtn { min-height:28px; padding:2px 12px; border-radius:8px; border:1px solid rgba(255,255,255,.4); background:rgba(0,0,0,.3); color:#f3ecd9; font-size:13px; font-weight:700; }
+  #bidHintBtn:disabled { opacity:.35; }
+
+  #playControls { display: none; align-items: center; gap: 8px; }
+  #playControls .grow { flex: 1; font-size: 13px; color: #dcead9; min-width: 0; }
+  .bigBtn {
+    min-height: 44px; padding: 8px 20px;
+    border-radius: 11px; border: 1px solid #ffe9a3;
+    background: #d4af37; color: #2b2103;
+    font-size: 16px; font-weight: 800;
+  }
+  .bigBtn:active { transform: scale(.97); }
+  .ghostBtn {
+    min-height: 44px; padding: 8px 16px;
+    border-radius: 11px; border: 1px solid rgba(255,255,255,.4);
+    background: rgba(0,0,0,.3); color: #f3ecd9;
+    font-size: 15px; font-weight: 700;
+  }
+  .ghostBtn:disabled { opacity: .35; }
+
+  /* ---------- modal ---------- */
+  #overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(4,20,12,.72);
+    display: none; align-items: center; justify-content: center;
+    padding: 18px;
+  }
+  #overlay.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 460px; max-height: 88dvh; overflow-y: auto;
+    background: #fdfaf0; color: #22301f;
+    border-radius: 18px; padding: 20px 20px 16px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  }
+  .sheet h2 { margin: 0 0 8px; font-size: 21px; }
+  .sheet h3 { margin: 14px 0 4px; font-size: 15px; color: #14532d; }
+  .sheet p, .sheet li { font-size: 14.5px; line-height: 1.55; }
+  .sheet ul { margin: 4px 0; padding-left: 20px; }
+  .sheet .resultBig { font-size: 30px; font-weight: 800; text-align: center; margin: 8px 0; }
+  .sheet .scoreLines { text-align: center; font-size: 14.5px; line-height: 1.7; font-variant-numeric: tabular-nums; }
+  .sheet .btnRow { display: flex; gap: 10px; margin-top: 16px; }
+  .sheet .btnRow button { flex: 1; }
+  .sheet .primary {
+    min-height: 48px; border-radius: 12px; border: none;
+    background: #14532d; color: #fff; font-size: 16px; font-weight: 800;
+  }
+  .sheet .secondary {
+    min-height: 48px; border-radius: 12px;
+    border: 1.5px solid #14532d; background: transparent; color: #14532d;
+    font-size: 16px; font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="scoreboard" aria-label="累計比分">
+      <span class="side">南北</span><span class="pts" id="scoreNS">0</span>
+      <span class="colon">:</span>
+      <span class="pts" id="scoreEW">0</span><span class="side">東西</span>
+    </div>
+    <div class="spacer"></div>
+    <button class="hbtn" id="helpBtn" type="button">說明</button>
+    <button class="hbtn" id="newGameBtn" type="button">新局</button>
+  </header>
+
+  <div id="statusbar"></div>
+  <div id="message" aria-live="polite"></div>
+  <div id="infoLine" aria-live="polite"></div>
+
+  <section class="handwrap" id="topHandWrap">
+    <div class="handlabel">
+      <span class="turndot" id="topTurnDot"></span>
+      <span id="topLabel">北家（搭檔）</span>
+      <span class="role" id="topRole"></span>
+      <span class="count" id="topCount"></span>
+    </div>
+    <div class="hand" id="topHand"></div>
+  </section>
+
+  <div id="middle">
+    <div class="seatbadge" id="badgeW"></div>
+    <div id="center">
+      <div id="bidTableWrap"></div>
+      <div id="trickArea">
+        <div class="trickSlot" id="slotN"></div>
+        <div class="trickSlot" id="slotW"></div>
+        <div class="trickSlot" id="slotE"></div>
+        <div class="trickSlot" id="slotS"></div>
+        <div id="trickMid"></div>
+      </div>
+      <div id="centerFoot"></div>
+    </div>
+    <div class="seatbadge" id="badgeE"></div>
+  </div>
+
+  <section class="handwrap" id="southHandWrap">
+    <div class="handlabel">
+      <span class="turndot" id="southTurnDot"></span>
+      <span id="southLabel">南家（你）</span>
+      <span class="role" id="southRole"></span>
+      <span class="count" id="southCount"></span>
+    </div>
+    <div class="hand" id="southHand"></div>
+  </section>
+
+  <div id="controls">
+    <div id="bidControls">
+      <div id="bidHintLine"><span id="bidHintText"></span><button id="bidHintBtn" type="button">提示</button></div>
+      <div class="bidRow" id="levelRow"></div>
+      <div class="bidRow" id="strainRow"></div>
+    </div>
+    <div id="playControls">
+      <div class="grow" id="playInfo"></div>
+      <button class="ghostBtn" id="actionBtn" type="button">提示</button>
+    </div>
+  </div>
+</div>
+
+<div id="overlay" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script>
+"use strict";
+/*CORE_START*/
+/* ================= 橋牌核心邏輯（不碰 DOM，可獨立模擬驗證） =================
+   座位: 0=北 1=東 2=南 3=西（順時針）
+   花色/叫品: 0=♣ 1=♦ 2=♥ 3=♠ 4=NT
+   牌: {s:0..3, r:2..14}（11=J 12=Q 13=K 14=A） */
+var SEAT_NAMES = ["北", "東", "南", "西"];
+var SUIT_SYM = ["♣", "♦", "♥", "♠"];
+var STRAIN_SYM = ["♣", "♦", "♥", "♠", "NT"];
+var RANK_TXT = {11:"J",12:"Q",13:"K",14:"A"};
+
+function rankTxt(r){ return RANK_TXT[r] || String(r); }
+function cardTxt(c){ return SUIT_SYM[c.s] + rankTxt(c.r); }
+function partnerOf(seat){ return seat ^ 2; }
+function sideOf(seat){ return seat % 2 === 0 ? "NS" : "EW"; }
+function nextSeat(seat){ return (seat + 1) % 4; }
+
+function makeDeck(){
+  var d = [];
+  for (var s = 0; s < 4; s++) for (var r = 2; r <= 14; r++) d.push({s:s, r:r});
+  return d;
+}
+function shuffle(arr, rng){
+  rng = rng || Math.random;
+  for (var i = arr.length - 1; i > 0; i--){
+    var j = Math.floor(rng() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+function sortHand(hand){
+  return hand.slice().sort(function(a,b){ return b.s - a.s || b.r - a.r; });
+}
+function dealHands(rng){
+  var deck = shuffle(makeDeck(), rng);
+  var hands = [[],[],[],[]];
+  for (var i = 0; i < 52; i++) hands[i % 4].push(deck[i]);
+  for (var k = 0; k < 4; k++) hands[k] = sortHand(hands[k]);
+  return hands;
+}
+
+function hcp(hand){
+  var p = 0;
+  for (var i = 0; i < hand.length; i++){
+    if (hand[i].r === 14) p += 4;
+    else if (hand[i].r === 13) p += 3;
+    else if (hand[i].r === 12) p += 2;
+    else if (hand[i].r === 11) p += 1;
+  }
+  return p;
+}
+function suitLengths(hand){
+  var L = [0,0,0,0];
+  for (var i = 0; i < hand.length; i++) L[hand[i].s]++;
+  return L;
+}
+function isBalanced(hand){
+  var L = suitLengths(hand), doubles = 0;
+  for (var s = 0; s < 4; s++){
+    if (L[s] < 2) return false;
+    if (L[s] === 2) doubles++;
+  }
+  return doubles <= 1;
+}
+/* 有王牌配合時的牌力：大牌點 + 分配點。
+   支持方（王牌 3-4 張）短門價值高；長王牌方只加少量，避免雙方重複計算短門而過度叫牌。 */
+function fitPoints(hand, strain){
+  var p = hcp(hand);
+  if (strain >= 4) return p;
+  var L = suitLengths(hand);
+  if (L[strain] >= 3){
+    var bonus = 0;
+    for (var s = 0; s < 4; s++){
+      if (s === strain) continue;
+      if (L[s] === 0) bonus += 3;
+      else if (L[s] === 1) bonus += 2;
+      else if (L[s] === 2) bonus += 1;
+    }
+    if (L[strain] >= 5) bonus = Math.min(bonus, 1) + (L[strain] >= 6 ? 1 : 0);
+    else bonus = Math.min(bonus, 3);
+    p += bonus;
+  }
+  return p;
+}
+/* 無王牌時的牌力：大牌點 + 長門加分（長門可建立贏張） */
+function ntPoints(hand){
+  var L = suitLengths(hand), p = hcp(hand), bonus = 0;
+  for (var s = 0; s < 4; s++) if (L[s] >= 5) bonus = Math.max(bonus, Math.min(2, L[s] - 4));
+  return p + bonus;
+}
+function evalPoints(hand, strain){
+  return strain === 4 ? ntPoints(hand) : fitPoints(hand, strain);
+}
+function suitHcp(hand, s){
+  var p = 0;
+  for (var i = 0; i < hand.length; i++)
+    if (hand[i].s === s && hand[i].r >= 11) p += hand[i].r - 10;
+  return p;
+}
+function hasStopper(hand, s){
+  var ranks = [];
+  for (var i = 0; i < hand.length; i++) if (hand[i].s === s) ranks.push(hand[i].r);
+  if (ranks.indexOf(14) >= 0) return true;
+  if (ranks.indexOf(13) >= 0 && ranks.length >= 2) return true;
+  if (ranks.indexOf(12) >= 0 && ranks.length >= 3) return true;
+  return ranks.length >= 4;
+}
+
+/* ---------- 叫牌基本 ---------- */
+function bidVal(level, strain){ return (level - 1) * 5 + strain; }
+function lastBidOf(bids){
+  for (var i = bids.length - 1; i >= 0; i--) if (!bids[i].pass) return bids[i];
+  return null;
+}
+function cheapestBid(strain, last){
+  if (!last) return {level:1, strain:strain};
+  var l = last.level + (strain <= last.strain ? 1 : 0);
+  if (l > 7) return null;
+  return {level:l, strain:strain};
+}
+/* 想要叫 level/strain，若不合法則抬到最低合法階數 */
+function desiredBid(level, strain, last){
+  if (!last || bidVal(level, strain) > bidVal(last.level, last.strain))
+    return level <= 7 ? {level:level, strain:strain} : null;
+  return cheapestBid(strain, last);
+}
+function auctionEnded(bids){
+  if (bids.length < 4) return false;
+  var last = lastBidOf(bids);
+  if (!last) return bids.length >= 4; /* 四家 Pass */
+  var passes = 0;
+  for (var i = bids.length - 1; i >= 0; i--){
+    if (bids[i].pass) passes++; else break;
+  }
+  return passes >= 3;
+}
+function contractFromAuction(bids){
+  var last = lastBidOf(bids);
+  if (!last) return null;
+  var side = sideOf(last.seat), declarer = last.seat;
+  for (var i = 0; i < bids.length; i++){
+    var b = bids[i];
+    if (!b.pass && b.strain === last.strain && sideOf(b.seat) === side){
+      declarer = b.seat; break;
+    }
+  }
+  return {level:last.level, strain:last.strain, declarer:declarer};
+}
+function bidsBy(bids, seat){ return bids.filter(function(b){ return b.seat === seat && !b.pass; }); }
+
+/* ---------- 電腦叫牌（自然制啟發式） ---------- */
+function openingBid(hand, seatPosition){
+  var p = hcp(hand), L = suitLengths(hand), bal = isBalanced(hand);
+  if (bal && p >= 15 && p <= 17) return {level:1, strain:4};
+  if (bal && p >= 20 && p <= 21) return {level:2, strain:4};
+  if (bal && p >= 22) return {level:3, strain:4};
+  /* 弱二 / 竄叫：5-10 點、好長門（第四家不竄叫） */
+  if (p >= 5 && p <= 10 && seatPosition <= 2){
+    var pre = -1;
+    for (var s = 0; s < 4; s++)
+      if (L[s] >= 7 && suitHcp(hand, s) >= 3 && (pre < 0 || L[s] > L[pre])) pre = s;
+    if (pre >= 0) return {level:3, strain:pre};
+    var weak = -1;
+    for (var s2 = 2; s2 < 4; s2++)
+      if (L[s2] === 6 && suitHcp(hand, s2) >= 2) weak = s2;
+    if (weak >= 0 && L[5 - weak] < 4) return {level:2, strain:weak};
+  }
+  var longest = Math.max(L[0],L[1],L[2],L[3]);
+  var lightOk = p >= 11 && (longest >= 6 || seatPosition >= 2);
+  if (p < 12 && !lightOk) return null;
+  /* 五張以上高花優先；否則較長低花（3-3 開 1♣、4-4 開 1♦） */
+  var major = -1;
+  if (L[3] >= 5 || L[2] >= 5) major = L[3] >= L[2] ? 3 : 2;
+  var minor;
+  if (L[0] > L[1]) minor = 0;
+  else if (L[1] > L[0]) minor = 1;
+  else minor = L[0] >= 4 ? 1 : 0;
+  if (major >= 0 && L[major] >= L[minor] - 1) return {level:1, strain:major};
+  return {level:1, strain:minor};
+}
+
+/* ---------- 叫牌推論：由叫牌過程估計某家的點力範圍與牌型 ----------
+   只用叫牌過程，不偷看手牌。北家、東西家、提示功能共用同一套推論。 */
+function isStaymanBid(bids, idx){
+  var b = bids[idx];
+  if (!b || b.pass || b.level !== 2 || b.strain !== 0) return false;
+  var partner = partnerOf(b.seat);
+  var pb = bidsBy(bids.slice(0, idx), partner);
+  return pb.length === 1 && pb[0].level === 1 && pb[0].strain === 4 &&
+         !bids.slice(0, idx).some(function(x){ return !x.pass && x.seat !== partner && x.seat !== b.seat; });
+}
+function isStaymanReply(bids, idx){
+  var b = bids[idx];
+  if (!b || b.pass || b.level !== 2 || b.strain > 3) return false;
+  for (var i = idx - 1; i >= 0; i--){
+    if (bids[i].pass) continue;
+    return bids[i].seat === partnerOf(b.seat) && isStaymanBid(bids, i);
+  }
+  return false;
+}
+function firstBidContext(bids, idx){
+  /* 分類某叫品的情境: opening / response / overcall / advance / rebid */
+  var b = bids[idx], seat = b.seat, partner = partnerOf(seat);
+  var prior = bids.slice(0, idx);
+  var priorNonPass = prior.filter(function(x){ return !x.pass; });
+  if (!priorNonPass.length) return "opening";
+  var myPrior = priorNonPass.filter(function(x){ return x.seat === seat; });
+  if (myPrior.length) return "rebid";
+  var partnerPrior = priorNonPass.filter(function(x){ return x.seat === partner; });
+  var oppPrior = priorNonPass.filter(function(x){ return sideOf(x.seat) !== sideOf(seat); });
+  if (partnerPrior.length && !oppPrior.length) return "response";
+  if (partnerPrior.length && oppPrior.length){
+    /* 搭檔先叫、對手插叫：若搭檔是開叫者仍算回應，否則是推進 */
+    var first = priorNonPass[0];
+    return first.seat === partner ? "response" : "advance";
+  }
+  return "overcall";
+}
+function partnerOpeningBid(bids, seat){
+  var pb = bidsBy(bids, partnerOf(seat));
+  if (!pb.length) return null;
+  var idx = bids.indexOf(pb[0]);
+  return firstBidContext(bids, idx) === "opening" ? pb[0] : null;
+}
+
+function estimateSeatRange(bids, seat){
+  var min = 0, max = 40, suits = [0,0,0,0], balanced = false;
+  var passedOpening = false, hasBid = false;
+  function narrow(lo, hi){
+    if (lo !== null) min = Math.max(min, lo);
+    if (hi !== null) max = Math.min(max, hi);
+    if (min > max){ max = min + 2; } /* 對方叫法與制度不符時放寬，不崩潰 */
+  }
+  for (var i = 0; i < bids.length; i++){
+    var b = bids[i];
+    if (b.seat !== seat) continue;
+    var priorNonPass = bids.slice(0, i).filter(function(x){ return !x.pass; });
+    if (b.pass){
+      if (!priorNonPass.length){ passedOpening = true; narrow(null, 11); }
+      else if (!hasBid){
+        var open = partnerOpeningBid(bids.slice(0, i), seat);
+        var oppBid = priorNonPass.some(function(x){ return sideOf(x.seat) !== sideOf(seat); });
+        if (open && !oppBid) narrow(null, 5);
+        else if (open && oppBid) narrow(null, 9); /* 對手蓋叫後 Pass，通常無合適叫品、牌力有限 */
+      } else {
+        /* 拒絕搭檔邀請：牌力在已顯示範圍的下限 */
+        var last = priorNonPass[priorNonPass.length - 1];
+        if (last && last.seat === partnerOf(seat)){
+          if (last.level === 3 && last.strain >= 2 && last.strain < 4) narrow(null, Math.max(min + 1, max - 2));
+          if (last.level === 2 && last.strain === 4) narrow(null, Math.max(min + 1, max - 1));
+        }
+      }
+      continue;
+    }
+    hasBid = true;
+    var ctx = firstBidContext(bids, i);
+    var partner = partnerOf(seat);
+    if (isStaymanBid(bids, i)){
+      narrow(8, 17); /* Stayman：8 點以上、有一門四張高花 */
+      continue;
+    }
+    if (isStaymanReply(bids, i)){
+      if (b.strain >= 2) suits[b.strain] = Math.max(suits[b.strain], 4);
+      continue; /* 點力仍是 1NT 的 15-17 */
+    }
+    if (ctx === "opening"){
+      if (b.strain === 4){
+        balanced = true; suits = [2,2,2,2];
+        if (b.level === 1) narrow(15, 17);
+        else if (b.level === 2) narrow(20, 21);
+        else narrow(22, 24);
+      } else if (b.level === 2 && b.strain >= 2){
+        narrow(5, 10); suits[b.strain] = 6; /* 弱二 */
+      } else if (b.level === 3){
+        narrow(5, 10); suits[b.strain] = 7; /* 竄叫 */
+      } else if (b.level === 2 && b.strain === 0){
+        narrow(22, 40); /* 使用者若開強 2♣，視為 22 點以上強牌 */
+      } else {
+        narrow(11, 21);
+        suits[b.strain] = b.strain >= 2 ? 5 : 3;
+      }
+    } else if (ctx === "response"){
+      var open2 = partnerOpeningBid(bids, seat);
+      if (open2 && open2.strain === 4 && open2.level === 1){
+        if (b.level === 2 && b.strain < 4){ narrow(0, 7); suits[b.strain] = 5; }
+        else if (b.level === 2 && b.strain === 4){ narrow(8, 9); balanced = true; }
+        else if (b.level === 3 && b.strain < 4){ narrow(10, 17); suits[b.strain] = 5; }
+        else if (b.level === 3 && b.strain === 4){ narrow(10, 15); }
+        else if (b.level === 4 && b.strain === 4){ narrow(16, 17); balanced = true; }
+        else if (b.level >= 6){ narrow(18, 22); }
+        else narrow(6, null);
+      } else if (open2 && open2.strain === 4 && open2.level === 2){
+        if (b.level === 3 && b.strain < 4){ narrow(4, 14); suits[b.strain] = 5; }
+        else if (b.level === 3 && b.strain === 4){ narrow(4, 12); }
+        else if (b.level >= 6){ narrow(13, 20); }
+        else narrow(4, null);
+      } else if (open2 && open2.level === 2 && open2.strain >= 2){
+        /* 回應弱二 */
+        if (b.strain === open2.strain && b.level === 3){ narrow(13, 15); suits[b.strain] = 3; }
+        else if (b.strain === open2.strain && b.level >= 4){ narrow(13, 21); suits[b.strain] = 3; }
+        else if (b.strain === 4){ narrow(16, 21); balanced = true; }
+        else { narrow(14, 21); suits[b.strain] = 5; }
+      } else if (open2 && open2.level === 3 && open2.strain < 4){
+        if (b.strain === 4){ narrow(15, 21); }
+        else { narrow(12, 21); if (b.strain < 4) suits[b.strain] = 3; }
+      } else if (open2 && open2.level === 2 && open2.strain === 0){
+        if (b.level === 2 && b.strain === 1){ narrow(0, 10); } /* 2♦ 等待 */
+        else { narrow(8, 21); if (b.strain < 4) suits[b.strain] = 5; }
+      } else if (open2){
+        var os = open2.strain;
+        if (b.strain === os && b.strain < 4){
+          suits[os] = os >= 2 ? 3 : 4;
+          if (b.level === 2) narrow(6, 9);
+          else if (b.level === 3) narrow(10, 12);
+          else if (b.level === 4) narrow(13, 17);
+          else narrow(16, 21);
+        } else if (b.strain === 4){
+          balanced = true;
+          if (b.level === 1) narrow(6, 10);
+          else if (b.level === 2) narrow(10, 12);
+          else if (b.level === 3) narrow(13, 15);
+          else narrow(16, 21);
+        } else {
+          suits[b.strain] = b.level >= 2 ? 5 : 4;
+          if (b.level === 1) narrow(6, 18);
+          else if (b.level === 2) narrow(10, 18);
+          else narrow(16, 21);
+        }
+      }
+    } else if (ctx === "overcall"){
+      if (b.strain === 4){
+        balanced = true;
+        if (b.level === 1) narrow(15, 18);
+        else if (b.level === 2) narrow(15, 18);
+        else narrow(16, 19);
+      } else {
+        suits[b.strain] = b.level >= 3 ? 6 : 5;
+        if (b.level === 1) narrow(8, 16);
+        else if (b.level === 2) narrow(10, 16);
+        else narrow(12, 17);
+      }
+      if (passedOpening) narrow(null, 13);
+    } else if (ctx === "advance"){
+      var pb = bidsBy(bids.slice(0, i), partner);
+      var oc = pb[pb.length - 1];
+      if (oc && b.strain === oc.strain && b.strain < 4){
+        suits[b.strain] = 3;
+        if (b.level === oc.level + 1) narrow(6, 12);
+        else if (b.level === 3) narrow(10, 14);
+        else narrow(14, 17);
+      } else if (b.strain === 4){
+        balanced = true;
+        if (b.level === 1) narrow(8, 10);
+        else if (b.level === 2) narrow(11, 12);
+        else narrow(13, 16);
+      } else {
+        suits[b.strain] = 5; narrow(10, 17);
+      }
+      if (passedOpening) narrow(null, 12);
+    } else { /* rebid：依角色（開叫者/回應者）與是否跳叫推論 */
+      var myPrior = bidsBy(bids.slice(0, i), seat);
+      var partnerPrior = bidsBy(bids.slice(0, i), partner);
+      var myFirst = myPrior[0];
+      var partnerSuit = -1;
+      partnerPrior.forEach(function(x){ if (x.strain < 4) partnerSuit = x.strain; });
+      var openerSeat = priorNonPass.length ? priorNonPass[0].seat : seat;
+      var isOpenerSide = seat === openerSeat ||
+        (sideOf(seat) !== sideOf(openerSeat) && myPrior.length && firstBidContext(bids, bids.indexOf(myFirst)) === "overcall");
+      var prevLast = priorNonPass[priorNonPass.length - 1];
+      var cheapest = prevLast ? cheapestBid(b.strain, prevLast) : b;
+      var isJump = cheapest && b.level > cheapest.level;
+      var partnerOpenedNT = partnerPrior.length && partnerPrior[0].strain === 4 &&
+                            firstBidContext(bids, bids.indexOf(partnerPrior[0])) === "opening";
+      if (partnerOpenedNT && partnerPrior[0].level === 1){
+        /* 回應 1NT 後的再叫：定約叫品，不代表額外強牌 */
+        if (b.strain === 4){
+          if (b.level === 2) narrow(8, 9);
+          else if (b.level === 3) narrow(10, 15);
+          else if (b.level === 4) narrow(16, 17);
+          else if (b.level >= 6) narrow(18, 22);
+        } else if (b.strain >= 2){
+          suits[b.strain] = Math.max(suits[b.strain], b.level >= 4 ? 4 : 5);
+          if (b.level === 3) narrow(10, 17);
+          else if (b.level === 4) narrow(10, 17);
+        }
+      } else if (b.strain < 4 && b.strain === partnerSuit && b.strain !== myFirst.strain){
+        suits[b.strain] = Math.max(suits[b.strain], 3);
+        if (isOpenerSide){
+          if (isJump || b.level >= 4) narrow(16, 20);
+          else narrow(12, 15);
+        } else {
+          if (b.level >= 4 && b.strain >= 2) narrow(13, 17);
+          else if (isJump) narrow(10, 12);
+          else if (b.level === 3 && prevLast && sideOf(prevLast.seat) !== sideOf(seat)) narrow(6, 10);
+          else if (b.level === 3) narrow(10, 12);
+          else narrow(6, 9);
+        }
+      } else if (b.strain < 4 && b.strain === myFirst.strain){
+        suits[b.strain] = Math.max(suits[b.strain], 6);
+        if (isOpenerSide){
+          if (isJump) narrow(16, 19);
+          else narrow(11, 15);
+        } else {
+          if (b.level >= 4 && b.strain >= 2) narrow(13, 17);
+          else if (isJump) narrow(10, 12);
+          else if (b.level === 3 && prevLast && sideOf(prevLast.seat) !== sideOf(seat)) narrow(6, 10);
+          else if (b.level === 3) narrow(10, 12);
+          else narrow(6, 10);
+        }
+      } else if (b.strain === 4){
+        if (myFirst.strain === 4 && isOpenerSide){
+          if (b.level >= 6) narrow(16, 21);
+          else narrow(15, 21);
+        } else if (isOpenerSide){
+          if (b.level === 1){ narrow(12, 14); balanced = true; }
+          else if (b.level === 2){ narrow(16, 19); balanced = true; }
+          else if (b.level === 3){
+            /* 搭檔已顯示 10 點以上時，3NT 只是定約；否則顯示 18 點以上 */
+            var pRange = estimateSeatRange(bids.slice(0, i), partner);
+            if (pRange.min >= 10) narrow(13, 18); else narrow(18, 21);
+          }
+          else if (b.level === 4){ narrow(16, 19); balanced = true; }
+          else narrow(19, 24);
+        } else {
+          if (b.level === 1) narrow(6, 10);
+          else if (b.level === 2) narrow(10, 12);
+          else if (b.level === 3) narrow(12, 16);
+          else if (b.level === 4) narrow(16, 18);
+          else narrow(18, 22);
+          balanced = true;
+        }
+      } else if (b.strain < 4){
+        suits[b.strain] = Math.max(suits[b.strain], 4);
+        var reverse = myFirst.strain < 4 && b.strain > myFirst.strain && b.level === 2;
+        if (isJump) narrow(16, 21);
+        else if (reverse) narrow(isOpenerSide ? 16 : 12, 21);
+        else if (b.level >= 3) narrow(isOpenerSide ? 13 : 12, 18);
+        else narrow(isOpenerSide ? 12 : 10, 18);
+      }
+      if (b.level >= 6 && !partnerOpenedNT) narrow(15, 24);
+    }
+  }
+  var est;
+  if (!hasBid) est = max <= 5 ? 3 : max <= 9 ? 5 : 7;
+  else if (min === 0) est = Math.min(8, max * 0.55);
+  else if (max - min <= 4) est = (min + max) / 2;
+  else est = min + (max - min) * 0.32;
+  return {min: min, max: Math.min(max, 40), est: est, suits: suits,
+          balanced: balanced, hasBid: hasBid, passedOpening: passedOpening};
+}
+function estimatePartner(bids, seat){
+  return estimateSeatRange(bids, partnerOf(seat)).est;
+}
+
+/* 偵測搭檔的邀請叫：回傳接受所需的牌力與接受叫品，否則 null */
+function detectInvite(bids, seat){
+  var last = lastBidOf(bids);
+  if (!last || last.seat !== partnerOf(seat)) return null;
+  var mb = bidsBy(bids, seat), pb = bidsBy(bids, partnerOf(seat));
+  if (!mb.length) return null;
+  var myFirst = mb[0];
+  /* 競叫中搭檔的 3 線高花多半是競爭叫而非邀請，接受門檻提高 */
+  var contested = bids.some(function(x){ return !x.pass && sideOf(x.seat) !== sideOf(seat); });
+  /* 高花邀請 3M */
+  if (last.level === 3 && last.strain >= 2 && last.strain < 4){
+    if (myFirst.level === 2 && myFirst.strain === last.strain && mb.length === 1 &&
+        firstBidContext(bids, bids.indexOf(myFirst)) === "opening")
+      return {level:4, strain:last.strain, need:8, evalStrain:4, kind:"weakTwo"};
+    if (myFirst.level === 2 && myFirst.strain === last.strain && mb.length === 1 &&
+        firstBidContext(bids, bids.indexOf(myFirst)) === "overcall")
+      return {level:4, strain:last.strain, need:15, evalStrain:last.strain, kind:"advance"};
+    if (myFirst.level === 2 && myFirst.strain === last.strain && mb.length === 1)
+      return {level:4, strain:last.strain, need: contested ? 10 : 8, evalStrain:last.strain, kind:"raise"};
+    if (myFirst.level === 1 && myFirst.strain === 4)
+      return {level:4, strain:last.strain, need:16, evalStrain:4, kind:"ntOpen"};
+    if (myFirst.level === 1 && myFirst.strain === last.strain)
+      return {level:4, strain:last.strain, need:15, evalStrain:last.strain, kind:"opener"};
+    if (myFirst.level === 2 && myFirst.strain === last.strain)
+      return {level:4, strain:last.strain, need:8, evalStrain:4, kind:"weakTwo"};
+  }
+  /* 低花邀請 3m（我單加叫後搭檔邀請） */
+  if (last.level === 3 && last.strain < 2 &&
+      myFirst.level === 2 && myFirst.strain === last.strain && mb.length === 1)
+    return {level:3, strain:4, need:8, evalStrain:last.strain, kind:"minorRaise", altLevel:5, altStrain:last.strain};
+  /* NT 邀請 2NT */
+  if (last.level === 2 && last.strain === 4){
+    /* 我回應 1NT、搭檔（開叫者）再叫 2NT 邀請 */
+    if (myFirst.level === 1 && myFirst.strain === 4 &&
+        pb.length && pb[0].level === 1 && pb[0].strain < 4)
+      return {level:3, strain:4, need:8, evalStrain:4, kind:"ntResponse"};
+    if (myFirst.level === 1 && myFirst.strain === 4)
+      return {level:3, strain:4, need:16, evalStrain:4, kind:"ntOpen"};
+    if (myFirst.level === 1 && myFirst.strain < 4 && mb.length === 1)
+      return {level:3, strain:4, need:15, evalStrain:4, kind:"opener"};
+  }
+  /* 定量 4NT 滿貫邀請：已顯示範圍上限才接受 */
+  if (last.level === 4 && last.strain === 4){
+    var myRange = estimateSeatRange(bids, seat);
+    var need = myRange.min + Math.max(1, Math.ceil((myRange.max - myRange.min) * 0.6));
+    return {level:6, strain:4, need: need, evalStrain:4, kind:"quantitative"};
+  }
+  return null;
+}
+
+/* 說明某個叫品的含義（給提示與狀態列用） */
+function explainBid(bids, idx){
+  var b = bids[idx];
+  if (!b) return "";
+  var name = SEAT_NAMES[b.seat] + "家";
+  var priorNonPass = bids.slice(0, idx).filter(function(x){ return !x.pass; });
+  if (b.pass){
+    if (!priorNonPass.length) return name + " Pass：牌力不足開叫（通常 11 點以下）";
+    var open = partnerOpeningBid(bids.slice(0, idx), b.seat);
+    var oppBid = priorNonPass.some(function(x){ return sideOf(x.seat) !== sideOf(b.seat); });
+    if (open && !oppBid && !bidsBy(bids.slice(0, idx), b.seat).length)
+      return name + " Pass：通常 5 點以下，或無合適回應";
+    var lastP = priorNonPass[priorNonPass.length - 1];
+    if (lastP && lastP.seat === partnerOf(b.seat) &&
+        ((lastP.level === 3 && lastP.strain >= 2 && lastP.strain < 4) ||
+         (lastP.level === 2 && lastP.strain === 4)))
+      return name + " Pass：拒絕邀請，牌力在已顯示範圍的下限";
+    return name + " Pass：暫時不叫，牌力有限或無合適叫品";
+  }
+  var call = b.level + STRAIN_SYM[b.strain];
+  var suit = b.strain < 4 ? SUIT_SYM[b.strain] : "";
+  if (isStaymanBid(bids, idx))
+    return name + " " + call + "：Stayman 問高花，8 點以上、有一門四張高花，請回 2♦（無四張高花）/2♥/2♠";
+  if (isStaymanReply(bids, idx)){
+    if (b.strain === 1) return name + " " + call + "：沒有四張高花（1NT 仍是 15–17 點）";
+    return name + " " + call + "：" + suit + " 至少四張（1NT 仍是 15–17 點）";
+  }
+  var ctx = firstBidContext(bids, idx);
+  if (ctx === "opening"){
+    if (b.strain === 4 && b.level === 1) return name + " " + call + "：15–17 點平均牌型";
+    if (b.strain === 4 && b.level === 2) return name + " " + call + "：20–21 點平均牌型";
+    if (b.strain === 4) return name + " " + call + "：22 點以上平均牌型";
+    if (b.level === 2 && b.strain >= 2) return name + " " + call + "：弱二，5–10 點、" + suit + " 六張";
+    if (b.level === 3) return name + " " + call + "：竄叫，5–10 點、" + suit + " 七張";
+    if (b.level === 2 && b.strain === 0) return name + " " + call + "：強牌開叫（22 點以上），請先回 2♦ 等待";
+    return name + " " + call + "：12–21 點，" + suit + (b.strain >= 2 ? " 至少五張" : " 至少三張");
+  }
+  if (ctx === "response"){
+    var open2 = partnerOpeningBid(bids, b.seat);
+    if (open2 && open2.strain === 4 && open2.level === 1){
+      if (b.level === 2 && b.strain < 4) return name + " " + call + "：弱牌止叫，" + suit + " 至少五張、7 點以下";
+      if (b.level === 2 && b.strain === 4) return name + " " + call + "：邀請成局，8–9 點平均牌型";
+      if (b.level === 3 && b.strain < 4) return name + " " + call + "：成局迫叫，" + suit + " 至少五張、10 點以上";
+      if (b.level === 3 && b.strain === 4) return name + " " + call + "：10–15 點，要打 3NT 成局";
+      if (b.level === 4 && b.strain === 4) return name + " " + call + "：定量滿貫邀請，16–17 點";
+    }
+    if (open2 && open2.level === 2 && open2.strain >= 2){
+      if (b.strain === open2.strain && b.level === 3) return name + " " + call + "：邀請成局，" + suit + " 有支持、約 13–15 點（弱二上限才接受）";
+      if (b.strain === open2.strain && b.level >= 4) return name + " " + call + "：" + suit + " 有支持，要打成局";
+      if (b.strain === 4) return name + " " + call + "：16 點以上平均牌型，要打 3NT";
+      return name + " " + call + "：新花色迫叫，14 點以上、" + suit + " 至少五張";
+    }
+    if (open2 && open2.strain < 4 && b.strain === open2.strain){
+      var sup = b.strain >= 2 ? "至少三張" : "至少四張";
+      if (b.level === 2) return name + " " + call + "：" + suit + " " + sup + "支持，約 6–9 點";
+      if (b.level === 3) return name + " " + call + "：" + suit + " " + sup + "支持，10–12 點邀請成局";
+      if (b.level === 4) return name + " " + call + "：" + suit + " " + sup + "支持，13 點以上要打成局";
+    }
+    if (b.strain === 4){
+      if (b.level === 1) return name + " " + call + "：6–10 點，無王牌支持或無可叫高花";
+      if (b.level === 2) return name + " " + call + "：10–12 點平均牌型，邀請 3NT";
+      if (b.level === 3) return name + " " + call + "：13–15 點平均牌型，要打 3NT";
+    }
+    return name + " " + call + "：新花色，" + suit + " 至少" + (b.level >= 2 ? "五" : "四") +
+           "張、" + (b.level >= 2 ? "10" : "6") + " 點以上（迫叫一圈）";
+  }
+  if (ctx === "overcall"){
+    if (b.strain === 4) return name + " " + call + "：15–18 點平均牌型，對方花色有擋張";
+    return name + " " + call + "：蓋叫，" + suit + " 至少五張、約 " +
+           (b.level === 1 ? "8–16" : b.level === 2 ? "10–16" : "12–17") + " 點";
+  }
+  if (ctx === "advance"){
+    var pb = bidsBy(bids.slice(0, idx), partnerOf(b.seat));
+    var oc = pb[pb.length - 1];
+    if (oc && b.strain === oc.strain && b.strain < 4){
+      if (b.level <= 2) return name + " " + call + "：" + suit + " 至少三張支持，約 6–9 點";
+      if (b.level === 3) return name + " " + call + "：" + suit + " 有支持，10–12 點邀請成局";
+      return name + " " + call + "：" + suit + " 有支持，要打成局";
+    }
+    if (b.strain === 4) return name + " " + call + "：平均牌型、對方花色有擋張，約 " +
+      (b.level === 1 ? "8–10" : b.level === 2 ? "11–12" : "13–16") + " 點";
+    return name + " " + call + "：新花色，" + suit + " 至少五張、10 點以上";
+  }
+  /* rebid */
+  var range = estimateSeatRange(bids.slice(0, idx + 1), b.seat);
+  var mb = bidsBy(bids.slice(0, idx), b.seat);
+  var pb2 = bidsBy(bids.slice(0, idx), partnerOf(b.seat));
+  var partnerSuit = -1;
+  pb2.forEach(function(x){ if (x.strain < 4) partnerSuit = x.strain; });
+  if (b.level === 3 && b.strain >= 2 && b.strain < 4 && mb.length &&
+      mb[mb.length - 1].level === 2 && mb[mb.length - 1].strain === b.strain)
+    return name + " " + call + "：邀請成局，約 16–18 點（支持上限請叫 4" + suit + "）";
+  if (b.strain < 4 && b.strain === partnerSuit && mb[0].strain !== b.strain)
+    return name + " " + call + "：" + suit + " 至少三張支持，約 " + range.min + "–" + range.max + " 點";
+  if (b.strain === 4 && b.level === 2)
+    return name + " " + call + "：邀請 3NT，約 " + range.min + "–" + range.max + " 點";
+  if (b.strain < 4 && mb[0].strain === b.strain)
+    return name + " " + call + "：" + suit + " 至少六張，約 " + range.min + "–" + range.max + " 點";
+  if (b.level >= 6) return name + " " + call + "：滿貫，合計牌力足夠";
+  if ((b.strain === 4 && b.level === 3) || (b.strain >= 2 && b.level === 4) || (b.strain < 2 && b.level === 5))
+    return name + " " + call + "：合計牌力達成局門檻，要打成局（約 " + range.min + "–" + range.max + " 點）";
+  return name + " " + call + "：約 " + range.min + "–" + range.max + " 點" +
+         (b.strain < 4 ? "、" + suit + " 至少四張" : "平均牌型");
+}
+
+function gamePoints(strain){ return strain === 4 ? 25 : strain >= 2 ? 26 : 29; }
+function gameLevel(strain){ return strain === 4 ? 3 : strain >= 2 ? 4 : 5; }
+function targetLevel(strain, combined){
+  if (combined >= 37) return 7;
+  if (combined >= 33) return 6;
+  if (strain === 4) return combined >= 25 ? 3 : combined >= 23 ? 2 : 1;
+  if (strain >= 2) return combined >= 26 ? 4 : combined >= 23 ? 3 : 2;
+  return combined >= 29 ? 5 : combined >= 24 ? 3 : 2;
+}
+
+/* 把想要的叫品調整成合法；被對手抬高太多且牌力不足則回傳 null（Pass） */
+function adjustBid(want, last, opts){
+  opts = opts || {};
+  if (!want) return null;
+  var b = desiredBid(want.level, want.strain, last);
+  if (!b) return null;
+  var raised = b.level - want.level;
+  if (raised <= 0) return b;
+  if (opts.fitRaise && b.level <= 3 && opts.points >= 7) return b;
+  if (opts.points >= (opts.minPoints || 10) + 3 * raised) return b;
+  return null;
+}
+
+/* 回應搭檔 1 線花色開叫 */
+function respondToSuitOpening(hand, openStrain, last){
+  var p = hcp(hand), L = suitLengths(hand), bal = isBalanced(hand);
+  var support = L[openStrain];
+  var fp = fitPoints(hand, openStrain);
+  if (openStrain >= 2 && support >= 3){
+    if (fp >= 20) return adjustBid({level:6, strain:openStrain}, last, {points:fp});
+    if (fp >= 13) return adjustBid({level:4, strain:openStrain}, last, {points:fp, fitRaise:true});
+    if (fp >= 10) return adjustBid({level:3, strain:openStrain}, last, {points:fp, fitRaise:true});
+    if (fp >= 6)  return adjustBid({level:2, strain:openStrain}, last, {points:fp, fitRaise:true});
+    return null;
+  }
+  if (openStrain < 2 && support >= 4){
+    if (p >= 13 && (bal || (hasStopper(hand,2) && hasStopper(hand,3))))
+      return adjustBid({level:3, strain:4}, last, {points:p});
+    if (fp >= 16) return adjustBid({level:5, strain:openStrain}, last, {points:fp, fitRaise:true});
+    if (fp >= 10) return adjustBid({level:3, strain:openStrain}, last, {points:fp, fitRaise:true});
+    if (fp >= 6)  return adjustBid({level:2, strain:openStrain}, last, {points:fp, fitRaise:true});
+    return null;
+  }
+  if (p < 6) return null;
+  /* 新花色：1 線四張高花優先 */
+  var cands = [];
+  for (var s = 0; s < 4; s++){
+    if (s === openStrain) continue;
+    if (L[s] >= 4) cands.push(s);
+  }
+  cands.sort(function(a,b){
+    var scoreA = (a >= 2 ? 10 : 0) + L[a], scoreB = (b >= 2 ? 10 : 0) + L[b];
+    return scoreB - scoreA;
+  });
+  for (var i = 0; i < cands.length; i++){
+    var s2 = cands[i];
+    var cheap = cheapestBid(s2, last);
+    if (!cheap) continue;
+    if (cheap.level === 1) return cheap;
+    if (cheap.level === 2 && p >= 10 && L[s2] >= 5) return cheap;
+    if (cheap.level === 2 && p >= 12 && L[s2] >= 4 && s2 >= 2) return cheap;
+  }
+  if (p >= 18 && bal) return adjustBid({level:6, strain:4}, last, {points:p});
+  if (p >= 13 && bal) return adjustBid({level:3, strain:4}, last, {points:p});
+  if (p >= 10 && p <= 12 && bal) return adjustBid({level:2, strain:4}, last, {points:p});
+  return adjustBid({level:1, strain:4}, last, {points:p, minPoints:6});
+}
+
+/* 回應搭檔 NT 開叫（含 Stayman 問高花；2 線花色為弱牌止叫，無轉移叫） */
+function respondToNTOpening(hand, openLevel, last){
+  var p = hcp(hand), L = suitLengths(hand);
+  var major = L[3] >= 5 || L[2] >= 5 ? (L[3] >= L[2] ? 3 : 2) : -1;
+  var fourMajor = L[2] === 4 || L[3] === 4;
+  if (openLevel === 1){
+    if (major >= 0 && p <= 7) return adjustBid({level:2, strain:major}, last, {points:p, minPoints:0});
+    if (fourMajor && p >= 8 && p <= 15 && !(major >= 0 && p >= 10 && L[5-major] < 4))
+      return adjustBid({level:2, strain:0}, last, {points:p});
+    if (major >= 0 && p >= 10) return adjustBid({level:3, strain:major}, last, {points:p});
+    if (p >= 18) return adjustBid({level:6, strain:4}, last, {points:p});
+    if (p >= 16) return adjustBid({level:4, strain:4}, last, {points:p});
+    if (p >= 10) return adjustBid({level:3, strain:4}, last, {points:p});
+    if (p >= 8)  return adjustBid({level:2, strain:4}, last, {points:p});
+    return null;
+  }
+  if (openLevel === 2){
+    if (major >= 0 && p >= 4) return adjustBid({level:3, strain:major}, last, {points:p});
+    if (p >= 13) return adjustBid({level:6, strain:4}, last, {points:p});
+    if (p >= 11) return adjustBid({level:4, strain:4}, last, {points:p});
+    if (p >= 4)  return adjustBid({level:3, strain:4}, last, {points:p});
+    return null;
+  }
+  /* 3NT 開叫（22 點以上平均） */
+  if (major >= 0 && L[major] >= 6 && p >= 6) return adjustBid({level:4, strain:major}, last, {points:p});
+  if (p >= 10) return adjustBid({level:6, strain:4}, last, {points:p});
+  return null;
+}
+
+/* 回應搭檔弱二開叫 */
+function respondToWeakTwo(hand, strain, last){
+  var p = hcp(hand), L = suitLengths(hand), bal = isBalanced(hand);
+  var fp = fitPoints(hand, strain);
+  if (L[strain] >= 3 && fp >= 16) return adjustBid({level:4, strain:strain}, last, {points:fp, fitRaise:true});
+  if (p >= 16 && bal) return adjustBid({level:3, strain:4}, last, {points:p});
+  if (L[strain] >= 3 && fp >= 13) return adjustBid({level:3, strain:strain}, last, {points:fp, fitRaise:true});
+  var own = -1;
+  for (var s = 0; s < 4; s++)
+    if (s !== strain && L[s] >= 6 && (own < 0 || L[s] > L[own])) own = s;
+  if (own >= 0 && p >= 14){
+    var cheap = cheapestBid(own, last);
+    if (cheap && cheap.level <= 3) return cheap;
+  }
+  return null;
+}
+/* 回應搭檔 3 線竄叫 */
+function respondToPreempt(hand, strain, last){
+  var p = hcp(hand), L = suitLengths(hand), bal = isBalanced(hand);
+  var fp = fitPoints(hand, strain);
+  if (strain >= 2 && L[strain] >= 3 && fp >= 15)
+    return adjustBid({level:4, strain:strain}, last, {points:fp, fitRaise:true});
+  if (p >= 15 && bal) return adjustBid({level:3, strain:4}, last, {points:p});
+  if (strain < 2 && L[strain] >= 4 && fp >= 17)
+    return adjustBid({level:5, strain:strain}, last, {points:fp, fitRaise:true});
+  var ownMajor = L[3] >= 6 ? 3 : L[2] >= 6 ? 2 : -1;
+  if (ownMajor >= 0 && ownMajor !== strain && p >= 15)
+    return adjustBid({level:4, strain:ownMajor}, last, {points:p});
+  return null;
+}
+/* 回應使用者強 2♣ 開叫：2♦ 等待，正性回應顯示好長門 */
+function respondToStrong2C(hand, last){
+  var p = hcp(hand), L = suitLengths(hand);
+  for (var s = 3; s >= 1; s--){
+    if (L[s] >= 5 && p >= 8 && suitHcp(hand, s) >= 5)
+      return adjustBid({level:2, strain:s}, last, {points:p});
+  }
+  if (p >= 8 && p <= 10 && isBalanced(hand)) return adjustBid({level:2, strain:4}, last, {points:p});
+  return adjustBid({level:2, strain:1}, last, {points:p, minPoints:0});
+}
+
+/* 推進搭檔的蓋叫 */
+function advanceOvercall(hand, ocStrain, ocLevel, last, oppStrain){
+  var p = hcp(hand), L = suitLengths(hand), bal = isBalanced(hand);
+  ocLevel = ocLevel || 1;
+  if (ocStrain === 4){
+    if (p >= 10) return adjustBid({level:3, strain:4}, last, {points:p});
+    if (p >= 8) return adjustBid({level:2, strain:4}, last, {points:p});
+    return null;
+  }
+  var fp = fitPoints(hand, ocStrain);
+  if (L[ocStrain] >= 3){
+    if (ocStrain >= 2 && fp >= 15) return adjustBid({level:4, strain:ocStrain}, last, {points:fp, fitRaise:true});
+    if (ocLevel >= 3){
+      /* 蓋叫已在 3 線：加叫即成局，需要邀請以上牌力 */
+      if (ocStrain >= 2 && fp >= 11) return adjustBid({level:4, strain:ocStrain}, last, {points:fp, fitRaise:true});
+      return null;
+    }
+    if (fp >= 10) return adjustBid({level:3, strain:ocStrain}, last, {points:fp, fitRaise:true});
+    if (fp >= 6) return adjustBid({level:ocLevel + 1, strain:ocStrain}, last, {points:fp, fitRaise:true});
+    return null;
+  }
+  var stopper = oppStrain === undefined || oppStrain >= 4 || hasStopper(hand, oppStrain);
+  if (p >= 14 && bal && stopper) return adjustBid({level:3, strain:4}, last, {points:p});
+  if (p >= 11 && bal && stopper) return adjustBid({level:2, strain:4}, last, {points:p});
+  var longest = -1;
+  for (var s = 0; s < 4; s++) if (s !== ocStrain && L[s] >= 5 && (longest < 0 || L[s] > L[longest])) longest = s;
+  if (longest >= 0 && p >= 10){
+    var cheap = cheapestBid(longest, last);
+    if (cheap && cheap.level <= 3) return cheap;
+  }
+  if (p >= 8 && bal && stopper) return adjustBid({level:1, strain:4}, last, {points:p, minPoints:8});
+  return null;
+}
+
+/* 對手開叫後蓋叫 */
+function overcallBid(hand, last, balancing){
+  var p = hcp(hand), L = suitLengths(hand), bal = isBalanced(hand);
+  if (last.strain === 4){
+    /* 對 NT 開叫：只有強長門才競叫 */
+    var best = -1;
+    for (var s = 0; s < 4; s++) if (L[s] >= 6 && (best < 0 || L[s] > L[best])) best = s;
+    if (best >= 0 && p >= 13){
+      var b = cheapestBid(best, last);
+      if (b && b.level <= 3) return b;
+    }
+    return null;
+  }
+  if (bal && hasStopper(hand, last.strain)){
+    if (last.level === 1 && p >= 15 && p <= 18) return {level:1, strain:4};
+    if (last.level === 1 && balancing && p >= 11 && p <= 14) return {level:1, strain:4};
+    if (last.level === 2 && p >= 15 && p <= 18) return {level:2, strain:4};
+    if (last.level === 3 && p >= 16 && p <= 19) return {level:3, strain:4};
+  }
+  var cand = -1, candScore = -1;
+  for (var s2 = 0; s2 < 4; s2++){
+    if (s2 === last.strain || L[s2] < 5) continue;
+    var score = L[s2] * 3 + suitHcp(hand, s2) + (s2 >= 2 ? 1 : 0);
+    if (score > candScore){ candScore = score; cand = s2; }
+  }
+  if (cand < 0) return null;
+  var cheap = cheapestBid(cand, last);
+  if (!cheap || cheap.level > 4) return null;
+  if (cheap.level === 4 && L[cand] < 6) return null;
+  var quality = suitHcp(hand, cand) >= 3 || L[cand] >= 6;
+  if (!quality) return null;
+  var need = cheap.level === 1 ? 8 : cheap.level === 2 ? (balancing ? 9 : 10)
+           : cheap.level === 3 ? (balancing ? 11 : 12) : 14;
+  if (p >= need) return cheap;
+  return null;
+}
+
+/* 雙方都叫過之後的通用判斷：依搭檔點力範圍決定停叫 / 邀請 / 成局 / 滿貫 */
+function genericBid(hand, bids, seat, last, vul){
+  var partner = partnerOf(seat);
+  var pb = bidsBy(bids, partner), mb = bidsBy(bids, seat);
+  var p = hcp(hand), L = suitLengths(hand), bal = isBalanced(hand);
+  var range = estimateSeatRange(bids, partner);
+
+  /* 我開 1NT、搭檔叫 2 線花色 = 弱牌止叫（Stayman 除外，已另行處理） */
+  if (mb.length && mb[0].strain === 4 && mb[0].level === 1 &&
+      pb.length && pb[pb.length-1].strain < 4 && pb[pb.length-1].level === 2 &&
+      pb[pb.length-1].strain !== 0 &&
+      last && last.seat === partner)
+    return null;
+  /* 搭檔弱二/竄叫後我已 Pass 或回應過，不再亂抬 */
+  if (pb.length && pb[0].level >= 2 && pb[0].strain < 4 && mb.length &&
+      firstBidContext(bids, bids.indexOf(pb[0])) === "opening" &&
+      last && last.seat === partner && last.level >= 4 && last.strain === pb[0].strain)
+    return null;
+
+  /* 我弱二/竄叫開叫、搭檔叫新花色迫叫：加叫支持或再叫自己長門，不亂叫 NT */
+  if (mb.length === 1 && mb[0].level >= 2 && mb[0].strain < 4 &&
+      firstBidContext(bids, bids.indexOf(mb[0])) === "opening" &&
+      last && last.seat === partner && last.strain < 4 && last.strain !== mb[0].strain){
+    if (L[last.strain] >= 3)
+      return desiredBid(p >= 9 ? 4 : 3, last.strain, last);
+    var rebid = cheapestBid(mb[0].strain, last);
+    if (rebid && rebid.level <= 3) return rebid;
+    return null;
+  }
+  /* 搭檔邀請：依約定門檻接受或拒絕（默契核心） */
+  var invite = detectInvite(bids, seat);
+  if (invite && last && last.seat === partner){
+    var evalPts = invite.evalStrain === 4
+      ? p + (Math.max(L[0],L[1],L[2],L[3]) >= 6 ? 1 : 0)
+      : evalPoints(hand, invite.evalStrain);
+    if (evalPts >= invite.need){
+      if (invite.kind === "minorRaise" && !bal && evalPts >= 10 &&
+          (!hasStopper(hand,2) || !hasStopper(hand,3)))
+        return desiredBid(invite.altLevel, invite.altStrain, last);
+      return desiredBid(invite.level, invite.strain, last);
+    }
+    return null; /* 拒絕邀請 */
+  }
+
+  /* 選定王牌/合約花色（排除 Stayman 等人工叫品） */
+  function realSuitBids(list){
+    return list.filter(function(b){
+      var idx = bids.indexOf(b);
+      return b.strain < 4 && !isStaymanBid(bids, idx) && !isStaymanReply(bids, idx) ||
+             (b.strain >= 2 && isStaymanReply(bids, idx));
+    });
+  }
+  var partnerSuitBids = realSuitBids(pb);
+  var partnerSuit = partnerSuitBids.length ? partnerSuitBids[partnerSuitBids.length-1].strain : -1;
+  var mySuitBids = realSuitBids(mb);
+  var mySuit = mySuitBids.length ? mySuitBids[mySuitBids.length-1].strain : -1;
+
+  var majorFit = partnerSuit >= 2 && L[partnerSuit] >= 3;
+  var minorFit = partnerSuit >= 0 && partnerSuit < 2 &&
+                 (L[partnerSuit] >= 4 || (L[partnerSuit] >= 3 && partnerSuitBids.length >= 2));
+  var myMajorFit = mySuit >= 2 && partnerSuitBids.some(function(b){ return b.strain === mySuit; });
+  var myMinorFit = mySuit >= 0 && mySuit < 2 && partnerSuitBids.some(function(b){ return b.strain === mySuit; });
+
+  var strain = -1;
+  var combinedEstNT = ntPoints(hand) + range.est;
+  if (majorFit) strain = partnerSuit;
+  else if (myMajorFit) strain = mySuit;
+  else if (bal && combinedEstNT >= 22) strain = 4;
+  else if (minorFit) strain = (bal && combinedEstNT >= 24) ? 4 : partnerSuit;
+  else if (myMinorFit && L[mySuit] >= 5) strain = mySuit;
+  else if (combinedEstNT >= 24 && !(mySuit >= 0 && L[mySuit] >= 7)) strain = 4;
+  else if (mySuit >= 0 && L[mySuit] >= 6) strain = mySuit;
+  else if (partnerSuit >= 0 && L[partnerSuit] >= 3) strain = partnerSuit;
+  else {
+    var longest = 0;
+    for (var s = 1; s < 4; s++) if (L[s] > L[longest]) longest = s;
+    strain = L[longest] >= 5 ? longest : 4;
+  }
+
+  var myEval = evalPoints(hand, strain);
+  var combinedMin = myEval + range.min;
+  var combinedMax = myEval + range.max;
+  var combinedEst = myEval + range.est;
+  var gPts = gamePoints(strain), gLvl = gameLevel(strain);
+  var oppHolds = last && sideOf(last.seat) !== sideOf(seat);
+  var fitSuit = majorFit || minorFit ? partnerSuit : (myMajorFit || myMinorFit ? mySuit : -1);
+  var trumps = fitSuit >= 0 ? L[fitSuit] + Math.max(range.suits[fitSuit], 3) : 0;
+
+  if (oppHolds){
+    /* 成局實力：直接叫到成局（不被對手抬過成局階數） */
+    if (combinedMin >= gPts || combinedEst >= gPts + 1){
+      var g = desiredBid(gLvl, strain, last);
+      if (g && g.level <= gLvl) return g;
+    }
+    /* 犧牲叫：配合 10 張以上、身價有利、對方已叫成局 */
+    var oppGame = (last.strain === 4 && last.level >= 3) ||
+                  (last.strain >= 2 && last.level >= 4) ||
+                  (last.strain < 2 && last.level >= 5);
+    var weVul = isVulnerable(sideOf(seat), vul || "none");
+    var oppVul = isVulnerable(sideOf(last.seat), vul || "none");
+    if (oppGame && fitSuit >= 0 && trumps >= 10 && combinedEst <= 23 && !weVul && oppVul){
+      var sac = cheapestBid(fitSuit, last);
+      if (sac && sac.level <= 5) return sac;
+    }
+    /* 競叫：依配合張數（總墩數定律）與身價決定搶到幾階 */
+    if (fitSuit >= 0 && combinedEst >= 18){
+      var lawLevel = Math.max(2, trumps - 6);
+      if (weVul && !oppVul && combinedEst < 22) lawLevel -= 1;
+      if (!weVul && oppVul) lawLevel += 0; /* 有利身價不額外冒進，犧牲叫另行判斷 */
+      var cheap = cheapestBid(fitSuit, last);
+      if (cheap && cheap.level <= Math.min(lawLevel, fitSuit >= 2 ? 4 : 5)) return cheap;
+      /* 牌力接近成局時，競叫到邀請階數讓搭檔判斷 */
+      if (cheap && cheap.level === 3 && fitSuit >= 2 && combinedEst >= 24) return cheap;
+    }
+    if (mySuit >= 0 && L[mySuit] >= 6 && p >= 14){
+      var c2 = cheapestBid(mySuit, last);
+      if (c2 && c2.level <= 3) return c2;
+    }
+    if (partnerSuit >= 0 && L[partnerSuit] >= 3 && combinedEst >= 20){
+      var c3 = cheapestBid(partnerSuit, last);
+      if (c3 && c3.level <= 3) return c3;
+    }
+    /* 競叫 NT：平均牌型、對方花色有擋、合計接近成局 */
+    if (bal && last.strain < 4 && hasStopper(hand, last.strain) &&
+        combinedEst >= 25 && combinedMin >= 19){
+      var nt = cheapestBid(4, last);
+      if (nt && nt.level <= 3) return nt;
+    }
+    return null;
+  }
+
+  /* 合約在我方 */
+  if (!last) return null;
+  var unsupported = strain < 4 && fitSuit < 0 && range.suits[strain] < 3;
+  var selfSufficient = strain < 4 && (L[strain] >= 7 || (L[strain] >= 6 && suitHcp(hand, strain) >= 7));
+  /* 搭檔已叫成局定約：除非滿貫實力明確，否則 Pass，不要把成局推成滿貫 */
+  var partnerGame = last.seat === partner &&
+    ((last.strain === 4 && last.level === 3) ||
+     (last.strain >= 2 && last.level === 4) ||
+     (last.strain < 2 && last.level === 5));
+  if (partnerGame){
+    if (last.strain === 4 && combinedEst >= 32 && combinedMin < 34){
+      var quant2 = desiredBid(4, 4, last);
+      if (quant2 && quant2.level === 4) return quant2;
+    }
+    if (!(combinedMin >= 35 && range.max - range.min <= 8)) return null;
+  }
+  if (last.seat === partner && last.level >= 6) return null;
+  /* 滿貫：合計下限已夠，或估計明顯超過；無配合花色不衝滿貫 */
+  if ((combinedMin >= 33 && range.max - range.min <= 9 || combinedEst >= 35) &&
+      (!unsupported || selfSufficient)){
+    var slamStrain = (strain < 2 && bal && combinedMin >= 33) ? 4 : strain;
+    var slam = desiredBid(combinedEst >= 37 ? 7 : 6, slamStrain, last);
+    if (slam) return slam;
+  }
+  /* 定量滿貫邀請：NT 合約、合計約 32-33 */
+  if (strain === 4 && last.level <= 3 && combinedEst >= 32 && combinedMin < 33){
+    var quant = desiredBid(4, 4, last);
+    if (quant && quant.level === 4) return quant;
+  }
+  /* 開叫者 NT 再叫是描述性叫品：1NT 12-14、2NT 16-18 邀請、3NT 19+，
+     不因合計估計直接跳 3NT，否則搭檔會誤判牌力衝滿貫 */
+  if (strain === 4 && mb.length === 1 && mb[0].level === 1 && mb[0].strain < 4 &&
+      pb.length === 1 && pb[0].level === 1 && last.level === 1){
+    if (p >= 19) return {level:3, strain:4};
+    if (p >= 16) return {level:2, strain:4};
+    var oneNT = desiredBid(1, 4, last);
+    return oneNT && oneNT.level === 1 ? oneNT : null;
+  }
+  /* 成局：估計合計達門檻，或下限已接近門檻 */
+  var gameMargin = (range.max - range.min > 7 ? 2 : range.max - range.min > 4 ? 1 : 0) +
+    (isVulnerable(sideOf(seat), vul || "none") ? 0 : 1);
+  if ((combinedEst >= gPts + gameMargin || combinedMin >= gPts - 1) && (!unsupported || selfSufficient)){
+    var game = desiredBid(gLvl, strain, last);
+    if (game && game.level <= gLvl &&
+        bidVal(game.level, game.strain) > bidVal(last.level, last.strain)) return game;
+    if (last.level >= gLvl) return null;
+  }
+  /* 邀請：合計上限達成局、估計接近門檻，且邀請階數還沒被叫過 */
+  var inviteLevel = strain === 4 ? 2 : 3;
+  if (range.max - range.min <= 9 && combinedMax >= gPts &&
+      combinedEst >= gPts - 2.5 && last.level < inviteLevel){
+    var inv = desiredBid(inviteLevel, strain, last);
+    if (inv && inv.level === inviteLevel) return inv;
+  }
+  /* 部分合約：只叫到合理的停叫階數，不無故升階 */
+  var desired;
+  if (strain === 4){
+    desired = combinedEst >= 23 ? 2 : 1;
+    /* 開叫者第一次再叫 NT：12-14 點只叫 1NT（15-17 平均已開 1NT） */
+    if (mb.length === 1 && mb[0].level === 1 && mb[0].strain < 4 && p <= 14) desired = 1;
+    if (mb.length === 1 && mb[0].strain === 4) desired = last.level; /* NT 開叫後不重叫 NT */
+  } else if (strain >= 2){
+    desired = 2;
+    if (strain === mySuit && L[strain] >= 6 && myEval >= 16) desired = 3; /* 跳再叫長門 */
+    if (last.strain === strain && last.level >= 3) desired = last.level;
+  } else {
+    desired = 2;
+    if (strain === mySuit && L[strain] >= 6 && myEval >= 16) desired = 3;
+    if (last.strain === strain && last.level >= 3) desired = last.level;
+  }
+  var b = desiredBid(desired, strain, last);
+  if (!b) return null;
+  if (bidVal(b.level, b.strain) <= bidVal(last.level, last.strain)) return null;
+  if (b.level > desired){
+    /* 換花色被迫升階：只有長門或額外牌力才叫 */
+    if (strain < 4 && strain !== last.strain && L[strain] >= 6 && b.level <= 3 && myEval >= 13) return b;
+    if (strain === 4 && b.level === 2 && combinedEst >= 22) return b;
+    return null;
+  }
+  return b;
+}
+
+/* Stayman 後續處理；回傳叫品、null（Pass）或 undefined（不適用） */
+function staymanBid(hand, bids, seat, last){
+  var partner = partnerOf(seat);
+  var pb = bidsBy(bids, partner), mb = bidsBy(bids, seat);
+  var p = hcp(hand), L = suitLengths(hand);
+  /* 我開 1NT、搭檔 Stayman：回答高花 */
+  if (mb.length === 1 && mb[0].level === 1 && mb[0].strain === 4 &&
+      pb.length === 1 && isStaymanBid(bids, bids.indexOf(pb[0]))){
+    if (last && last.seat !== partner) return undefined; /* 對手插叫交給通用判斷 */
+    if (L[2] >= 4) return {level:2, strain:2};
+    if (L[3] >= 4) return {level:2, strain:3};
+    return {level:2, strain:1};
+  }
+  /* 我 Stayman、搭檔已回答：依配合與牌力定約 */
+  if (mb.length === 1 && isStaymanBid(bids, bids.indexOf(mb[0])) &&
+      pb.length >= 2 && isStaymanReply(bids, bids.indexOf(pb[pb.length-1])) &&
+      last && last.seat === partner){
+    var reply = pb[pb.length-1];
+    var fit = reply.strain >= 2 && L[reply.strain] >= 4;
+    if (fit){
+      if (p >= 10) return {level:4, strain:reply.strain};
+      if (p >= 8) return {level:3, strain:reply.strain};
+      return null;
+    }
+    var fiveMajor = L[3] >= 5 ? 3 : L[2] >= 5 ? 2 : -1;
+    if (fiveMajor >= 0 && p >= 10) return {level:3, strain:fiveMajor};
+    if (p >= 10) return {level:3, strain:4};
+    if (p >= 8) return {level:2, strain:4};
+    return null;
+  }
+  return undefined;
+}
+
+/* 電腦叫牌主函數：回傳 {level, strain} 或 null（Pass） */
+function aiChooseBid(hands, bids, seat, dealer, vul){
+  var hand = hands[seat];
+  var last = lastBidOf(bids);
+  var partner = partnerOf(seat);
+  var pb = bidsBy(bids, partner), mb = bidsBy(bids, seat);
+  var p = hcp(hand);
+
+  if (!last){
+    var pos = (seat - dealer + 4) % 4;
+    return openingBid(hand, pos);
+  }
+  var stay = staymanBid(hand, bids, seat, last);
+  if (stay !== undefined) return stay;
+
+  if (!pb.length && !mb.length){
+    /* 對手開叫，我還沒叫：蓋叫或 Pass（平衡位置可輕一點） */
+    var balancing = bids.length >= 3 &&
+      bids[bids.length-1].pass && bids[bids.length-2].pass;
+    return overcallBid(hand, last, balancing);
+  }
+  if (!pb.length && mb.length){
+    /* 我開叫、對手蓋叫、搭檔 Pass：有額外牌力才再叫（平衡位置可重開） */
+    var L = suitLengths(hand);
+    var myStrain = mb[0].strain;
+    var balancing2 = bids.length >= 2 &&
+      bids[bids.length-1].pass && bids[bids.length-2].pass;
+    if (p >= 17 && last.level <= 3){
+      if (myStrain < 4 && L[myStrain] >= 6){
+        var b = cheapestBid(myStrain, last);
+        if (b && b.level <= 3) return b;
+      }
+      if (isBalanced(hand)){
+        var ntRebid = desiredBid(2, 4, last);
+        if (ntRebid && ntRebid.level <= 3) return ntRebid;
+      }
+    }
+    if (myStrain < 4 && L[myStrain] >= 7 && p >= 13){
+      var b2 = cheapestBid(myStrain, last);
+      if (b2 && b2.level <= 3) return b2;
+    }
+    if (balancing2 && myStrain < 4 && L[myStrain] >= 6 && p >= 13){
+      var b3 = cheapestBid(myStrain, last);
+      if (b3 && b3.level <= 2) return b3;
+    }
+    return null;
+  }
+  if (pb.length && !mb.length){
+    /* 搭檔先叫、我還沒叫 */
+    var first = pb[0];
+    var idx = bids.indexOf(first);
+    var ctx = firstBidContext(bids, idx);
+    if (ctx === "advance" || ctx === "overcall"){
+      var oppSuit = -1;
+      bids.slice(0, idx).forEach(function(x){
+        if (!x.pass && sideOf(x.seat) !== sideOf(seat)) oppSuit = x.strain;
+      });
+      return advanceOvercall(hand, first.strain, first.level, last, oppSuit);
+    }
+    if (first.strain === 4) return respondToNTOpening(hand, first.level, last);
+    if (first.level === 2 && first.strain >= 2) return respondToWeakTwo(hand, first.strain, last);
+    if (first.level === 3 && first.strain < 4) return respondToPreempt(hand, first.strain, last);
+    if (first.level === 2 && first.strain === 0) return respondToStrong2C(hand, last);
+    return respondToSuitOpening(hand, first.strain, last);
+  }
+  return genericBid(hand, bids, seat, last, vul);
+}
+
+/* 建議叫品的理由（提示功能用） */
+function explainSuggestion(hand, bids, seat, suggested){
+  var p = hcp(hand), L = suitLengths(hand), bal = isBalanced(hand);
+  var range = estimateSeatRange(bids, partnerOf(seat));
+  var last = lastBidOf(bids);
+  var parts = ["你有 " + p + " 大牌點" + (bal ? "、平均牌型" : "")];
+  if (!last){
+    if (!suggested) return parts[0] + "，不足開叫，先 Pass";
+    if (suggested.strain === 4) return parts[0] + "，符合 " + suggested.level + "NT 開叫範圍";
+    if (suggested.level === 2 && suggested.strain >= 2)
+      return parts[0] + "、" + SUIT_SYM[suggested.strain] + " 六張，弱二開叫先搶叫";
+    if (suggested.level === 3 && suggested.strain < 4)
+      return parts[0] + "、" + SUIT_SYM[suggested.strain] + " 七張，竄叫干擾對方";
+    return parts[0] + "、" + SUIT_SYM[suggested.strain] + " " + L[suggested.strain] + " 張，正常開叫";
+  }
+  var strain = suggested ? suggested.strain : (last.strain < 4 ? last.strain : 4);
+  var myEval = evalPoints(hand, strain);
+  if (range.hasBid)
+    parts.push("搭檔顯示約 " + range.min + "–" + range.max + " 點，合計估計約 " +
+               Math.round(myEval + range.est) + " 點");
+  if (!suggested){
+    var invite = detectInvite(bids, seat);
+    if (invite && last.seat === partnerOf(seat))
+      return parts.join("；") + "。搭檔邀請成局，你的牌力在下限（需要約 " + invite.need +
+             " 點才接受），拒絕邀請 Pass";
+    return parts.join("；") + "，未達成局或邀請門檻，先 Pass 不要把合約推太高";
+  }
+  var call = suggested.level + STRAIN_SYM[suggested.strain];
+  if (isStaymanBid(bids.concat([{seat:seat, pass:false, level:suggested.level, strain:suggested.strain}]),
+                    bids.length))
+    return parts.join("；") + "。你有一門四張高花，用 Stayman 問搭檔有無四張高花配合";
+  if (suggested.strain < 4 && last.seat === partnerOf(seat) && last.strain === suggested.strain &&
+      L[suggested.strain] >= 3)
+    parts.push(SUIT_SYM[suggested.strain] + " 有 " + L[suggested.strain] + " 張支持");
+  else if (suggested.strain < 4)
+    parts.push(SUIT_SYM[suggested.strain] + " 有 " + L[suggested.strain] + " 張");
+  var isGame = suggested.level >= gameLevel(suggested.strain);
+  var isInvite = (suggested.strain >= 2 && suggested.strain < 4 && suggested.level === 3) ||
+                 (suggested.strain === 4 && suggested.level === 2) ||
+                 (suggested.strain < 2 && suggested.level === 3);
+  if (suggested.level >= 6) parts.push("合計牌力達滿貫門檻");
+  else if (isGame) parts.push("合計達成局門檻（約 " + gamePoints(suggested.strain) + " 點）");
+  else if (isInvite && range.hasBid) parts.push("接近成局，邀請搭檔上限時接受");
+  return "建議叫 " + call + "：" + parts.join("；");
+}
+
+/* ---------- 打牌 ---------- */
+function legalCards(hand, trick){
+  if (!trick.length) return hand.slice();
+  var led = trick[0].card.s;
+  var follow = hand.filter(function(c){ return c.s === led; });
+  return follow.length ? follow : hand.slice();
+}
+function trickWinnerSeat(trick, trump){
+  var best = trick[0];
+  for (var i = 1; i < trick.length; i++){
+    var t = trick[i];
+    if (t.card.s === best.card.s && t.card.r > best.card.r) best = t;
+    else if (trump !== null && t.card.s === trump && best.card.s !== trump) best = t;
+  }
+  return best.seat;
+}
+function lowest(cards){ return cards.slice().sort(function(a,b){ return a.r - b.r; })[0]; }
+function highest(cards){ return cards.slice().sort(function(a,b){ return b.r - a.r; })[0]; }
+
+/* ---------- 記牌與訊號輔助（只用可見資訊：自己手牌、夢家、已打出的牌、叫牌） ---------- */
+var SUIT_NAMES = ["梅花", "方塊", "紅心", "黑桃"];
+function suitCards(hand, s){
+  return hand.filter(function(c){ return c.s === s; })
+             .sort(function(a,b){ return b.r - a.r; });
+}
+function ranksOf(hand, s){
+  return suitCards(hand, s).map(function(c){ return c.r; });
+}
+function knownPartnerHandOf(ctx){
+  return ctx.knownPartnerHand ||
+    (ctx.dummyHand && ctx.seat !== ctx.dummySeat ? ctx.dummyHand : null);
+}
+/* 這張牌是否為該門目前最大的剩餘牌（贏張） */
+function isMasterCard(ctx, card){
+  var partnerHand = knownPartnerHandOf(ctx);
+  for (var r = card.r + 1; r <= 14; r++){
+    var seen = ctx.played.some(function(c){ return c.s === card.s && c.r === r; }) ||
+               ctx.hand.some(function(c){ return c.s === card.s && c.r === r; }) ||
+               (partnerHand && partnerHand.some(function(c){ return c.s === card.s && c.r === r; }));
+    if (!seen) return false;
+  }
+  return true;
+}
+function masterCount(ctx, s){
+  var cards = suitCards(ctx.hand, s), n = 0;
+  for (var i = 0; i < cards.length; i++){
+    if (isMasterCard(ctx, cards[i])) n++; else break;
+  }
+  return n;
+}
+/* 由打牌紀錄推知各家缺門 */
+function knownVoids(ctx){
+  var voids = [{},{},{},{}];
+  var tricks = (ctx.history || []).map(function(h){ return h.cards; });
+  if (ctx.trick && ctx.trick.length) tricks.push(ctx.trick);
+  tricks.forEach(function(trick){
+    if (!trick.length) return;
+    var led = trick[0].card.s;
+    trick.forEach(function(t){ if (t.card.s !== led) voids[t.seat][led] = true; });
+  });
+  if (ctx.dummyHand && ctx.dummySeat >= 0){
+    var dl = suitLengths(ctx.dummyHand);
+    for (var s = 0; s < 4; s++) if (!dl[s]) voids[ctx.dummySeat][s] = true;
+  }
+  return voids;
+}
+function partnerLedSuits(ctx){
+  var suits = [];
+  (ctx.history || []).forEach(function(h){
+    if (h.cards.length && h.cards[0].seat === partnerOf(ctx.seat))
+      suits.push(h.cards[0].card.s);
+  });
+  return suits;
+}
+/* 讀搭檔訊號：墊大牌（7 以上）喜歡該花色、墊小牌不喜歡；
+   跟搭檔大牌領出時，出大牌鼓勵、出小牌不鼓勵 */
+function partnerSignal(ctx){
+  var encourage = -1, discourage = [];
+  var partner = partnerOf(ctx.seat);
+  (ctx.history || []).forEach(function(h){
+    var trick = h.cards;
+    if (!trick.length) return;
+    var led = trick[0];
+    trick.forEach(function(t){
+      if (t.seat !== partner) return;
+      if (t.card.s !== led.card.s && t.card.s !== ctx.trump){
+        if (t.card.r >= 7) encourage = t.card.s;
+        else if (discourage.indexOf(t.card.s) < 0) discourage.push(t.card.s);
+      } else if (led.seat === ctx.seat && t.card.s === led.card.s && led.card.r >= 11 && t.card.r <= 10){
+        if (t.card.r >= 7) encourage = led.card.s;
+        else if (discourage.indexOf(led.card.s) < 0) discourage.push(led.card.s);
+      }
+    });
+  });
+  return {encourage: encourage, discourage: discourage};
+}
+/* 說明一張防守牌的訊號含義（給畫面狀態列用） */
+function describeSignal(ctx, seat, card){
+  if (!ctx.trick || !ctx.trick.length) return null;
+  if (sideOf(seat) === sideOf(ctx.declarer)) return null;
+  var led = ctx.trick[0];
+  var name = SEAT_NAMES[seat] + "家";
+  if (card.s !== led.card.s && card.s !== ctx.trump){
+    if (card.r >= 7)
+      return name + "墊 " + cardTxt(card) + "，表示喜歡" + SUIT_NAMES[card.s] + "，希望搭檔領" + SUIT_SYM[card.s];
+    return name + "墊 " + cardTxt(card) + "，表示不喜歡" + SUIT_NAMES[card.s];
+  }
+  if (card.s === led.card.s && led.seat === partnerOf(seat) && led.card.r >= 11 && card.r <= 10){
+    if (card.r >= 7)
+      return name + "跟 " + cardTxt(card) + "，表示喜歡" + SUIT_NAMES[card.s] + "，希望搭檔續領";
+    return name + "跟 " + cardTxt(card) + "，表示不喜歡" + SUIT_NAMES[card.s] + "，希望搭檔轉攻";
+  }
+  return null;
+}
+/* 從某門領出一張：連張領大、雙張領大、有大牌長門低領、弱門領大 */
+function leadFromSuit(ctx, s){
+  var cards = suitCards(ctx.hand, s);
+  if (!cards.length) return null;
+  for (var i = 0; i < cards.length - 1; i++){
+    if (cards[i].r >= 11 && cards[i].r === cards[i+1].r + 1) return cards[i];
+  }
+  if (cards.length <= 2) return cards[0];
+  if (cards[0].r >= 11){
+    /* 第四高牌領出（長門）或低領（短門） */
+    return cards.length >= 5 ? cards[3] : cards[cards.length - 1];
+  }
+  return cards[0];
+}
+function hasSequence(hand, s){
+  var r = ranksOf(hand, s);
+  return (r.indexOf(14) >= 0 && r.indexOf(13) >= 0) ||
+         (r.indexOf(13) >= 0 && r.indexOf(12) >= 0) ||
+         (r.indexOf(12) >= 0 && r.indexOf(11) >= 0);
+}
+
+/* 領出選牌 */
+function chooseLead(ctx){
+  var hand = ctx.hand, L = suitLengths(hand);
+  var trump = ctx.trump;
+  var declarerSide = sideOf(ctx.seat) === sideOf(ctx.declarer);
+  var partnerHand = knownPartnerHandOf(ctx);
+  var partnerL = partnerHand ? suitLengths(partnerHand) : null;
+  var voids = knownVoids(ctx);
+  var dummyL = ctx.dummyHand ? suitLengths(ctx.dummyHand) : null;
+  var signal = partnerSignal(ctx);
+  var partnerLed = partnerLedSuits(ctx);
+  var s, cards;
+
+  /* 兌現已建立的贏張（記牌：該門大牌都已出現） */
+  for (s = 0; s < 4; s++){
+    if (!L[s] || s === trump) continue;
+    if (masterCount(ctx, s) >= 2 && L[s] >= 2){
+      if (!declarerSide && dummyL && !dummyL[s] && trump !== null && dummyL[trump] > 0) continue;
+      if (declarerSide && trump !== null){
+        var oppVoid = voids[nextSeat(ctx.seat)][s] || voids[partnerOf(nextSeat(ctx.seat))][s];
+        if (!oppVoid) return suitCards(hand, s)[0];
+      } else {
+        return suitCards(hand, s)[0];
+      }
+    }
+  }
+
+  if (declarerSide && trump !== null && L[trump] > 0){
+    var partnerTrump = partnerL ? partnerL[trump] : 0;
+    var playedTrump = ctx.played.filter(function(c){ return c.s === trump; }).length;
+    var unseenTrump = 13 - L[trump] - partnerTrump - playedTrump;
+    var sideTrump = L[trump] + partnerTrump;
+    /* 夢家短門可王吃時，先領該門讓夢家王吃，不要急著抽王 */
+    if (ctx.seat === ctx.declarer && partnerL && partnerTrump >= 1 && partnerTrump <= 3 && unseenTrump > 0){
+      for (var rs = 0; rs < 4; rs++){
+        if (rs === trump || partnerL[rs] > 1 || !L[rs]) continue;
+        var ruffCards = suitCards(hand, rs);
+        if (ruffCards[0].r < 13) return ruffCards[ruffCards.length - 1];
+      }
+    }
+    /* 夢家領出且夢家王牌短、莊家有失張可王吃時，先領進莊家手裡，不要抽王 */
+    var dummyRuffNeeded = partnerL && ctx.seat === ctx.dummySeat && L[trump] <= 3 && unseenTrump > 0 &&
+      [0,1,2,3].some(function(x){ return x !== trump && !L[x] && partnerL[x] >= 2; });
+    /* 莊家方抽王牌（對手還有王牌、且我方王牌夠長時） */
+    if (!dummyRuffNeeded && unseenTrump > 0 && sideTrump >= 7 && L[trump] >= 2 && partnerTrump >= 1){
+      var trumps = suitCards(hand, trump);
+      if (trumps[0].r >= 13) return trumps[0];
+      return trumps[trumps.length - 1];
+    }
+  }
+
+  if (!declarerSide){
+    /* 防守默契優先序：搭檔訊號花色 → 搭檔叫過的花色 → 回攻搭檔領過的花色。
+       例外：自己有 AK/KQ 連張可先領。 */
+    var candidates = [];
+    if (signal.encourage >= 0) candidates.push(signal.encourage);
+    (ctx.partnerSuits || []).forEach(function(x){ if (candidates.indexOf(x) < 0) candidates.push(x); });
+    if (partnerLed.length){
+      var ret = partnerLed[partnerLed.length - 1];
+      if (candidates.indexOf(ret) < 0) candidates.push(ret);
+    }
+    var ownSequence = -1;
+    for (s = 0; s < 4; s++){
+      if (s !== trump && L[s] >= 3 && hasSequence(hand, s) &&
+          candidates.indexOf(s) < 0) ownSequence = s;
+    }
+    for (var ci = 0; ci < candidates.length; ci++){
+      var cs = candidates[ci];
+      if (!L[cs] || cs === trump) continue;
+      if (signal.discourage.indexOf(cs) >= 0 && cs !== signal.encourage) continue;
+      /* 避免給莊家王吃墊牌：夢家與莊家都缺這門時不領 */
+      if (trump !== null && voids[ctx.dummySeat][cs] && voids[ctx.declarer][cs]) continue;
+      /* 夢家缺門可王吃時不回攻該門（除非自己是贏張連張） */
+      if (trump !== null && dummyL && !dummyL[cs] && dummyL[trump] > 0 && !hasSequence(hand, cs)) continue;
+      if (ownSequence >= 0 && L[cs] >= 3 && !hasSequence(hand, cs) && cs !== signal.encourage)
+        return leadFromSuit(ctx, ownSequence);
+      return leadFromSuit(ctx, cs);
+    }
+    /* 夢家有短門可王吃：領王牌切斷王吃 */
+    if (trump !== null && dummyL && L[trump] >= 2 && dummyL[trump] >= 2){
+      var dummyShort = [0,1,2,3].some(function(x){ return x !== trump && dummyL[x] <= 1; });
+      if (dummyShort && !(ctx.history && ctx.history.length > 6))
+        return suitCards(hand, trump)[L[trump] - 1];
+    }
+    /* 單張領出求王吃（自己有王牌時） */
+    if (trump !== null && L[trump] >= 2){
+      for (s = 0; s < 4; s++){
+        if (s !== trump && L[s] === 1 && suitCards(hand, s)[0].r < 14 &&
+            !(dummyL && dummyL[s] >= 5))
+          return suitCards(hand, s)[0];
+      }
+    }
+  }
+
+  /* 一般選門評分 */
+  var suitScore = [0,0,0,0];
+  for (s = 0; s < 4; s++){
+    if (!L[s]) { suitScore[s] = -99; continue; }
+    suitScore[s] = L[s] * 2 + suitHcp(hand, s) * 0.6;
+    if (hasSequence(hand, s)) suitScore[s] += 4;
+    if (trump !== null && s === trump) suitScore[s] -= declarerSide ? 2 : 9;
+    if (!declarerSide){
+      if ((ctx.partnerSuits || []).indexOf(s) >= 0) suitScore[s] += 8;
+      if (signal.encourage === s) suitScore[s] += 8;
+      if (signal.discourage.indexOf(s) >= 0) suitScore[s] -= 5;
+      if (partnerLed.indexOf(s) >= 0) suitScore[s] += 5;
+      var ranks = ranksOf(hand, s);
+      if (ranks.indexOf(14) >= 0 && ranks.indexOf(13) < 0) suitScore[s] -= 3; /* 避免低領 A 門 */
+      if (ranks.indexOf(13) >= 0 && ranks.indexOf(12) < 0 && ranks.indexOf(14) < 0) suitScore[s] -= 1.5;
+      if (dummyL){
+        /* 避免領進夢家的嵌張（AQ / KJ） */
+        var dr = ranksOf(ctx.dummyHand, s);
+        if ((dr.indexOf(14) >= 0 && dr.indexOf(12) >= 0) ||
+            (dr.indexOf(13) >= 0 && dr.indexOf(11) >= 0)) suitScore[s] -= 8;
+        if (dummyL[s] >= 5 && suitHcp(ctx.dummyHand, s) >= 4) suitScore[s] -= 4;
+        if (trump !== null && !dummyL[s] && dummyL[trump] > 0) suitScore[s] -= 7;
+      }
+      if (trump !== null && voids[ctx.dummySeat][s] && voids[ctx.declarer][s]) suitScore[s] -= 20;
+      else if (voids[ctx.declarer][s]) suitScore[s] -= 4;
+      if (trump === null) suitScore[s] += L[s] * 1.2; /* NT 防守領長門建立贏張 */
+    }
+    if (declarerSide && partnerL){
+      suitScore[s] += partnerL[s] * 1.1;
+      var pr = ranksOf(partnerHand, s);
+      if ((pr.indexOf(14) >= 0 && pr.indexOf(12) >= 0 && pr.indexOf(13) < 0) ||
+          (pr.indexOf(13) >= 0 && pr.indexOf(11) >= 0 && pr.indexOf(12) < 0) ||
+          (pr.indexOf(12) >= 0 && pr.indexOf(10) >= 0 && pr.indexOf(11) < 0))
+        suitScore[s] += 4; /* 領小牌往搭檔嵌張飛牌 */
+      if (L[s] + partnerL[s] >= 8 && s !== trump) suitScore[s] += 3; /* 建立長門 */
+      if (masterCount(ctx, s) >= 1 && L[s] >= 2) suitScore[s] += 2;
+    }
+  }
+  var bestSuit = 0;
+  for (s = 1; s < 4; s++) if (suitScore[s] > suitScore[bestSuit]) bestSuit = s;
+  cards = suitCards(hand, bestSuit);
+  /* 莊家方往搭檔嵌張/大牌領小牌 */
+  if (declarerSide && partnerL && bestSuit !== trump && cards[0].r >= 11 && partnerL[bestSuit] >= 2)
+    return cards[cards.length - 1];
+  return leadFromSuit(ctx, bestSuit);
+}
+
+/* 墊牌：防守用態度訊號（墊大牌喜歡該花色、墊小牌不喜歡）；莊家方墊失張 */
+function chooseDiscard(ctx, legal){
+  var trump = ctx.trump;
+  var nonTrump = legal.filter(function(c){ return c.s !== trump; });
+  var pool = nonTrump.length ? nonTrump : legal;
+  var L = suitLengths(ctx.hand);
+  var declarerSide = sideOf(ctx.seat) === sideOf(ctx.declarer);
+  var dummyL = ctx.dummyHand ? suitLengths(ctx.dummyHand) : null;
+
+  if (!declarerSide){
+    /* 找希望搭檔領的花色：有大牌組合、搭檔叫過、夢家弱門 */
+    var wantSuit = -1, wantScore = 0;
+    for (var s = 0; s < 4; s++){
+      if (s === trump || !L[s]) continue;
+      var r = ranksOf(ctx.hand, s), score = 0;
+      if (r.indexOf(14) >= 0) score += 5;
+      if (r.indexOf(13) >= 0 && r.indexOf(12) >= 0) score += 6;
+      else if (r.indexOf(13) >= 0 && r.indexOf(11) >= 0) score += 4;
+      else if (r.indexOf(12) >= 0 && r.indexOf(11) >= 0) score += 4;
+      else if (r.indexOf(13) >= 0) score += 3;
+      else if (r.indexOf(12) >= 0 && L[s] >= 3) score += 2;
+      if ((ctx.partnerSuits || []).indexOf(s) >= 0) score += 3;
+      if (dummyL && dummyL[s] <= 2) score += 1;
+      if (masterCount(ctx, s) >= L[s] && L[s] >= 2) score -= 6; /* 已是贏張，不必訊號 */
+      /* 守護夢家長門時不墊該門 */
+      if (dummyL && dummyL[s] >= 4 && L[s] <= dummyL[s] && suitHcp(ctx.hand, s) >= 2) score -= 8;
+      if (score > wantScore){ wantScore = score; wantSuit = s; }
+    }
+    if (wantSuit >= 0 && wantScore >= 4){
+      var signalCards = pool.filter(function(c){
+        return c.s === wantSuit && c.r >= 7 && c.r <= 10;
+      }).sort(function(a,b){ return b.r - a.r; });
+      /* 墊 7-10 的牌表示喜歡該花色（不墊大牌本身） */
+      if (signalCards.length && L[wantSuit] >= 3) return signalCards[0];
+    }
+    /* 否則墊最弱門的小牌（表示不喜歡該門），避開守護門與搭檔花色 */
+    var best = null, bestScore = Infinity;
+    pool.forEach(function(c){
+      var score = L[c.s] * 4 + suitHcp(ctx.hand, c.s) * 3 + c.r;
+      if ((ctx.partnerSuits || []).indexOf(c.s) >= 0) score += 12;
+      if (dummyL && dummyL[c.s] >= 4 && L[c.s] <= dummyL[c.s] && suitHcp(ctx.hand, c.s) >= 2) score += 20;
+      if (c.r >= 7) score += 6; /* 避免誤訊號 */
+      if (score < bestScore){ bestScore = score; best = c; }
+    });
+    return lowest(pool.filter(function(c){ return c.s === best.s; }));
+  }
+
+  /* 莊家方：墊最弱門失張，保留贏張與王牌 */
+  var best2 = null, bestScore2 = Infinity;
+  pool.forEach(function(c){
+    var score = L[c.s] * 4 + suitHcp(ctx.hand, c.s) * 3 + c.r;
+    if (isMasterCard(ctx, c)) score += 30;
+    if (score < bestScore2){ bestScore2 = score; best2 = c; }
+  });
+  return lowest(pool.filter(function(c){ return c.s === best2.s; }));
+}
+
+/* 電腦選牌：ctx 只包含該家可見資訊（自己手牌、夢家、已打出的牌、叫牌、打牌紀錄） */
+function aiChooseCard(ctx){
+  var hand = ctx.hand, trick = ctx.trick, trump = ctx.trump;
+  var legal = legalCards(hand, trick);
+  if (legal.length === 1) return legal[0];
+  if (!trick.length) return chooseLead(ctx);
+
+  var ledSuit = trick[0].card.s;
+  var winnerSeat = trickWinnerSeat(trick, trump);
+  var partnerWinning = winnerSeat === partnerOf(ctx.seat);
+  var winningCard = trick.filter(function(t){ return t.seat === winnerSeat; })[0].card;
+  var position = trick.length + 1;
+  var canFollow = legal[0].s === ledSuit;
+  var declarerSide = sideOf(ctx.seat) === sideOf(ctx.declarer);
+  var L = suitLengths(hand);
+  var partnerLed = trick[0].seat === partnerOf(ctx.seat);
+
+  if (canFollow){
+    var sorted = legal.slice().sort(function(a,b){ return a.r - b.r; });
+    var beating = sorted.filter(function(c){
+      return winningCard.s === ledSuit && c.r > winningCard.r;
+    });
+    var myRanks = sorted.map(function(c){ return c.r; });
+
+    if (partnerWinning){
+      /* 解封：搭檔領大牌、我只有大牌雙張時打出大牌，避免堵住搭檔長門 */
+      if (partnerLed && sorted.length === 2 && sorted[1].r >= 11 && sorted[1].r < 14 &&
+          trick[0].card.r >= 11)
+        return sorted[1];
+      /* 第三家跟大：搭檔低領、夢家跟小，用大牌壓（不蓋搭檔已贏定的大牌） */
+      if (position === 3 && partnerLed && trick[0].card.r <= 10 && winningCard.r < 12){
+        var honors = beating.filter(function(c){ return c.r >= 11; });
+        if (honors.length) return honors[0];
+        return sorted[0];
+      }
+      /* 搭檔大牌領出且已贏定：態度訊號（大牌鼓勵、小牌不鼓勵） */
+      if (!declarerSide && partnerLed && trick[0].card.r >= 11 && sorted.length >= 3){
+        var like = myRanks.indexOf(12) >= 0 || myRanks.indexOf(11) >= 0 ||
+                   (L[ledSuit] >= 4 && suitHcp(hand, ledSuit) >= 2);
+        var smalls = sorted.filter(function(c){ return c.r <= 10; });
+        if (smalls.length){
+          if (like){
+            var enc = smalls.filter(function(c){ return c.r >= 7; });
+            if (enc.length) return enc[enc.length - 1];
+          }
+          return smalls[0];
+        }
+      }
+      return sorted[0]; /* 不蓋搭檔贏牌 */
+    }
+
+    /* 莊家方保留 A（hold-up）：NT 合約、對方領出、我方該門短時先讓一墩 */
+    if (declarerSide && trump === null && myRanks.indexOf(14) >= 0 && sorted.length >= 3){
+      var partnerHand = knownPartnerHandOf(ctx);
+      var combinedLen = sorted.length + (partnerHand ? suitLengths(partnerHand)[ledSuit] : 2);
+      if (combinedLen <= 5 && (!ctx.history || ctx.history.length <= 1) &&
+          winningCard.r >= 11 && position >= 3)
+        return sorted[0];
+    }
+    /* 防守保留 A：夢家長門領出時先讓，截斷莊家進張 */
+    if (!declarerSide && trump === null && trick[0].seat === ctx.dummySeat &&
+        ctx.dummyHand && suitLengths(ctx.dummyHand)[ledSuit] >= 4 &&
+        myRanks.indexOf(14) >= 0 && sorted.length >= 3 &&
+        (!ctx.history || ctx.history.length <= 7))
+      return sorted[0];
+
+    if (position === 2){
+      /* 第二家跟小；蓋牌：對手領出大牌且蓋牌可提升搭檔牌時才蓋 */
+      var led = trick[0].card;
+      if (led.r >= 10 && led.r <= 12){
+        var cover = sorted.filter(function(c){ return c.r > led.r && c.r >= 12; });
+        var dummyLen = ctx.dummyHand ? suitLengths(ctx.dummyHand)[ledSuit] : 3;
+        if (cover.length && (L[ledSuit] >= 3 || dummyLen >= 4)) return cover[0];
+      }
+      return sorted[0];
+    }
+    if (position === 3){
+      /* 莊家方飛牌：搭檔低領、我有嵌張時用嵌張下方的牌贏 */
+      if (declarerSide && partnerLed && trick[0].card.r <= 10){
+        var tenace = null;
+        if (myRanks.indexOf(14) >= 0 && myRanks.indexOf(12) >= 0 && myRanks.indexOf(13) < 0) tenace = 12;
+        else if (myRanks.indexOf(13) >= 0 && myRanks.indexOf(11) >= 0 && myRanks.indexOf(12) < 0) tenace = 11;
+        else if (myRanks.indexOf(12) >= 0 && myRanks.indexOf(10) >= 0 && myRanks.indexOf(11) < 0) tenace = 10;
+        if (tenace !== null && winningCard.r < tenace)
+          return sorted.filter(function(c){ return c.r === tenace; })[0];
+      }
+      /* 第三家跟大：用最小的牌贏過目前贏家 */
+      if (beating.length) return beating[0];
+      /* 贏不了：防守給態度訊號 */
+      if (!declarerSide && partnerLed && sorted.length >= 3){
+        var smalls2 = sorted.filter(function(c){ return c.r <= 10; });
+        if (smalls2.length) return smalls2[0];
+      }
+      return sorted[0];
+    }
+    /* 第四家：用最小的牌贏，贏不了跟小（防守時小牌訊號） */
+    if (beating.length) return beating[0];
+    return sorted[0];
+  }
+
+  /* 缺門：搭檔已贏定時不王吃，墊牌給訊號 */
+  if (!partnerWinning && trump !== null){
+    var trumps = legal.filter(function(c){ return c.s === trump; })
+                      .sort(function(a,b){ return a.r - b.r; });
+    if (trumps.length){
+      if (winningCard.s === trump){
+        var over = trumps.filter(function(c){ return c.r > winningCard.r; });
+        /* 蓋王吃：便宜才蓋，不浪費大王牌贏小墩 */
+        if (over.length && (over[0].r <= 12 || winningCard.r >= 10)) return over[0];
+      } else {
+        /* 王吃：小墩不浪費大王牌（A/K 王牌留著贏別墩） */
+        if (!(winningCard.r <= 10 && trumps[0].r >= 13 && trumps.length >= 3))
+          return trumps[0];
+      }
+    }
+  }
+  return chooseDiscard(ctx, legal);
+}
+
+/* ---------- 複式計分（未加倍） ---------- */
+function scoreContract(level, strain, vulnerable, tricksMade){
+  var needed = level + 6;
+  var lines = [];
+  if (tricksMade >= needed){
+    var trickPts = 0;
+    for (var i = 1; i <= level; i++){
+      trickPts += strain === 4 ? (i === 1 ? 40 : 30) : strain >= 2 ? 30 : 20;
+    }
+    lines.push("墩分 " + trickPts);
+    var total = trickPts;
+    if (trickPts >= 100){
+      var game = vulnerable ? 500 : 300;
+      total += game; lines.push("成局獎分 " + game);
+    } else {
+      total += 50; lines.push("部分合約獎分 50");
+    }
+    if (level === 6){
+      var slam = vulnerable ? 750 : 500;
+      total += slam; lines.push("小滿貫獎分 " + slam);
+    }
+    if (level === 7){
+      var grand = vulnerable ? 1500 : 1000;
+      total += grand; lines.push("大滿貫獎分 " + grand);
+    }
+    var over = tricksMade - needed;
+    if (over > 0){
+      var each = strain < 2 ? 20 : 30;
+      total += over * each;
+      lines.push("超墩 " + over + " × " + each + " = " + over * each);
+    }
+    return {points: total, lines: lines, made: true};
+  }
+  var down = needed - tricksMade;
+  var eachDown = vulnerable ? 100 : 50;
+  lines.push("宕 " + down + " 墩 × " + eachDown + " = -" + down * eachDown);
+  return {points: -down * eachDown, lines: lines, made: false};
+}
+
+function vulnerabilityOf(board){
+  return ["none", "NS", "EW", "both"][(board - 1) % 4];
+}
+function dealerOf(board){
+  return [2, 3, 0, 1][(board - 1) % 4]; /* 南、西、北、東輪替 */
+}
+function isVulnerable(side, vul){
+  return vul === "both" || vul === side;
+}
+/*CORE_END*/
+</script>
+<script>
+"use strict";
+/* ================= 介面與流程 ================= */
+function $(id){ return document.getElementById(id); }
+
+var G = null;
+var generation = 0; /* 防止舊計時器在新局後誤觸發 */
+
+function vulText(vul){
+  return vul === "none" ? "雙方無身價" : vul === "NS" ? "南北有身價" :
+         vul === "EW" ? "東西有身價" : "雙方有身價";
+}
+function strainHtml(strain){
+  if (strain === 4) return "NT";
+  return '<span class="suitSym s' + strain + '">' + SUIT_SYM[strain] + "</span>";
+}
+function bidHtml(b){
+  return b.pass ? "Pass" : b.level + strainHtml(b.strain);
+}
+function contractText(){
+  if (!G.contract) return "";
+  return G.contract.level + strainHtml(G.contract.strain) + " " +
+         SEAT_NAMES[G.contract.declarer] + "家莊";
+}
+function humanSeats(){
+  if (G.contract && sideOf(G.contract.declarer) === "NS") return [0, 2];
+  return [2];
+}
+function isHumanTurn(){
+  return (G.phase === "bidding" || G.phase === "play") &&
+         !G.busy && humanSeats().indexOf(G.turn) >= 0;
+}
+function setMessage(text, warn){
+  G.message = text; G.messageWarn = !!warn;
+}
+
+function newMatch(){
+  generation++;
+  G = { board: 1, scores: {NS: 0, EW: 0} };
+  startBoard();
+}
+function startBoard(){
+  generation++;
+  var board = G.board, scores = G.scores;
+  G = {
+    board: board, scores: scores,
+    dealer: dealerOf(board), vul: vulnerabilityOf(board),
+    hands: dealHands(), bids: [], phase: "bidding",
+    turn: dealerOf(board), contract: null, declarer: -1, dummy: -1,
+    leader: -1, trick: [], played: [], history: [], dummyExposed: false,
+    tricksWon: {NS: 0, EW: 0}, lastTrick: null, trickWinner: -1,
+    busy: false, selectedLevel: 1, hintedCard: null,
+    message: "", messageWarn: false, infoLine: ""
+  };
+  setMessage(G.dealer === 2 ? "輪到你叫牌：先選階數，再點花色" :
+             SEAT_NAMES[G.dealer] + "家發牌，先叫牌");
+  render();
+  schedule();
+}
+function nextBoard(){
+  G.board++;
+  closeSheet();
+  startBoard();
+}
+
+function schedule(){
+  if (!G || G.busy) return;
+  if (G.phase !== "bidding" && G.phase !== "play") return;
+  if (humanSeats().indexOf(G.turn) >= 0) return;
+  var gen = generation;
+  setTimeout(function(){
+    if (gen !== generation) return;
+    aiAction();
+  }, 620);
+}
+function aiAction(){
+  if (G.phase === "bidding"){
+    var bid = aiChooseBid(G.hands, G.bids, G.turn, G.dealer, G.vul);
+    doBid(G.turn, bid);
+  } else if (G.phase === "play"){
+    var card = aiChooseCard(buildCtx(G.turn));
+    playCard(G.turn, card);
+  }
+}
+function buildCtx(seat){
+  var partnerSuits = [];
+  bidsBy(G.bids, partnerOf(seat)).forEach(function(b){
+    var idx = G.bids.indexOf(b);
+    if (b.strain < 4 && !isStaymanBid(G.bids, idx) &&
+        !(isStaymanReply(G.bids, idx) && b.strain < 2) &&
+        partnerSuits.indexOf(b.strain) < 0) partnerSuits.push(b.strain);
+  });
+  return {
+    seat: seat,
+    hand: G.hands[seat],
+    dummyHand: G.dummyExposed ? G.hands[G.dummy] : null,
+    knownPartnerHand: sideOf(seat) === sideOf(G.declarer) && G.dummyExposed
+      ? G.hands[partnerOf(seat)] : null,
+    dummySeat: G.dummy,
+    trick: G.trick,
+    trump: G.contract.strain < 4 ? G.contract.strain : null,
+    declarer: G.declarer,
+    played: G.played,
+    partnerSuits: partnerSuits,
+    history: G.history,
+    bids: G.bids,
+    contract: G.contract
+  };
+}
+
+function minLegalLevel(){
+  var last = lastBidOf(G.bids);
+  if (!last) return 1;
+  return Math.min(7, last.level + (last.strain === 4 ? 1 : 0));
+}
+
+function doBid(seat, bid){
+  G.hintedCard = null;
+  if (bid) G.bids.push({seat: seat, pass: false, level: bid.level, strain: bid.strain});
+  else G.bids.push({seat: seat, pass: true});
+  if (seat === 0 || seat === 2){
+    var expl = explainBid(G.bids, G.bids.length - 1);
+    G.infoLine = seat === 2 ? expl.replace(/^南家/, "你") + "（北家會這樣理解）" : expl;
+  }
+
+  if (auctionEnded(G.bids)){
+    var contract = contractFromAuction(G.bids);
+    if (!contract){
+      G.phase = "passedout";
+      setMessage("四家 Pass，本副流局");
+      render();
+      showSheet(
+        "<h2>四家 Pass</h2>" +
+        "<p>這一副沒有人開叫，重新發牌（副數與身價不變）。</p>" +
+        '<div class="btnRow"><button class="primary" id="redealBtn" type="button">重新發牌</button></div>'
+      );
+      $("redealBtn").addEventListener("click", function(){ closeSheet(); startBoard(); });
+      return;
+    }
+    G.contract = contract;
+    G.declarer = contract.declarer;
+    G.dummy = partnerOf(contract.declarer);
+    G.leader = nextSeat(contract.declarer);
+    G.turn = G.leader;
+    G.phase = "play";
+    if (sideOf(G.declarer) === "NS")
+      setMessage("合約 " + contract.level + STRAIN_SYM[contract.strain] + "，" +
+                 SEAT_NAMES[G.declarer] + "家莊，你操作南北兩家");
+    else
+      setMessage("合約 " + contract.level + STRAIN_SYM[contract.strain] + "，" +
+                 SEAT_NAMES[G.declarer] + "家莊，你負責防守");
+    render();
+    schedule();
+    return;
+  }
+  G.turn = nextSeat(seat);
+  if (G.turn === 2){
+    G.selectedLevel = minLegalLevel();
+    setMessage("輪到你叫牌");
+  } else {
+    setMessage("等待" + SEAT_NAMES[G.turn] + "家叫牌…");
+  }
+  render();
+  schedule();
+}
+
+function playCard(seat, card){
+  G.hintedCard = null;
+  var hand = G.hands[seat];
+  if ((seat === 0 || seat === 2) && G.contract && sideOf(G.declarer) === "EW"){
+    var ctxBefore = buildCtx(seat);
+    var sig = describeSignal(ctxBefore, seat, card);
+    if (sig){
+      G.infoLine = seat === 2 ? sig.replace(/^南家/, "你") + "，北家會照訊號配合" : sig;
+    } else if (seat === 0 && G.trick.length === 0){
+      var mySuits = [];
+      bidsBy(G.bids, 2).forEach(function(b){
+        if (b.strain < 4 && mySuits.indexOf(b.strain) < 0) mySuits.push(b.strain);
+      });
+      var signal = partnerSignal(ctxBefore);
+      var ledByMe = partnerLedSuits(ctxBefore);
+      if (signal.encourage === card.s)
+        G.infoLine = "北家照你的訊號領 " + SUIT_SYM[card.s];
+      else if (mySuits.indexOf(card.s) >= 0)
+        G.infoLine = "北家領出你叫過的 " + SUIT_SYM[card.s] + "，配合你的花色";
+      else if (ledByMe.indexOf(card.s) >= 0)
+        G.infoLine = "北家回攻你領過的 " + SUIT_SYM[card.s];
+    }
+  }
+  var idx = hand.findIndex(function(c){ return c.s === card.s && c.r === card.r; });
+  if (idx < 0) return;
+  hand.splice(idx, 1);
+  G.trick.push({seat: seat, card: card});
+  G.played.push(card);
+  if (G.trick.length === 1 && !G.dummyExposed){
+    G.dummyExposed = true;
+    setMessage(SEAT_NAMES[seat] + "家首攻 " + cardTxt(card) + "，夢家亮牌");
+  }
+  if (G.trick.length < 4){
+    G.turn = nextSeat(seat);
+    if (humanSeats().indexOf(G.turn) >= 0 && !G.busy)
+      setMessage("輪到" + SEAT_NAMES[G.turn] + "家出牌" +
+                 (G.trick.length ? "（領出 " + SUIT_SYM[G.trick[0].card.s] + "，必須跟花色）" : ""));
+    render();
+    schedule();
+    return;
+  }
+  /* 一墩打完 */
+  G.busy = true;
+  var trump = G.contract.strain < 4 ? G.contract.strain : null;
+  G.trickWinner = trickWinnerSeat(G.trick, trump);
+  setMessage(SEAT_NAMES[G.trickWinner] + "家贏下這一墩");
+  render();
+  var gen = generation;
+  setTimeout(function(){
+    if (gen !== generation) return;
+    collectTrick();
+  }, 1150);
+}
+function collectTrick(){
+  var winner = G.trickWinner;
+  G.tricksWon[sideOf(winner)]++;
+  G.lastTrick = {cards: G.trick.slice(), winner: winner};
+  G.history.push(G.lastTrick);
+  G.trick = [];
+  G.trickWinner = -1;
+  G.busy = false;
+  var total = G.tricksWon.NS + G.tricksWon.EW;
+  if (total >= 13){
+    finishBoard();
+    return;
+  }
+  G.leader = winner;
+  G.turn = winner;
+  if (humanSeats().indexOf(G.turn) >= 0)
+    setMessage("第 " + (total + 1) + " 墩，輪到" + SEAT_NAMES[G.turn] + "家領出");
+  else
+    setMessage("第 " + (total + 1) + " 墩，" + SEAT_NAMES[G.turn] + "家領出…");
+  render();
+  schedule();
+}
+function finishBoard(){
+  G.phase = "done";
+  var side = sideOf(G.declarer);
+  var tricksMade = G.tricksWon[side];
+  var vul = isVulnerable(side, G.vul);
+  var result = scoreContract(G.contract.level, G.contract.strain, vul, tricksMade);
+  if (result.points >= 0) G.scores[side] += result.points;
+  else G.scores[side === "NS" ? "EW" : "NS"] += -result.points;
+  var needed = G.contract.level + 6;
+  var diff = tricksMade - needed;
+  var verdict = result.made
+    ? (diff > 0 ? "合約達成，超 " + diff + " 墩" : "合約恰好達成")
+    : "合約宕 " + (-diff) + " 墩";
+  setMessage(verdict);
+  render();
+  var who = side === "NS" ? "南北" : "東西";
+  showSheet(
+    "<h2>第 " + G.board + " 副結果</h2>" +
+    '<div class="resultBig">' + contractText() + "</div>" +
+    '<div class="scoreLines">' + verdict + "（吃到 " + tricksMade + " 墩，需要 " + needed + " 墩）<br>" +
+    result.lines.join("<br>") + "<br><b>" + who + " " +
+    (result.points >= 0 ? "+" + result.points : result.points) + " 分</b><br>" +
+    "累計　南北 " + G.scores.NS + " ： " + G.scores.EW + " 東西</div>" +
+    '<div class="btnRow">' +
+    '<button class="secondary" id="viewBtn" type="button">檢視牌局</button>' +
+    '<button class="primary" id="nextBtn" type="button">下一副</button></div>'
+  );
+  $("nextBtn").addEventListener("click", nextBoard);
+  $("viewBtn").addEventListener("click", closeSheet);
+}
+
+/* ---------- 使用者操作 ---------- */
+function userBid(level, strain){
+  if (G.phase !== "bidding" || G.turn !== 2) return;
+  var last = lastBidOf(G.bids);
+  if (last && bidVal(level, strain) <= bidVal(last.level, last.strain)){
+    setMessage("叫品必須比 " + last.level + STRAIN_SYM[last.strain] + " 大", true);
+    render();
+    return;
+  }
+  doBid(2, {level: level, strain: strain});
+}
+function userPass(){
+  if (G.phase !== "bidding" || G.turn !== 2) return;
+  doBid(2, null);
+}
+function userCardClick(seat, card, el){
+  if (G.phase !== "play") return;
+  if (G.busy){ setMessage("這一墩結算中…", true); render(); return; }
+  if (G.turn !== seat){
+    setMessage("還沒輪到" + SEAT_NAMES[seat] + "家，現在是" + SEAT_NAMES[G.turn] + "家出牌", true);
+    render();
+    return;
+  }
+  var legal = legalCards(G.hands[seat], G.trick);
+  var ok = legal.some(function(c){ return c.s === card.s && c.r === card.r; });
+  if (!ok){
+    setMessage("必須跟花色：領出的是 " + SUIT_SYM[G.trick[0].card.s] + "，請出同花色的牌", true);
+    render();
+    if (el){ el.classList.add("shake"); }
+    return;
+  }
+  playCard(seat, card);
+}
+function giveHint(){
+  if (G.phase === "bidding" && G.turn === 2){
+    var bid = aiChooseBid(G.hands, G.bids, 2, G.dealer, G.vul);
+    if (bid) G.selectedLevel = bid.level;
+    /* 北家上一叫的含義 */
+    var northIdx = -1;
+    for (var i = G.bids.length - 1; i >= 0; i--){
+      if (G.bids[i].seat === 0){ northIdx = i; break; }
+    }
+    var northText = northIdx >= 0 ? explainBid(G.bids, northIdx) : "北家尚未叫牌";
+    var range = estimateSeatRange(G.bids, 0);
+    var rangeText = range.hasBid
+      ? "依叫牌推估，北家約 " + range.min + "–" + range.max + " 點。"
+      : "";
+    var suggestion = explainSuggestion(G.hands[2], G.bids, 2, bid);
+    showSheet(
+      "<h2>叫牌提示</h2>" +
+      "<h3>北家上一叫</h3><p>" + northText + "。" + rangeText + "</p>" +
+      "<h3>建議</h3><p>" + suggestion + "。</p>" +
+      "<p>你手上有 " + hcp(G.hands[2]) + " 大牌點。北家只依叫牌推估你的牌力，不會偷看你的牌；" +
+      "照制度叫牌，北家就能正確判斷停叫、邀請或成局。</p>" +
+      '<div class="btnRow"><button class="primary" id="hintClose" type="button">知道了</button></div>'
+    );
+    $("hintClose").addEventListener("click", closeSheet);
+    render();
+    return;
+  }
+  if (G.phase === "play" && isHumanTurn()){
+    var ctx = buildCtx(G.turn);
+    var card = aiChooseCard(ctx);
+    G.hintedCard = {seat: G.turn, s: card.s, r: card.r};
+    setMessage("提示：" + SEAT_NAMES[G.turn] + "家建議出 " + cardTxt(card));
+    var sig = describeSignal(ctx, G.turn, card);
+    if (sig) G.infoLine = sig.replace(/^南家/, "你") + "，北家會照訊號配合";
+    else if (G.trick.length === 0 && sideOf(G.declarer) === "EW"){
+      var northSuits = [];
+      bidsBy(G.bids, 0).forEach(function(b){
+        if (b.strain < 4 && northSuits.indexOf(b.strain) < 0) northSuits.push(b.strain);
+      });
+      if (northSuits.indexOf(card.s) >= 0)
+        G.infoLine = "領北家叫過的 " + SUIT_SYM[card.s] + "，配合搭檔花色";
+    }
+    render();
+    var gen = generation;
+    setTimeout(function(){
+      if (gen !== generation) return;
+      if (G.hintedCard){ G.hintedCard = null; render(); }
+    }, 3000);
+  }
+}
+
+/* ---------- 繪製 ---------- */
+function roleText(seat){
+  if (G.contract){
+    if (seat === G.declarer) return "莊家";
+    if (seat === G.dummy) return "夢家";
+    return "防守";
+  }
+  return seat === G.dealer ? "發牌" : "";
+}
+function render(){
+  $("scoreNS").textContent = G.scores.NS;
+  $("scoreEW").textContent = G.scores.EW;
+
+  var status = "第 " + G.board + " 副 · 發牌：" + SEAT_NAMES[G.dealer] + "家 · " +
+    (G.vul === "none" ? vulText(G.vul) : '<span class="vul">' + vulText(G.vul) + "</span>");
+  if (G.contract){
+    status += " · 合約 <b>" + contractText() + "</b> · 墩 <b>南北 " +
+      G.tricksWon.NS + " - " + G.tricksWon.EW + " 東西</b>";
+  }
+  $("statusbar").innerHTML = status;
+
+  var msg = $("message");
+  msg.textContent = G.message;
+  msg.className = G.messageWarn ? "warn" : "";
+  $("infoLine").textContent = G.infoLine || "";
+
+  renderTopHand();
+  renderSouthHand();
+  renderBadge(3, $("badgeW"));
+  renderBadge(1, $("badgeE"));
+  renderCenter();
+  renderControls();
+}
+
+function topSeatInfo(){
+  if (G.dummyExposed && (G.dummy === 1 || G.dummy === 3))
+    return {seat: G.dummy, visible: true};
+  var visible = G.dummyExposed && G.contract && sideOf(G.declarer) === "NS";
+  return {seat: 0, visible: visible};
+}
+function renderTopHand(){
+  var info = topSeatInfo();
+  var seat = info.seat;
+  var label = SEAT_NAMES[seat] + "家" + (seat === 0 ? "（搭檔）" : "");
+  $("topLabel").textContent = label;
+  $("topRole").textContent = roleText(seat) +
+    (isVulnerable(sideOf(seat), G.vul) ? " · 有身價" : "");
+  $("topCount").textContent = "剩 " + G.hands[seat].length + " 張";
+  $("topTurnDot").className = "turndot" +
+    ((G.phase === "bidding" || G.phase === "play") && G.turn === seat && !G.busy ? " on" : "");
+  var clickable = seat === 0 && G.contract && sideOf(G.declarer) === "NS";
+  renderHand($("topHand"), seat, info.visible, clickable);
+}
+function renderSouthHand(){
+  $("southRole").textContent = roleText(2) +
+    (isVulnerable("NS", G.vul) ? " · 有身價" : "");
+  $("southCount").textContent = "剩 " + G.hands[2].length + " 張 · 大牌點 " + hcp(G.hands[2]);
+  $("southTurnDot").className = "turndot" +
+    ((G.phase === "bidding" || G.phase === "play") && G.turn === 2 && !G.busy ? " on" : "");
+  renderHand($("southHand"), 2, true, true);
+}
+function renderHand(el, seat, visible, clickable){
+  el.innerHTML = "";
+  var hand = G.hands[seat];
+  var n = hand.length;
+  var legalSet = null;
+  if (G.phase === "play" && isHumanTurn() && G.turn === seat){
+    legalSet = {};
+    legalCards(hand, G.trick).forEach(function(c){ legalSet[c.s + "-" + c.r] = true; });
+  }
+  hand.forEach(function(card, i){
+    var node;
+    if (!visible){
+      node = document.createElement("div");
+      node.className = "card back";
+    } else if (clickable){
+      node = document.createElement("button");
+      node.type = "button";
+      node.className = "card s" + card.s;
+      node.setAttribute("aria-label", SEAT_NAMES[seat] + "家 " + cardTxt(card));
+      (function(c, nd){
+        nd.addEventListener("click", function(){ userCardClick(seat, c, nd); });
+      })(card, node);
+      node.innerHTML = '<span class="rs"><span>' + rankTxt(card.r) + '</span><span class="su">' + SUIT_SYM[card.s] +
+        '</span></span><span class="big">' + SUIT_SYM[card.s] + "</span>";
+      if (legalSet){
+        if (legalSet[card.s + "-" + card.r]) node.classList.add("legal");
+        else node.classList.add("dim");
+      }
+      if (G.hintedCard && G.hintedCard.seat === seat &&
+          G.hintedCard.s === card.s && G.hintedCard.r === card.r)
+        node.classList.add("hinted");
+    } else {
+      node = document.createElement("div");
+      node.className = "card s" + card.s;
+      node.innerHTML = '<span class="rs"><span>' + rankTxt(card.r) + '</span><span class="su">' + SUIT_SYM[card.s] +
+        '</span></span><span class="big">' + SUIT_SYM[card.s] + "</span>";
+    }
+    node.style.left = n > 1
+      ? "calc(" + i + " * (100% - var(--cardW)) / " + (n - 1) + ")"
+      : "calc(50% - var(--cardW) / 2)";
+    node.style.zIndex = i;
+    el.appendChild(node);
+  });
+}
+function renderBadge(seat, el){
+  var turn = (G.phase === "bidding" || G.phase === "play") && G.turn === seat && !G.busy;
+  el.className = "seatbadge" + (turn ? " turn" : "");
+  var tags = "";
+  if (seat === G.dealer && !G.contract) tags += '<span class="dealerTag">發牌</span>';
+  if (isVulnerable(sideOf(seat), G.vul)) tags += '<span class="vulTag">有身價</span>';
+  el.innerHTML = '<span class="who">' + SEAT_NAMES[seat] + '家</span>' +
+    '<span class="role">' + roleText(seat) + "</span>" +
+    '<span class="cnt">剩 ' + G.hands[seat].length + " 張</span>" + tags;
+}
+
+function renderCenter(){
+  var bidding = G.phase === "bidding" || G.phase === "passedout";
+  $("bidTableWrap").style.display = bidding ? "block" : "none";
+  $("trickArea").style.display = bidding ? "none" : "block";
+
+  if (bidding){
+    var order = [3, 0, 1, 2]; /* 西 北 東 南 */
+    var html = '<table class="bids"><tr>' +
+      order.map(function(s){
+        return "<th>" + SEAT_NAMES[s] + (s === 2 ? "（你）" : s === 0 ? "（搭檔）" : "") + "</th>";
+      }).join("") + "</tr>";
+    /* 第一列依發牌者位置偏移 */
+    var cells = [];
+    var startCol = order.indexOf(G.dealer);
+    for (var k = 0; k < startCol; k++) cells.push(null);
+    G.bids.forEach(function(b){ cells.push(b); });
+    var lastIdx = G.bids.length - 1;
+    for (var r = 0; r < cells.length; r += 4){
+      html += "<tr>";
+      for (var c = 0; c < 4; c++){
+        var b = cells[r + c];
+        if (!b){ html += "<td></td>"; continue; }
+        var cls = (b.pass ? "pass" : "") + (b.seat === 2 ? " me" : "") +
+                  (G.bids.indexOf(b) === lastIdx ? " last" : "");
+        html += '<td class="' + cls + '">' + bidHtml(b) + "</td>";
+      }
+      html += "</tr>";
+    }
+    html += "</table>";
+    var wrap = $("bidTableWrap");
+    wrap.innerHTML = html;
+    wrap.scrollTop = wrap.scrollHeight;
+    var last = lastBidOf(G.bids);
+    $("centerFoot").innerHTML = last
+      ? "目前最高叫品 <b>" + last.level + strainHtml(last.strain) + "</b>（" +
+        SEAT_NAMES[last.seat] + "家）"
+      : "尚未有人開叫";
+  } else {
+    var slots = {0: $("slotN"), 1: $("slotE"), 2: $("slotS"), 3: $("slotW")};
+    [0,1,2,3].forEach(function(seat){
+      var slot = slots[seat];
+      var played = null;
+      G.trick.forEach(function(t){ if (t.seat === seat) played = t; });
+      slot.className = "trickSlot" +
+        (G.busy && G.trickWinner === seat ? " winner" : "");
+      if (played){
+        slot.innerHTML = '<div class="card s' + played.card.s + '">' +
+          '<span class="rs"><span>' + rankTxt(played.card.r) + '</span><span class="su">' + SUIT_SYM[played.card.s] +
+          '</span></span><span class="big">' + SUIT_SYM[played.card.s] + "</span></div>";
+      } else {
+        slot.innerHTML = '<div class="slotLabel">' + SEAT_NAMES[seat] + "</div>";
+      }
+    });
+    var trickNo = G.tricksWon.NS + G.tricksWon.EW + (G.phase === "done" ? 0 : 1);
+    $("trickMid").innerHTML = G.phase === "done"
+      ? "<b>本副結束</b>"
+      : "第 <b>" + trickNo + "</b> 墩<br>" +
+        (G.contract.strain === 4 ? "無王" : "王牌 " + strainHtml(G.contract.strain));
+    if (G.lastTrick){
+      $("centerFoot").innerHTML = "上一墩：" +
+        G.lastTrick.cards.map(function(t){
+          return SEAT_NAMES[t.seat] + cardTxt(t.card);
+        }).join("　") + " → <b>" + SEAT_NAMES[G.lastTrick.winner] + "家</b>";
+    } else {
+      $("centerFoot").innerHTML = "合約 <b>" + contractText() + "</b>，需要 " +
+        (G.contract.level + 6) + " 墩";
+    }
+  }
+}
+
+function renderControls(){
+  var bidding = G.phase === "bidding";
+  $("bidControls").style.display = bidding ? "block" : "none";
+  $("playControls").style.display = bidding ? "none" : "flex";
+  if (bidding){
+    var myTurn = G.turn === 2;
+    var minLvl = minLegalLevel();
+    if (G.selectedLevel < minLvl) G.selectedLevel = minLvl;
+    $("bidHintText").textContent = myTurn
+      ? "先選階數，再點花色叫出（已選 " + G.selectedLevel + " 階）"
+      : "等待" + SEAT_NAMES[G.turn] + "家叫牌…";
+    $("bidHintBtn").disabled = !myTurn;
+
+    var levelRow = $("levelRow");
+    levelRow.innerHTML = "";
+    for (var l = 1; l <= 7; l++){
+      (function(level){
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "lvlBtn" + (level === G.selectedLevel ? " sel" : "");
+        btn.textContent = level;
+        btn.disabled = !myTurn || level < minLvl;
+        btn.setAttribute("aria-label", level + " 階");
+        btn.addEventListener("click", function(){
+          G.selectedLevel = level;
+          render();
+        });
+        levelRow.appendChild(btn);
+      })(l);
+    }
+    var strainRow = $("strainRow");
+    strainRow.innerHTML = "";
+    var last = lastBidOf(G.bids);
+    for (var s = 0; s < 5; s++){
+      (function(strain){
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "strainBtn";
+        btn.innerHTML = strain === 4 ? '<span class="nt">NT</span>'
+          : '<span class="s' + strain + '">' + SUIT_SYM[strain] + "</span>";
+        btn.disabled = !myTurn ||
+          (last && bidVal(G.selectedLevel, strain) <= bidVal(last.level, last.strain));
+        btn.setAttribute("aria-label", "叫 " + G.selectedLevel + STRAIN_SYM[strain]);
+        btn.addEventListener("click", function(){ userBid(G.selectedLevel, strain); });
+        strainRow.appendChild(btn);
+      })(s);
+    }
+    var pass = document.createElement("button");
+    pass.type = "button";
+    pass.className = "passBtn";
+    pass.textContent = "Pass";
+    pass.disabled = !myTurn;
+    pass.addEventListener("click", userPass);
+    strainRow.appendChild(pass);
+  } else {
+    var info = "";
+    if (G.contract){
+      info = "合約 " + G.contract.level + STRAIN_SYM[G.contract.strain] +
+        "（" + SEAT_NAMES[G.declarer] + "家莊）· 需要 " + (G.contract.level + 6) +
+        " 墩 · 南北 " + G.tricksWon.NS + " - " + G.tricksWon.EW + " 東西";
+      if (G.contract.strain < 4 && G.dummyExposed){
+        var trumpSuit = G.contract.strain;
+        var seenTrump = G.played.filter(function(c){ return c.s === trumpSuit; }).length +
+          G.hands[0].filter(function(c){ return c.s === trumpSuit; }).length +
+          G.hands[2].filter(function(c){ return c.s === trumpSuit; }).length;
+        if (sideOf(G.declarer) !== "NS")
+          info += " · 東西王牌剩 " + Math.max(0, 13 - seenTrump) + " 張";
+      }
+    }
+    $("playInfo").textContent = info;
+    var btn = $("actionBtn");
+    if (G.phase === "done"){
+      btn.textContent = "下一副";
+      btn.disabled = false;
+      btn.onclick = nextBoard;
+    } else if (G.phase === "passedout"){
+      btn.textContent = "重新發牌";
+      btn.disabled = false;
+      btn.onclick = function(){ closeSheet(); startBoard(); };
+    } else {
+      btn.textContent = "提示";
+      btn.disabled = !isHumanTurn();
+      btn.onclick = giveHint;
+    }
+  }
+}
+
+/* ---------- 說明 / 彈窗 ---------- */
+function showSheet(html){
+  $("sheet").innerHTML = html;
+  $("overlay").className = "open";
+}
+function closeSheet(){
+  $("overlay").className = "";
+}
+function showHelp(){
+  showSheet(
+    "<h2>橋牌玩法說明</h2>" +
+    "<p>你坐<b>南家</b>，北家是電腦搭檔，東西家是電腦對手。每副四家各 13 張，依序叫牌、打 13 墩。" +
+    "北家只依<b>叫牌過程與已打出的牌</b>推估你的牌力，不會偷看你的牌；東西家用同一套推論。" +
+    "畫面上藍色一行會即時說明北家叫品的含義與防守訊號，叫牌時點「提示」可看北家上一叫的意思與建議叫品。</p>" +
+    "<h3>叫牌制度（自然制）</h3>" +
+    "<ul><li>大牌點 A=4、K=3、Q=2、J=1。開叫 1 線花色約 12–21 點；高花開叫保證五張，低花至少三張。</li>" +
+    "<li><b>1NT</b>：15–17 點平均牌型。<b>2NT</b>：20–21 點平均牌型。<b>3NT</b> 開叫：22 點以上平均牌型。</li>" +
+    "<li><b>弱二</b> 2♥/2♠：5–10 點、該高花六張。<b>3 線竄叫</b>：5–10 點、該花色七張。搭檔弱二後加叫 3 線是邀請（上限才接受成局），直叫成局表示牌力足夠。</li>" +
+    "<li>回應開叫：加叫高花 2 線 = 三張以上支持、6–9 點；3 線 = 10–12 點邀請；4 線 = 13 點以上成局。" +
+    "1NT 回應 = 6–10 點；2NT 回應 = 10–12 點平均、邀請 3NT；新花色 1 線 = 四張以上、6 點以上，2 線 = 五張以上、10 點以上。</li>" +
+    "<li>回應 1NT：2 線花色 = 弱牌止叫（五張以上、7 點以下）；<b>2♣ Stayman</b> = 8 點以上、有一門四張高花，問開叫者有無四張高花（回 2♦ 表示沒有，2♥/2♠ 表示該門四張）；" +
+    "2NT = 8–9 點邀請；3 線花色 = 五張以上、10 點以上迫叫成局；3NT = 10–15 點；4NT = 16–17 點定量滿貫邀請。無轉移叫。</li>" +
+    "<li>蓋叫：1 線 = 五張以上、8–16 點；2 線 = 10–16 點；1NT 蓋叫 = 15–18 點平均、對方花色有擋張。推進搭檔蓋叫：加叫 6–9 點、跳加叫邀請、成局叫品表示牌力足夠。</li>" +
+    "<li>邀請與接受：邀請叫（3 線高花、2NT）表示接近成局，搭檔在已顯示範圍的<b>上限</b>才接受（例如單加叫後被邀請，8–9 點接受、6–7 點拒絕；1NT 開叫被 2NT 邀請，16–17 點接受）。" +
+    "合計約 25 點打 3NT、26 點打高花成局、33 點打滿貫。競叫時依配合張數與身價決定搶不搶。</li>" +
+    "<li>操作：先點階數（1–7），再點花色即叫出；不合法的叫品會自動禁用。三家連續 Pass 後最高叫品成為合約，同方先叫出該花色者為莊家。</li></ul>" +
+    "<h3>打牌與防守配合</h3>" +
+    "<ul><li>莊家左手邊首攻，之後夢家亮牌。必須跟領出的花色；缺門時可用王牌吃墩。每墩贏家領出下一墩。" +
+    "南北做莊時由你同時操作莊家與夢家；東西做莊時你操作南家、北家與你一起防守。</li>" +
+    "<li><b>首攻與回攻</b>：北家首攻優先領你叫過的花色（除非自己有 AK/KQ 連張）；贏墩後會回攻你的花色，也會照你的訊號領牌。你領北家叫過的花色，他同樣會配合。</li>" +
+    "<li><b>態度訊號</b>：防守墊牌時，墊<b>大牌（7 以上）表示喜歡該花色</b>、希望搭檔領該門；墊<b>小牌表示不喜歡</b>。" +
+    "跟搭檔大牌領出時，出大牌表示喜歡、希望續領，出小牌表示不喜歡、希望轉攻。北家的訊號會顯示在畫面藍色一行，你的訊號北家也會照做。</li>" +
+    "<li>北家會記牌：王牌剩幾張、哪些大牌已出現、哪門已成贏張，並據此抽王、兌現贏張或轉攻；不會蓋你已贏定的牌，該解封時會解封，也會避免領進夢家嵌張或給莊家王吃墊牌。</li>" +
+    "<li>可以出的牌會浮起並有金框；點不合法的牌會提示原因。「提示」會建議一張牌或一個叫品並說明理由。</li></ul>" +
+    "<h3>計分（複式，未加倍）</h3>" +
+    "<ul><li>墩分：低花每墩 20、高花 30、NT 首墩 40 其後 30。墩分達 100 成局，獎分無身價 300／有身價 500；未成局獎分 50。</li>" +
+    "<li>小滿貫獎分 500／750、大滿貫 1000／1500（無／有身價）；超墩每墩加墩分價值；宕約每墩扣 50／100。</li>" +
+    "<li>身價依副數輪替：無身價 → 南北有身價 → 東西有身價 → 雙方有身價；發牌者亦輪替。</li></ul>" +
+    "<h3>簡化之處</h3>" +
+    "<ul><li>無加倍／再加倍、無轉移叫與其他複雜特約（只有 Stayman）；電腦叫牌與打牌為啟發式邏輯，不會偷看其他家的牌。</li></ul>" +
+    '<div class="btnRow"><button class="primary" id="helpClose" type="button">知道了</button></div>'
+  );
+  $("helpClose").addEventListener("click", closeSheet);
+}
+
+$("helpBtn").addEventListener("click", showHelp);
+$("newGameBtn").addEventListener("click", function(){
+  showSheet(
+    "<h2>重新開始？</h2>" +
+    "<p>累計比分將歸零，從第 1 副重新開始。</p>" +
+    '<div class="btnRow">' +
+    '<button class="secondary" id="cancelNew" type="button">取消</button>' +
+    '<button class="primary" id="confirmNew" type="button">新局</button></div>'
+  );
+  $("cancelNew").addEventListener("click", closeSheet);
+  $("confirmNew").addEventListener("click", function(){ closeSheet(); newMatch(); });
+});
+$("bidHintBtn").addEventListener("click", giveHint);
+$("overlay").addEventListener("click", function(e){
+  if (e.target === $("overlay")) closeSheet();
+});
+
+newMatch();
+</script>
+</body>
+</html>
