@@ -26,10 +26,20 @@
     overflow:hidden;
   }
   #app{
-    height:100dvh; max-width:620px; margin:0 auto;
-    display:flex; flex-direction:column; gap:6px;
-    padding:6px 8px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    height:100dvh; max-width:1280px; margin:0 auto;
+    display:flex; flex-direction:column; gap:12px;
+    padding:14px 20px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
   }
+  /* 電腦大螢幕優先：左邊大牌桌，右邊控制欄 */
+  #layout{ flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 252px; gap:18px; }
+  #board{
+    min-height:0; display:flex; flex-direction:column; gap:16px;
+    background:rgba(0,0,0,.16); border:1px solid #ffffff26; border-radius:20px;
+    padding:20px 22px; box-shadow:inset 0 2px 18px rgba(0,0,0,.25);
+  }
+  #side{ display:flex; flex-direction:column; gap:12px; min-height:0; }
+  #side .tip{ font-size:13.5px; line-height:1.7; color:var(--ink-dim); margin:2px 2px 0; }
+  @media (min-width:821px){ :root{ --gap:14px; } }
   /* ---------- header ---------- */
   header{ display:flex; align-items:center; gap:8px; min-height:38px; }
   #backLink{
@@ -37,7 +47,7 @@
     padding:8px 10px; border:1px solid var(--btn-border); border-radius:999px;
     background:var(--btn); white-space:nowrap;
   }
-  header h1{ font-size:20px; margin:0; letter-spacing:.35em; flex:1; text-align:center; text-indent:.35em; }
+  header h1{ font-size:26px; margin:0; letter-spacing:.35em; flex:1; text-align:center; text-indent:.35em; }
   .iconBtn{
     min-height:38px; padding:6px 14px; border-radius:999px; cursor:pointer;
     border:1px solid var(--btn-border); background:var(--btn); color:var(--ink);
@@ -45,9 +55,14 @@
   }
   /* ---------- stats row ---------- */
   #stats{
-    display:flex; align-items:center; gap:10px; font-size:14px; color:var(--ink-dim);
-    background:var(--panel); border-radius:10px; padding:4px 10px; min-height:36px;
+    display:flex; flex-direction:column; gap:10px; font-size:15px; color:var(--ink-dim);
+    background:var(--panel); border-radius:14px; padding:14px;
   }
+  #stats .statRow{ display:flex; gap:10px; }
+  #stats .stat{ flex:1; background:rgba(255,255,255,.08); border-radius:10px; padding:8px 10px; text-align:center; }
+  #stats .stat b{ display:block; font-size:22px; margin-top:2px; }
+  #stats .seg{ align-self:stretch; }
+  #stats .seg button{ flex:1; min-height:38px; font-size:15px; }
   #stats b{ color:var(--ink); font-variant-numeric:tabular-nums; }
   #stats .spacer{ flex:1; }
   .seg{ display:flex; border:1px solid var(--btn-border); border-radius:999px; overflow:hidden; }
@@ -106,7 +121,18 @@
       repeating-linear-gradient(45deg,#2b5ea7 0 6px,#24508c 6px 12px);
     box-shadow:0 1px 3px rgba(0,0,0,.45), inset 0 0 0 3px #fffdf7, inset 0 0 0 5px #2b5ea7;
   }
+  .card{ transition:transform .12s ease, box-shadow .12s ease; }
+  .card[data-act="waste"], .card[data-act="tcard"], .card[data-act="foundation"]{ cursor:grab; touch-action:none; }
+  @media (hover:hover){
+    .card[data-act="waste"]:hover, .card[data-act="foundation"]:hover{ transform:translateY(-4px); box-shadow:0 6px 14px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.14); }
+    #tableau .card:not(.back):hover{ transform:translateY(-4px); box-shadow:0 6px 14px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.14); }
+  }
   .card.selected{ outline:3px solid var(--gold); outline-offset:-1px; transform:translateY(-6px); }
+  .card.dragSrc{ opacity:.35; }
+  #dragClone{ position:fixed; z-index:90; pointer-events:none; filter:drop-shadow(0 12px 18px rgba(0,0,0,.5)); }
+  #dragClone .card{ cursor:grabbing; }
+  .col.dropGlow{ outline:3px dashed var(--gold); outline-offset:3px; border-radius:12px; }
+  .slot.dropGlow{ outline:3px dashed var(--gold); outline-offset:3px; }
   .card.hintGlow, .slot.hintGlow{ animation:hintPulse .55s ease-in-out infinite alternate; }
   @keyframes hintPulse{
     from{ outline:3px solid #7ee2ff; outline-offset:1px; }
@@ -128,12 +154,13 @@
   .col .slot{ width:100%; }
   /* ---------- message + actions ---------- */
   #msg{
-    min-height:22px; font-size:14.5px; text-align:center; color:var(--ink);
-    display:flex; align-items:center; justify-content:center; padding:0 4px;
+    min-height:76px; font-size:15px; line-height:1.6; color:var(--ink);
+    background:var(--panel); border-radius:14px; padding:12px 14px;
+    display:flex; align-items:center;
   }
-  #actions{ display:flex; gap:8px; padding-bottom:6px; }
+  #actions{ display:flex; flex-direction:column; gap:10px; }
   #actions button{
-    flex:1; min-height:46px; border-radius:12px; cursor:pointer;
+    min-height:52px; border-radius:12px; cursor:pointer;
     border:1px solid var(--btn-border); background:var(--btn); color:var(--ink);
     font-size:16px; font-weight:700; font-family:inherit;
   }
@@ -173,6 +200,23 @@
   @keyframes fall{
     to{ transform:translateY(112dvh) rotate(560deg); opacity:.15; }
   }
+  @media (max-width:820px){
+    #app{ gap:6px; padding:6px 8px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)); }
+    header h1{ font-size:20px; }
+    #layout{ display:flex; flex-direction:column; gap:6px; }
+    #board{ flex:1; gap:8px; padding:10px 8px; border-radius:14px; }
+    #side{ flex:none; gap:6px; }
+    #side .tip{ display:none; }
+    #stats{ flex-direction:row; align-items:center; gap:8px; padding:5px 8px; font-size:13.5px; }
+    #stats .statRow{ gap:8px; }
+    #stats .stat{ background:none; padding:0; white-space:nowrap; }
+    #stats .stat b{ display:inline; font-size:15px; margin:0; }
+    #stats .seg{ margin-left:auto; }
+    #stats .seg button{ min-height:30px; padding:3px 7px; font-size:13px; white-space:nowrap; }
+    #msg{ min-height:34px; font-size:13.5px; padding:5px 10px; justify-content:center; text-align:center; }
+    #actions{ flex-direction:row; gap:8px; padding-bottom:4px; }
+    #actions button{ flex:1; min-height:46px; font-size:15px; }
+  }
   @media (prefers-reduced-motion: reduce){
     .shake,.card.selected.shake,.card.hintGlow,.slot.hintGlow,.fallSuit{ animation:none; }
   }
@@ -186,36 +230,40 @@
     <button class="iconBtn" id="helpBtn" type="button">說明</button>
   </header>
 
-  <div id="stats">
-    <span>時間 <b id="timeEl">0:00</b></span>
-    <span>步數 <b id="movesEl">0</b></span>
-    <span id="redealEl"></span>
-    <span class="spacer"></span>
-    <div class="seg" role="group" aria-label="抽牌張數">
-      <button id="draw1Btn" type="button">抽 1 張</button>
-      <button id="draw3Btn" type="button">抽 3 張</button>
+  <div id="layout">
+    <div id="board">
+      <div id="topRow">
+        <div class="slot" id="stockSlot" data-act="stock" data-key="stock" role="button" aria-label="抽牌堆"></div>
+        <div class="slot" id="wasteSlot" data-key="waste" aria-label="廢牌堆"></div>
+        <div></div>
+        <div class="slot foundation" data-act="foundation" data-suit="s" data-key="f-s" role="button" aria-label="黑桃基礎堆"></div>
+        <div class="slot foundation" data-act="foundation" data-suit="h" data-key="f-h" role="button" aria-label="紅心基礎堆"></div>
+        <div class="slot foundation" data-act="foundation" data-suit="d" data-key="f-d" role="button" aria-label="方塊基礎堆"></div>
+        <div class="slot foundation" data-act="foundation" data-suit="c" data-key="f-c" role="button" aria-label="梅花基礎堆"></div>
+      </div>
+      <div id="tableau"></div>
     </div>
-  </div>
-
-  <div id="topRow">
-    <div class="slot" id="stockSlot" data-act="stock" data-key="stock" role="button" aria-label="抽牌堆"></div>
-    <div class="slot" id="wasteSlot" data-key="waste" aria-label="廢牌堆"></div>
-    <div></div>
-    <div class="slot foundation" data-act="foundation" data-suit="s" data-key="f-s" role="button" aria-label="黑桃基礎堆"></div>
-    <div class="slot foundation" data-act="foundation" data-suit="h" data-key="f-h" role="button" aria-label="紅心基礎堆"></div>
-    <div class="slot foundation" data-act="foundation" data-suit="d" data-key="f-d" role="button" aria-label="方塊基礎堆"></div>
-    <div class="slot foundation" data-act="foundation" data-suit="c" data-key="f-c" role="button" aria-label="梅花基礎堆"></div>
-  </div>
-
-  <div id="tableau"></div>
-
-  <div id="msg" aria-live="polite"></div>
-
-  <div id="actions">
-    <button id="undoBtn" type="button">↩ 復原</button>
-    <button id="hintBtn" type="button">提示</button>
-    <button id="autoBtn" type="button" hidden>自動完成</button>
-    <button id="restartBtn" type="button">重新開始</button>
+    <aside id="side">
+      <div id="stats">
+        <div class="statRow">
+          <span class="stat">時間 <b id="timeEl">0:00</b></span>
+          <span class="stat">步數 <b id="movesEl">0</b></span>
+          <span class="stat" id="redealEl"></span>
+        </div>
+        <div class="seg" role="group" aria-label="抽牌張數">
+          <button id="draw1Btn" type="button">抽 1 張</button>
+          <button id="draw3Btn" type="button">抽 3 張</button>
+        </div>
+      </div>
+      <div id="msg" aria-live="polite"></div>
+      <div id="actions">
+        <button id="undoBtn" type="button">↩ 復原</button>
+        <button id="hintBtn" type="button">提示</button>
+        <button id="autoBtn" type="button" hidden>自動完成</button>
+        <button id="restartBtn" type="button">重新開始</button>
+      </div>
+      <p class="tip">操作：把牌拖到目的地，或點選牌再點目的地；點兩下自動送上基礎堆。</p>
+    </aside>
   </div>
 </div>
 
@@ -232,7 +280,7 @@
     </ul>
     <p><b>操作</b></p>
     <ul>
-      <li>點一張牌（或一串牌）選取，再點目的地移動；再點一次選取的牌取消。</li>
+      <li>把牌（或一串牌）<b>拖</b>到目的地放開即可移動；也可以點一張牌選取、再點目的地移動，再點一次選取的牌取消。</li>
       <li><b>點兩下</b>一張牌，自動送上基礎堆（放得上去的話）。</li>
       <li><b>提示</b>會亮出一個可行的移動；<b>復原</b>可以退回上一步。</li>
       <li>所有牌都翻開、且能一路收尾時，會出現<b>自動完成</b>按鈕。</li>
@@ -538,7 +586,7 @@ if (typeof document !== 'undefined'){
     timeEl.textContent = fmtTime(elapsedBefore);
   }
   function setMsg(t){ msgEl.textContent = t; }
-  var DEFAULT_MSG = '點抽牌堆抽牌，或點一張牌選取、再點目的地移動。';
+  var DEFAULT_MSG = '點抽牌堆抽牌；把牌拖到目的地，或點選牌再點目的地移動。';
 
   function snapshot(){ return JSON.stringify(state); }
   function doAction(fn){
@@ -728,8 +776,10 @@ if (typeof document !== 'undefined'){
     return dbl;
   }
 
+  var suppressClickUntil = 0;
   document.getElementById('app').addEventListener('click', function(ev){
     if (busy) return;
+    if (Date.now() < suppressClickUntil) return;
     var el = ev.target.closest('[data-act]');
     if (!el) return;
     var act = el.getAttribute('data-act');
@@ -819,6 +869,104 @@ if (typeof document !== 'undefined'){
       return;
     }
   });
+
+
+  /* ---------- 拖放移牌（滑鼠與觸控） ---------- */
+  var drag = null; // {from, cards, startX, startY, active, clone, srcEls}
+  function dragFromEl(el){
+    var act = el.getAttribute('data-act');
+    if (act === 'waste') return { type:'waste' };
+    if (act === 'foundation') return { type:'foundation', suit: el.getAttribute('data-suit') };
+    if (act === 'tcard'){
+      var col = +el.getAttribute('data-col'), idx = +el.getAttribute('data-idx');
+      var card = state.tableau[col][idx];
+      if (!card || !card.faceUp) return null;
+      return { type:'tableau', col:col, index:idx };
+    }
+    return null;
+  }
+  function dropTargetAt(x, y){
+    var el = document.elementFromPoint(x, y);
+    if (!el || !el.closest) return null;
+    var f = el.closest('.foundation');
+    if (f) return { to:{ type:'foundation', suit:f.getAttribute('data-suit') }, glowEl:f, shakeEl:f };
+    var colEl = el.closest('.col');
+    if (colEl){
+      var c = +colEl.getAttribute('data-col');
+      var pile = state.tableau[c];
+      var topEl = pile.length ? elByKey('t-'+c+'-'+(pile.length-1)) : elByKey('t-'+c+'-empty');
+      return { to:{ type:'tableau', col:c }, glowEl:colEl, shakeEl:topEl || colEl };
+    }
+    return null;
+  }
+  function clearDropGlow(){
+    document.querySelectorAll('.dropGlow').forEach(function(n){ n.classList.remove('dropGlow'); });
+  }
+  var appEl = document.getElementById('app');
+  appEl.addEventListener('pointerdown', function(ev){
+    if (busy || ev.button > 0) return;
+    var el = ev.target.closest ? ev.target.closest('.card[data-act]') : null;
+    if (!el) return;
+    var from = dragFromEl(el);
+    if (!from) return;
+    var cards = getMovingCards(state, from);
+    if (!cards || !cards.length) return;
+    drag = { from:from, cards:cards, startX:ev.clientX, startY:ev.clientY,
+             active:false, clone:null, pointerId:ev.pointerId };
+  });
+  appEl.addEventListener('pointermove', function(ev){
+    if (!drag || ev.pointerId !== drag.pointerId) return;
+    if (!drag.active){
+      if (Math.hypot(ev.clientX-drag.startX, ev.clientY-drag.startY) < 7) return;
+      drag.active = true;
+      var cw = stockSlot.clientWidth || 48;
+      var clone = document.createElement('div');
+      clone.id = 'dragClone';
+      clone.style.width = cw + 'px';
+      clone.style.height = (cw*1.4 + (drag.cards.length-1)*cw*0.42) + 'px';
+      clone.innerHTML = drag.cards.map(function(card, i){
+        return cardHTML(card, 'none', '', 'top:' + Math.round(i*cw*0.42) + 'px;z-index:' + i, 'drag-'+i, false);
+      }).join('');
+      document.body.appendChild(clone);
+      drag.clone = clone;
+      drag.cw = cw;
+      if (drag.from.type === 'tableau'){
+        for (var i=drag.from.index;i<state.tableau[drag.from.col].length;i++){
+          var n = elByKey('t-'+drag.from.col+'-'+i);
+          if (n) n.classList.add('dragSrc');
+        }
+      } else {
+        var key = drag.from.type === 'waste' ? 'waste' : 'f-' + drag.from.suit;
+        var n2 = elByKey(key);
+        if (n2) n2.classList.add('dragSrc');
+      }
+    }
+    drag.clone.style.left = (ev.clientX - drag.cw/2) + 'px';
+    drag.clone.style.top = (ev.clientY - drag.cw*0.35) + 'px';
+    drag.clone.style.visibility = 'hidden';
+    var t = dropTargetAt(ev.clientX, ev.clientY);
+    drag.clone.style.visibility = '';
+    clearDropGlow();
+    if (t && !(drag.from.type==='tableau' && t.to.type==='tableau' && t.to.col===drag.from.col))
+      t.glowEl.classList.add('dropGlow');
+  });
+  function endDrag(ev, cancelled){
+    if (!drag || ev.pointerId !== drag.pointerId) return;
+    var d = drag; drag = null;
+    clearDropGlow();
+    if (!d.active) return;
+    suppressClickUntil = Date.now() + 350;
+    if (d.clone) d.clone.remove();
+    document.querySelectorAll('.dragSrc').forEach(function(n){ n.classList.remove('dragSrc'); });
+    if (cancelled) return;
+    var t = dropTargetAt(ev.clientX, ev.clientY);
+    if (!t) { setMsg(DEFAULT_MSG); return; }
+    if (d.from.type==='tableau' && t.to.type==='tableau' && t.to.col===d.from.col) return;
+    selected = d.from;
+    tryMoveTo(t.to, t.shakeEl);
+  }
+  appEl.addEventListener('pointerup', function(ev){ endDrag(ev, false); });
+  appEl.addEventListener('pointercancel', function(ev){ endDrag(ev, true); });
 
   /* ---------- 按鈕 ---------- */
   undoBtn.addEventListener('click', function(){

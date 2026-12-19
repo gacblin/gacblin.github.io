@@ -312,11 +312,161 @@
     button.tile.hand-tile { width: min(10.4vw, 46px); }
     #hand { min-height: calc((min(11.8vw, 46px) * 1.42) * 2 + 10px); }
   }
+
+  /* ---------- 電腦大螢幕優先: 四家上下左右、牌桌放大 ---------- */
+  @media (min-width: 700px) and (max-width: 899px) {
+    #app { max-width: 860px; }
+    .side { flex-basis: 92px; }
+    .tile.pool-tile { width: 23px; height: 32px; font-size: 15px; }
+  }
+  @media (min-width: 900px) {
+    body {
+      background:
+        radial-gradient(110% 100% at 50% 0%, #2a1c10 0%, #17100a 55%, #0d0906 100%);
+    }
+    #app {
+      max-width: min(1380px, 100vw);
+      box-shadow: inset 0 0 0 3px #3a2413, inset 0 0 80px rgba(0,0,0,.55),
+        0 0 60px rgba(0,0,0,.7);
+    }
+    #topbar { padding: 10px 18px 4px; font-size: 16px; gap: 10px; }
+    .tbtn { min-height: 40px; padding: 6px 16px; font-size: 15px; border-radius: 10px; }
+    .tbtn:hover { background: rgba(255,217,122,.28); }
+
+    /* 對家(上方) */
+    #top-player {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 2px 12px 4px;
+    }
+    #top-player .phead, #human-strip .phead {
+      background: rgba(0,0,0,.38); border: 1px solid rgba(255,217,122,.35);
+      border-radius: 999px; padding: 3px 14px 3px 4px; font-size: 16px;
+    }
+    .avatar { width: 38px; height: 38px; flex-basis: 38px; font-size: 19px; }
+    .badge { font-size: 12px; padding: 4px 7px; }
+    #top-player .prow { margin-top: 1px; gap: 14px; }
+    #top-player .back {
+      width: clamp(19px, 1.8vw, 24px); height: auto; aspect-ratio: 5 / 7;
+      border-radius: 4px;
+    }
+    .tile.xs {
+      width: clamp(23px, 2.1vw, 28px); height: auto; aspect-ratio: 5 / 7;
+      font-size: 16px; border-radius: 4px;
+    }
+    .tile.xs .wan .num, .tile.xs .wan .suit { font-size: 13px; }
+    .back.xs-back { width: clamp(23px, 2.1vw, 28px); height: auto; aspect-ratio: 5 / 7; }
+
+    /* 左右家 */
+    #middle { gap: 10px; padding: 4px 14px; }
+    .side {
+      flex: 0 0 clamp(140px, 13vw, 182px);
+      justify-content: center; gap: 8px;
+      background: rgba(0,0,0,.22);
+      border: 1px solid rgba(255,217,122,.22); border-radius: 18px;
+      padding: 10px 6px;
+    }
+    .side .phead { font-size: 16px; gap: 3px; }
+    .side .phead .pscore { font-size: 15px; }
+    .backstack { width: 40px; height: 52px; }
+    .backstack .back { width: 34px; height: 48px; border-radius: 5px; }
+    .backstack .back:nth-child(2) { left: 5px; }
+    .backcount { font-size: 13px; padding: 2px 7px; right: -10px; }
+    .side .melds { gap: 6px; }
+    .side .flowers { gap: 3px; max-width: 150px; }
+
+    /* 中央牌桌與捨牌河 */
+    #center {
+      gap: 6px; padding: 10px 16px;
+      background: radial-gradient(90% 90% at 50% 50%, rgba(255,240,190,.10), rgba(0,0,0,.16) 78%);
+      border: 2px solid rgba(255,217,122,.35); border-radius: 26px;
+      box-shadow: inset 0 0 46px rgba(0,0,0,.45);
+    }
+    .pool {
+      gap: 3px; padding: 5px; border-radius: 14px;
+      background: rgba(0,0,0,.16);
+    }
+    .pool.top, .pool.bottom { min-height: calc(clamp(25px, 2.3vw, 31px) * 1.4 + 10px); }
+    .tile.pool-tile {
+      width: clamp(25px, 2.3vw, 31px); height: auto; aspect-ratio: 5 / 7;
+      font-size: 18px; border-radius: 4px;
+    }
+    .tile.pool-tile .wan .num, .tile.pool-tile .wan .suit { font-size: 14px; }
+    #center-mid { gap: 10px; }
+    #table-info { flex-basis: 118px; border-radius: 16px; padding: 10px 4px; }
+    #table-info .roundwind { font-size: 46px; }
+    #table-info .sub { font-size: 14px; }
+    #action-flash { min-height: 38px; font-size: 30px; }
+
+    /* 自己(下方): 副露、花、聽牌提示 */
+    #human-strip { padding: 6px 18px 0; min-height: 52px; gap: 14px; }
+    #human-strip .melds { align-items: center; gap: 10px; }
+    .tile.meld-tile {
+      width: clamp(27px, 2.4vw, 33px); height: auto; aspect-ratio: 5 / 7;
+      font-size: 19px; border-radius: 4px;
+    }
+    .tile.meld-tile .wan .num, .tile.meld-tile .wan .suit { font-size: 15px; }
+    .back.meld-back { width: clamp(27px, 2.4vw, 33px); height: auto; aspect-ratio: 5 / 7; }
+    #hint { font-size: 16px; gap: 5px; }
+    #hint .tile { width: 26px; height: 37px; font-size: 17px; }
+    #hint .tile .wan .num, #hint .tile .wan .suit { font-size: 13px; }
+
+    /* 手牌一排大牌, 滑鼠移上抬起 */
+    #hand {
+      flex-direction: row; justify-content: center; align-items: flex-end;
+      min-height: 0; padding: 20px 12px 8px; gap: 0;
+    }
+    .hand-row { display: contents; }
+    button.tile.hand-tile {
+      width: clamp(44px, 4.7vw, 63px);
+      font-size: clamp(24px, 2.5vw, 34px);
+      border-radius: 7px; margin: 0 1.5px;
+    }
+    button.tile.hand-tile:hover:not(:disabled) {
+      transform: translateY(-11px);
+      box-shadow: 0 12px 16px rgba(0,0,0,.5), 0 0 0 2px rgba(255,217,77,.75);
+      z-index: 2;
+    }
+    button.tile.hand-tile.selected {
+      transform: translateY(-18px);
+      box-shadow: 0 16px 20px rgba(0,0,0,.55), 0 0 14px rgba(255,217,77,.85);
+      z-index: 3;
+    }
+    button.tile.hand-tile:focus-visible { outline: 3px solid #7ee2a8; outline-offset: 2px; }
+    button.tile.hand-tile.drawn { margin-left: 16px; }
+
+    #actionbar { padding: 10px 18px 14px; min-height: 76px; gap: 14px; }
+    #status { font-size: 18px; }
+    #status .small { font-size: 14px; }
+    .abtn { min-height: 56px; min-width: 76px; padding: 8px 22px; font-size: 21px; }
+    .abtn:hover:not(:disabled) { filter: brightness(1.08); }
+    .abtn.pass { font-size: 18px; }
+    #sheet { max-width: 560px; }
+    .win-hand .tile { width: 32px; height: 45px; font-size: 20px; }
+  }
+  /* 電腦但視窗較矮(筆電): 適度縮小, 牌桌與手牌仍同時可見 */
+  @media (min-width: 900px) and (max-height: 780px) {
+    #topbar { padding-top: 6px; }
+    .avatar { width: 32px; height: 32px; flex-basis: 32px; font-size: 16px; }
+    #top-player .back { width: 19px; }
+    .tile.xs, .back.xs-back { width: 23px; }
+    .tile.pool-tile { width: 25px; font-size: 16px; }
+    .pool.top, .pool.bottom { min-height: 45px; }
+    #table-info { flex-basis: 96px; padding: 6px 2px; }
+    #table-info .roundwind { font-size: 36px; }
+    #action-flash { min-height: 30px; font-size: 24px; }
+    #human-strip { min-height: 44px; padding-top: 3px; }
+    .tile.meld-tile, .back.meld-back { width: 27px; }
+    #hand { padding-top: 16px; }
+    button.tile.hand-tile { width: clamp(42px, 4.3vw, 54px); font-size: 27px; }
+    #actionbar { min-height: 66px; padding-bottom: 10px; }
+    .abtn { min-height: 50px; }
+  }
 </style>
 </head>
 <body>
 <div id="app">
   <div id="topbar">
+    <a class="tbtn" href="../index.html" style="text-decoration:none;display:inline-flex;align-items:center">← 回首頁</a>
     <div class="info" id="top-info"></div>
     <button class="tbtn" id="btn-sound" type="button">音效開</button>
     <button class="tbtn" id="btn-rules" type="button">規則</button>
@@ -1255,7 +1405,7 @@ function showRules() {
     '<h2>台灣麻將 16 張</h2>' +
     '<p>你和三位電腦玩家對打，每人 16 張，湊滿 <b>5 組牌＋1 對將眼</b> 就胡牌。</p>' +
     '<h3>怎麼打</h3><ul>' +
-    '<li>輪到你時會自動摸牌，點一張手牌選取（會升起），再按「出牌」或再點一次同一張打出。</li>' +
+    '<li>輪到你時會自動摸牌。電腦上滑鼠移到手牌會升起，點一張選取，再按「出牌」或再點一次同一張打出；手機直接點選即可。</li>' +
     '<li>別人打的牌可以<b>吃</b>（只能吃上家）、<b>碰</b>、<b>槓</b>、<b>胡</b>，下方會出現按鈕，不想要就按「過」。</li>' +
     '<li>摸到花牌會自動補花；槓牌後也會補一張。</li>' +
     '<li>牌牆剩 ' + WALL_LEAVE + ' 張還沒人胡就流局，莊家連莊。</li></ul>' +

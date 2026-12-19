@@ -204,6 +204,129 @@
   .pos { color: #1e7a52; font-weight: 900; }
   .neg { color: #c0272d; font-weight: 900; }
   .winner-line { text-align: center; font-size: 19px; font-weight: 900; color: #14513a; margin: 2px 0 8px; }
+
+  /* ===== 電腦大螢幕優先：四人上下左右 ===== */
+  .wrap { max-width: 1320px; padding: 14px 28px 18px; gap: 8px; }
+  .title { font-size: 30px; }
+  .back:hover, .topbtn:hover, .sortbtn:hover { background: rgba(255,233,168,.22); }
+  button:focus-visible, a:focus-visible { outline: 3px solid #ffd75e; outline-offset: 2px; }
+  .board {
+    flex: 1; display: grid; gap: 12px 18px;
+    grid-template-columns: 224px minmax(0, 1fr) 224px;
+    grid-template-rows: auto minmax(290px, 1fr) auto;
+  }
+  .seat { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .seat-top { grid-column: 2; grid-row: 1; justify-self: center; width: min(380px, 100%); }
+  .seat-left { grid-column: 1; grid-row: 2; align-self: center; min-height: 220px; }
+  .seat-right { grid-column: 3; grid-row: 2; align-self: center; min-height: 220px; }
+  .opp { padding: 12px 14px; }
+  .opp .avatar {
+    width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+    background: linear-gradient(160deg, #ffe9a8, #d9a92e); color: #3a2a00;
+    font-size: 21px; font-weight: 900; border: 2px solid rgba(255,255,255,.65);
+    box-shadow: 0 3px 8px rgba(0,0,0,.45); margin-bottom: 5px;
+  }
+  .opp.turn .avatar { box-shadow: 0 0 0 3px #ffd75e, 0 3px 8px rgba(0,0,0,.45); }
+  .opp .name { font-size: 17px; }
+  .opp .cnt { font-size: 28px; }
+  .opp .score { font-size: 13px; }
+  .opp .badge { font-size: 13.5px; min-height: 19px; }
+  .board .table {
+    grid-column: 2; grid-row: 2; min-height: 290px;
+    border-radius: 50% / 44%; padding: 18px 34px 14px; gap: 8px;
+  }
+  .table .who-played { font-size: 17px; min-height: 23px; }
+  .table .played { min-height: 96px; }
+  .table .empty-note { font-size: 18px; }
+  .card.small { width: 64px; height: 90px; margin-left: -16px; border-radius: 9px; }
+  .card.small .corner .r { font-size: 22px; }
+  .card.small .corner .s { font-size: 18px; }
+  .card.small .pip { font-size: 30px; }
+  .status { font-size: 17px; min-height: 26px; }
+  .bottom {
+    grid-column: 1 / -1; grid-row: 3;
+    display: grid; grid-template-columns: minmax(0, 1fr) 214px; gap: 20px; align-items: end;
+    background: rgba(0,0,0,.24); border: 1.5px solid rgba(255,255,255,.15);
+    border-radius: 22px; padding: 12px 20px 18px;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .bottom.turn { border-color: #ffd75e; box-shadow: 0 0 0 1px #ffd75e inset, 0 6px 22px rgba(0,0,0,.35); }
+  .handhead { font-size: 15px; }
+  .handhead .me { font-size: 17px; }
+  .hand { flex-wrap: nowrap; padding-top: 24px; gap: 0; }
+  .hand .card {
+    width: 84px; max-width: 84px; flex: none; margin-left: -21px; border-radius: 10px;
+  }
+  .hand .card:first-child { margin-left: 0; }
+  .hand .card .corner { top: 5px; left: 7px; }
+  .hand .card .corner .r { font-size: 24px; }
+  .hand .card .corner .s { font-size: 19px; }
+  .hand .card .pip { font-size: 34px; right: 7px; bottom: 4px; }
+  .hand .card:hover:not(:disabled) { transform: translateY(-11px); z-index: 3; box-shadow: 0 10px 18px rgba(0,0,0,.55); }
+  .hand .card.sel { transform: translateY(-23px); z-index: 2; }
+  .hand .card.sel:hover:not(:disabled) { transform: translateY(-27px); }
+  .actions { flex-direction: column; margin-top: 0; padding-top: 0; gap: 10px; }
+  .actions button { width: 100%; min-height: 56px; font-size: 19px; transition: filter .15s, transform .15s; }
+  .actions #btnPlay { order: -1; min-height: 64px; font-size: 22px; }
+  .actions button:hover:not(:disabled) { filter: brightness(1.14); transform: translateY(-1px); }
+
+  @media (max-width: 1020px) {
+    .board { grid-template-columns: 168px minmax(0,1fr) 168px; }
+    .hand .card { width: 68px; max-width: 68px; margin-left: -25px; }
+    .bottom { grid-template-columns: minmax(0,1fr) 178px; }
+  }
+  /* 手機：仍是上下左右四座位，整體縮小 */
+  @media (max-width: 680px) {
+    .wrap { padding: 8px 8px 10px; gap: 6px; }
+    .title { font-size: 20px; }
+    .back, .topbtn { font-size: 12.5px; padding: 7px 8px; min-height: 34px; }
+    .roundline { font-size: 12px; }
+    .board {
+      grid-template-columns: 88px minmax(0,1fr) 88px;
+      grid-template-rows: auto minmax(196px, 1fr) auto; gap: 8px;
+    }
+    .seat-left, .seat-right { min-height: 168px; }
+    .opp { padding: 7px 5px; border-radius: 12px; }
+    .opp .avatar { width: 32px; height: 32px; font-size: 15px; margin-bottom: 3px; }
+    .opp .name { font-size: 13px; }
+    .opp .name .who { display: block; font-size: 10.5px; }
+    .opp .cnt { font-size: 19px; }
+    .backstack { width: 20px; height: 27px; }
+    .opp .score { font-size: 11px; }
+    .opp .badge { font-size: 11px; white-space: normal; line-height: 1.3; }
+    .board .table { min-height: 196px; padding: 10px 12px 8px; }
+    .table .who-played { font-size: 13.5px; min-height: 18px; }
+    .table .played { min-height: 64px; }
+    .card.small { width: 45px; height: 63px; margin-left: -13px; }
+    .card.small .corner .r { font-size: 16px; }
+    .card.small .corner .s { font-size: 13px; }
+    .card.small .pip { font-size: 20px; }
+    .status { font-size: 13.5px; min-height: 36px; }
+    .bottom { grid-template-columns: 1fr; gap: 8px; padding: 9px 10px 12px; border-radius: 16px; }
+    .handhead { flex-wrap: wrap; font-size: 13px; }
+    .handhead .me { font-size: 14.5px; }
+    .selinfo { order: 3; flex-basis: 100%; text-align: left; }
+    .hand { padding-top: 18px; flex-wrap: wrap; gap: 7px 5px; }
+    .hand .card { width: calc((100% - 30px) / 7); max-width: 52px; margin-left: 0; border-radius: 7px; }
+    .hand .card .corner { top: 3px; left: 4px; }
+    .hand .card .corner .r { font-size: 16px; }
+    .hand .card .corner .s { font-size: 13px; }
+    .hand .card .pip { font-size: 19px; right: 4px; }
+    .hand .card.sel { transform: translateY(-15px); }
+    .actions { flex-direction: row; gap: 8px; }
+    .actions button { min-height: 52px; font-size: 16.5px; }
+    .actions #btnPlay { order: 0; flex: 1.5; min-height: 52px; font-size: 18px; }
+  }
+  @media (min-width: 681px) and (max-height: 780px) {
+    .board { grid-template-rows: auto minmax(228px, 1fr) auto; }
+    .board .table { min-height: 228px; }
+    .opp { padding: 8px 12px; }
+    .opp .avatar { width: 38px; height: 38px; font-size: 18px; }
+    .seat-left, .seat-right { min-height: 180px; }
+    .hand .card { width: 72px; max-width: 72px; }
+    .actions button { min-height: 50px; }
+    .actions #btnPlay { min-height: 56px; }
+  }
 </style>
 </head>
 <body>
@@ -216,26 +339,31 @@
   </div>
   <div class="roundline" id="roundLine"></div>
 
-  <div class="opps" id="opps"></div>
-
-  <div class="table">
-    <div class="who-played" id="whoPlayed"></div>
-    <div class="played" id="played"></div>
-  </div>
-  <div class="status" id="status" role="status" aria-live="polite"></div>
-
-  <div class="handhead">
-    <span class="me">你的手牌</span>
-    <span class="myscore" id="myScore"></span>
-    <span class="selinfo" id="selInfo"></span>
-    <button class="sortbtn" id="btnSort" type="button">依花色排</button>
-  </div>
-  <div class="hand" id="hand"></div>
-
-  <div class="actions">
-    <button id="btnHint" type="button">💡 提示</button>
-    <button id="btnPass" type="button">Pass</button>
-    <button id="btnPlay" type="button">出牌</button>
+  <div class="board">
+    <div class="seat seat-top opp" id="seatTop"></div>
+    <div class="seat seat-left opp" id="seatLeft"></div>
+    <div class="table">
+      <div class="who-played" id="whoPlayed"></div>
+      <div class="played" id="played"></div>
+      <div class="status" id="status" role="status" aria-live="polite"></div>
+    </div>
+    <div class="seat seat-right opp" id="seatRight"></div>
+    <div class="bottom" id="playerSeat">
+      <div class="handzone">
+        <div class="handhead">
+          <span class="me">你（下方）</span>
+          <span class="myscore" id="myScore"></span>
+          <span class="selinfo" id="selInfo"></span>
+          <button class="sortbtn" id="btnSort" type="button">依花色排</button>
+        </div>
+        <div class="hand" id="hand"></div>
+      </div>
+      <div class="actions">
+        <button id="btnHint" type="button">💡 提示</button>
+        <button id="btnPass" type="button">Pass</button>
+        <button id="btnPlay" type="button">出牌</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -669,7 +797,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BigTwo;
   'use strict';
   var B = BigTwo;
   var NAMES = ['你', '下家', '對家', '上家'];
-  var SUB = ['', '電腦一', '電腦二', '電腦三'];
+  var SUB = ['', '電腦一 · 右邊', '電腦二 · 上方', '電腦三 · 左邊'];
 
   var state = null;
   var selected = {};        // card id -> true
@@ -681,7 +809,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BigTwo;
   var statusOverride = null; // {text, cls}
 
   var $ = function (id) { return document.getElementById(id); };
-  var elOpps = $('opps'), elPlayed = $('played'), elWho = $('whoPlayed'),
+  var seatEls = { 1: $('seatRight'), 2: $('seatTop'), 3: $('seatLeft') };
+  var elPlayed = $('played'), elWho = $('whoPlayed'),
       elStatus = $('status'), elHand = $('hand'), elSel = $('selInfo'),
       elMyScore = $('myScore'), elRound = $('roundLine'),
       btnPlay = $('btnPlay'), btnPass = $('btnPass'), btnHint = $('btnHint');
@@ -704,21 +833,22 @@ if (typeof module !== 'undefined' && module.exports) module.exports = BigTwo;
     elRound.innerHTML = '第 <b>' + state.round + '</b> 局　·　先出完者勝';
     elMyScore.textContent = '累計 ' + fmtScore(state.scores[0]) + ' 分';
 
-    // 三家電腦（下家、對家、上家）
-    elOpps.innerHTML = '';
+    // 三家電腦：下家在右、對家在上、上家在左
+    $('playerSeat').classList.toggle('turn', state.turn === 0 && !state.finished);
     [1, 2, 3].forEach(function (p) {
       var n = state.hands[p].length;
-      var box = document.createElement('div');
-      box.className = 'opp' + (state.turn === p && !state.finished ? ' turn' : '');
+      var box = seatEls[p];
+      var pos = p === 1 ? 'seat-right' : (p === 2 ? 'seat-top' : 'seat-left');
+      box.className = 'seat ' + pos + ' opp' + (state.turn === p && !state.finished ? ' turn' : '');
       var badge = lastActions[p] || (state.passed[p] ? '已 Pass' : '');
       var kind = lastActionKind[p];
       box.innerHTML =
+        '<div class="avatar" aria-hidden="true">' + NAMES[p].charAt(0) + '</div>' +
         '<div class="name">' + NAMES[p] + ' <span class="who">' + SUB[p] + '</span></div>' +
         '<div class="countrow"><span class="backstack"><i></i><i></i><i></i></span>' +
         '<span class="cnt' + (n <= 2 && !state.finished ? ' danger' : '') + '">' + n + '<small> 張</small></span></div>' +
         '<div class="score">累計 ' + fmtScore(state.scores[p]) + ' 分</div>' +
         '<div class="badge ' + kind + '">' + badge + '</div>';
-      elOpps.appendChild(box);
     });
 
     // 桌面上一手

@@ -87,6 +87,7 @@
   /* ---------- board ---------- */
   #boardWrap {
     position: relative; flex: 1; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
     padding: 12px;
     background: rgba(0,0,0,.18);
     border: 1px solid rgba(255,233,168,.18);
@@ -94,7 +95,7 @@
     box-shadow: inset 0 2px 18px rgba(0,0,0,.35);
   }
   #board {
-    height: 100%; display: grid; gap: 4px;
+    flex: none; width: 100%; height: 100%; display: grid; gap: 4px;
     --tw: 54px;
     transition: opacity .18s ease, transform .18s ease;
   }
@@ -261,6 +262,90 @@
   .resultGrid .k { font-size: 12px; color: #5a6b4d; letter-spacing: .15em; }
   .resultGrid .v { font-size: 21px; font-weight: 900; color: #145c36; font-variant-numeric: tabular-nums; }
   .stars { text-align: center; font-size: 30px; letter-spacing: .25em; color: #f0b93c; margin: 2px 0; }
+
+  /* ---------- 滑鼠 hover / 鍵盤焦點 ---------- */
+  .tile:focus-visible { outline: none; }
+  .tile:focus-visible .face {
+    outline: 3px solid #50dcff; outline-offset: -1px;
+    box-shadow: 0 6px 14px rgba(0,0,0,.5), 0 0 0 2px rgba(80,220,255,.5);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tile:not(.gone):hover { z-index: 4; }
+    .tile:not(.gone):hover .face {
+      transform: translateY(-4px) scale(1.05);
+      outline: 3px solid rgba(255,207,63,.95); outline-offset: -1px;
+      box-shadow: 0 10px 20px rgba(0,0,0,.55), 0 0 14px rgba(255,190,40,.45);
+    }
+    .tile.selected:hover .face { transform: translateY(-4px) scale(1.09); }
+    .tile.matched:hover .face, .tile.vanish:hover .face { transform: none; }
+    .diffBtn:hover, .iconBtn:hover, #homeLink:hover { filter: brightness(1.18); }
+    .ctlBtn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+  }
+
+  /* ---------- 電腦大螢幕：側邊欄 + 牌盤置中放大 ---------- */
+  @media (min-width: 820px) {
+    #app {
+      max-width: 1320px;
+      display: grid;
+      grid-template-columns: 264px minmax(0, 1fr);
+      grid-template-rows: auto auto auto auto 1fr auto;
+      grid-template-areas:
+        "header header"
+        "stats board"
+        "diff board"
+        "message board"
+        ". board"
+        "controls board";
+      column-gap: 18px; row-gap: 12px;
+      padding: 14px 20px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    }
+    header { grid-area: header; min-height: 48px; }
+    h1 { font-size: 34px; }
+    #homeLink { font-size: 15px; padding: 10px 14px; }
+    .iconBtn { min-height: 42px; font-size: 16px; padding: 0 14px; }
+    #stats { grid-area: stats; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat { padding: 8px 4px 9px; border-radius: 12px; }
+    .stat .k { font-size: 12.5px; }
+    .stat .v { font-size: 26px; }
+    #diffBar {
+      grid-area: diff; grid-template-columns: 1fr; gap: 8px;
+      background: rgba(0,0,0,.25); border: 1px solid rgba(255,233,168,.2);
+      border-radius: 14px; padding: 10px;
+    }
+    .diffBtn { min-height: 50px; font-size: 18px; border-radius: 11px; }
+    .diffBtn small { font-size: 13.5px; }
+    #message {
+      grid-area: message;
+      white-space: normal; overflow: visible; text-overflow: clip;
+      text-align: left; font-size: 15.5px; line-height: 1.65; min-height: 78px;
+      background: rgba(0,0,0,.25); border: 1px solid rgba(255,233,168,.2);
+      border-radius: 14px; padding: 12px 14px; margin: 0;
+      display: flex; align-items: center;
+    }
+    #boardWrap { grid-area: board; padding: 16px; border-radius: 20px; }
+    #board { gap: 6px; }
+    #controls {
+      grid-area: controls; grid-template-columns: 1fr; gap: 9px;
+      background: rgba(0,0,0,.25); border: 1px solid rgba(255,233,168,.2);
+      border-radius: 14px; padding: 10px;
+    }
+    .ctlBtn { min-height: 56px; font-size: 19px; border-radius: 12px; }
+    .ctlBtn small { font-size: 14px; }
+  }
+  /* 寬螢幕：資訊在左、訊息與操作在右，牌盤真正置中 */
+  @media (min-width: 1180px) {
+    #app {
+      grid-template-columns: 252px minmax(0, 1fr) 252px;
+      grid-template-rows: auto auto auto 1fr auto;
+      grid-template-areas:
+        "header header header"
+        "stats board message"
+        "diff board ."
+        ". board controls"
+        ". board controls";
+    }
+    #controls { align-self: end; }
+  }
 </style>
 </head>
 <body>
@@ -596,9 +681,23 @@ if (typeof document !== "undefined") {
     }
     fitTileSize();
   }
+  /* 依牌盤區可用空間算出最大牌面（寬:高 = 0.86:1），牌盤置中 */
   function fitTileSize() {
-    var r = boardEl.getBoundingClientRect();
-    if (r.width > 0) boardEl.style.setProperty("--tw", (r.width / state.cols) + "px");
+    var wrap = wrapEl.getBoundingClientRect();
+    var pad = parseFloat(getComputedStyle(wrapEl).paddingLeft) || 12;
+    var availW = wrap.width - pad * 2, availH = wrap.height - pad * 2;
+    if (availW <= 0 || availH <= 0) return;
+    var gap = parseFloat(getComputedStyle(boardEl).gap) || 4;
+    var ratio = 0.86;
+    var tileW = Math.min(
+      (availW - gap * (state.cols - 1)) / state.cols,
+      ((availH - gap * (state.rows - 1)) / state.rows) * ratio
+    );
+    tileW = Math.max(tileW, 22);
+    var tileH = tileW / ratio;
+    boardEl.style.width = (tileW * state.cols + gap * (state.cols - 1)) + "px";
+    boardEl.style.height = (tileH * state.rows + gap * (state.rows - 1)) + "px";
+    boardEl.style.setProperty("--tw", tileW + "px");
   }
   window.addEventListener("resize", fitTileSize);
 

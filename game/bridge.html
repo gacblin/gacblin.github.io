@@ -311,72 +311,308 @@
     border: 1.5px solid #14532d; background: transparent; color: #14532d;
     font-size: 16px; font-weight: 700;
   }
+
+  /* ============================================================
+     電腦大螢幕優先版面：四家上下左右、牌桌放大、右側資訊欄
+     （窄螢幕時資訊欄收合到上方，見下方 media query）
+     ============================================================ */
+  body { background: #071f14; }
+  #app {
+    max-width: none; width: 100%;
+    flex-direction: row; align-items: stretch;
+    background:
+      radial-gradient(90% 80% at 42% 42%, #1e7048 0%, #14532d 58%, #0b3520 100%);
+    box-shadow: none;
+  }
+  #tableArea {
+    flex: 1 1 auto; min-width: 0; min-height: 0;
+    display: flex; flex-direction: column;
+    padding: 10px 18px 12px;
+  }
+  #sidebar {
+    flex: 0 0 356px; width: 356px; min-height: 0;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 16px 18px;
+    background: rgba(4, 26, 16, .72);
+    border-left: 1px solid rgba(212,175,55,.4);
+    overflow-y: auto;
+  }
+  #sidebar header { padding: 0; flex-wrap: nowrap; }
+  #sidebar .scoreboard { padding: 6px 12px; flex: 0 0 auto; white-space: nowrap; }
+  #sidebar .scoreboard .side { font-size: 14px; white-space: nowrap; }
+  #sidebar .scoreboard .pts { font-size: 24px; min-width: 34px; }
+  #sidebar .hbtn { min-height: 40px; font-size: 15px; flex: 0 0 auto; white-space: nowrap; }
+  #statusbar { padding: 2px 2px 0; font-size: 14px; line-height: 1.5; }
+  #message {
+    padding: 8px 12px; min-height: 42px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px; font-size: 17px; line-height: 1.35;
+  }
+  #infoLine { padding: 0 4px; min-height: 38px; font-size: 14px; line-height: 1.5; }
+  #contractInfo {
+    background: rgba(0,0,0,.3);
+    border: 1px solid rgba(212,175,55,.4);
+    border-radius: 12px; padding: 10px 14px;
+    font-size: 15px; line-height: 1.6; color: #dcead9;
+    font-variant-numeric: tabular-nums;
+  }
+  #contractInfo .big { font-size: 24px; font-weight: 800; color: #fff; }
+  #contractInfo b { color: #ffd968; }
+  #bidSection {
+    flex: 1 1 auto; min-height: 120px;
+    display: flex; flex-direction: column;
+    background: rgba(0,0,0,.3);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 12px; padding: 10px 12px 8px;
+  }
+  #bidSection h2 {
+    margin: 0 0 6px; font-size: 15px; letter-spacing: 2px; color: #e8f2e4;
+  }
+  #bidTableWrap { flex: 1 1 auto; overflow-y: auto; min-height: 0; }
+  table.bids { font-size: 16px; }
+  table.bids th { font-size: 13px; padding: 4px 0; background: #0e3a22; }
+  table.bids td { padding: 4px 0; }
+  #centerFoot { font-size: 14px; padding-top: 8px; line-height: 1.5; }
+
+  /* 北 / 南手牌：置中放大 */
+  .handwrap { width: min(940px, 100%); margin: 0 auto; padding: 0; }
+  .handlabel { font-size: 15px; min-height: 24px; justify-content: center; }
+  .handlabel .role { font-size: 13px; }
+  .handlabel .count { font-size: 13px; }
+  #topHandWrap { --handH: clamp(82px, 13dvh, 104px); }
+  #southHandWrap { --handH: clamp(96px, 15dvh, 122px); }
+  #topHandWrap .card { --cardW: clamp(58px, 6.2vw, 76px); }
+  #southHandWrap .card { --cardW: clamp(66px, 7vw, 88px); }
+  .card { border-radius: 9px; padding: 5px 0 0 7px; }
+  .card .rs { font-size: clamp(19px, 2vw, 24px); }
+  .card .big { font-size: clamp(24px, 2.6vw, 32px); right: 5px; bottom: 3px; }
+  button.card.legal { transform: translateY(-14px); }
+  #topHandWrap button.card.legal { transform: translateY(11px); }
+
+  /* 中間：西家 / 牌桌中央 / 東家 */
+  #middle { min-height: 220px; gap: 14px; padding: 8px 0; width: min(1180px, 100%); margin: 0 auto; }
+  .seatbadge {
+    flex: 0 0 168px; justify-content: flex-start; gap: 3px;
+    padding: 10px 8px 12px; border-radius: 16px; font-size: 14px;
+  }
+  .seatbadge .who { font-size: 19px; }
+  .seatbadge .role { font-size: 13px; min-height: 18px; }
+  .seatbadge .cnt { font-size: 13px; }
+  .seatbadge .tags { display: flex; gap: 4px; justify-content: center; min-height: 18px; }
+  .sideFan { position: relative; flex: 1 1 auto; width: 100%; min-height: 120px; margin-top: 4px; }
+  .sideFan .card {
+    left: 50%; width: 68px; height: 94px;
+    transform: translateX(-50%);
+    padding: 4px 0 0 6px;
+  }
+  .sideFan .card .rs { flex-direction: row; gap: 3px; font-size: 19px; align-items: baseline; }
+  .sideFan .card .big { font-size: 22px; }
+  #center { border-radius: 20px; padding: 10px; }
+  #trickArea { display: block; }
+  .trickSlot { width: clamp(62px, 6vw, 80px); height: clamp(88px, 15dvh, 112px); }
+  .trickSlot .slotLabel { font-size: 16px; border-radius: 9px; }
+  #slotN { top: 22%; } #slotS { top: 79%; }
+  #slotW { left: 17%; } #slotE { left: 83%; }
+  #trickMid { font-size: 14px; width: 30%; line-height: 1.5; }
+  #trickMid b { font-size: 18px; }
+
+  /* 叫牌 / 操作按鈕：與南家手牌同時可見 */
+  #controls { width: min(940px, 100%); margin: 0 auto; padding: 8px 0 0; }
+  #bidHintLine { font-size: 14px; min-height: 32px; margin-bottom: 6px; }
+  #bidHintBtn { min-height: 32px; padding: 3px 16px; font-size: 14px; }
+  .bidRow { gap: 8px; margin-bottom: 8px; }
+  .lvlBtn, .strainBtn, .passBtn { min-height: 50px; font-size: 20px; border-radius: 12px; }
+  .strainBtn { font-size: 24px; }
+  .strainBtn .nt { font-size: 18px; }
+  .passBtn { font-size: 18px; }
+  #playControls .grow { font-size: 15px; line-height: 1.5; }
+  .bigBtn, .ghostBtn { min-height: 50px; font-size: 17px; padding: 8px 26px; }
+  .sheet { max-width: 560px; }
+
+  /* 滑鼠 hover 效果 */
+  @media (hover: hover) and (pointer: fine) {
+    .hbtn:not(:disabled):hover, #bidHintBtn:not(:disabled):hover,
+    .ghostBtn:not(:disabled):hover { background: rgba(255,255,255,.16); }
+    .lvlBtn:not(:disabled):hover, .passBtn:not(:disabled):hover {
+      background: rgba(255,217,104,.28); transform: translateY(-2px);
+    }
+    .lvlBtn.sel:not(:disabled):hover { background: #e5c65c; }
+    .strainBtn:not(:disabled):hover {
+      background: #fff3cf; transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(0,0,0,.4);
+    }
+    .bigBtn:hover { background: #e5c65c; transform: translateY(-2px); }
+    button.card.legal:hover {
+      transform: translateY(-22px) scale(1.05); z-index: 40 !important;
+      box-shadow: 0 0 0 2px #ffd968, 0 14px 22px rgba(0,0,0,.5);
+    }
+    #topHandWrap button.card.legal:hover { transform: translateY(18px) scale(1.05); }
+    button.card:not(.legal):hover { transform: translateY(-5px); z-index: 40 !important; }
+    #topHandWrap button.card:not(.legal):hover { transform: translateY(5px); }
+    .lvlBtn, .strainBtn, .passBtn, .bigBtn, .ghostBtn, .hbtn, #bidHintBtn {
+      transition: transform .12s ease, background .12s ease, box-shadow .12s ease;
+    }
+  }
+  button:focus-visible { outline: 3px solid #4fc3f7; outline-offset: 2px; }
+
+  /* ---------- 窄螢幕：資訊欄收合到上方，手牌與按鈕同時可見 ---------- */
+  @media (max-width: 900px) {
+    #app { flex-direction: column; }
+    #sidebar {
+      order: -1; flex: 0 0 auto; width: auto;
+      gap: 3px; padding: 6px 10px 4px;
+      border-left: none; border-bottom: 1px solid rgba(212,175,55,.4);
+      overflow: visible;
+    }
+    #sidebar .scoreboard { padding: 3px 10px; }
+    #sidebar .scoreboard .pts { font-size: 18px; min-width: 30px; }
+    #sidebar .hbtn { min-height: 34px; font-size: 14px; }
+    #statusbar { font-size: 12.5px; padding: 0; line-height: 1.35; }
+    #message {
+      min-height: 24px; padding: 2px 8px; font-size: 15px;
+      background: none; border: none; border-radius: 0;
+    }
+    #infoLine { min-height: 18px; font-size: 12.5px; padding: 0; line-height: 1.35; }
+    #contractInfo { display: none; }
+    #bidSection {
+      flex: 0 0 auto; min-height: 0; padding: 2px 8px 3px; border-radius: 10px;
+    }
+    #bidSection h2 { display: none; }
+    #bidTableWrap { flex: 0 0 auto; max-height: 62px; }
+    table.bids { font-size: 13.5px; }
+    table.bids th { padding: 2px 0; font-size: 12px; }
+    table.bids td { padding: 2px 0; }
+    #centerFoot { font-size: 12.5px; padding-top: 3px; }
+
+    #tableArea { padding: 4px 8px 8px; }
+    .handlabel { font-size: 13px; min-height: 20px; justify-content: flex-start; }
+    #topHandWrap { --handH: clamp(54px, 9dvh, 70px); }
+    #southHandWrap { --handH: clamp(64px, 11dvh, 88px); }
+    #topHandWrap .card { --cardW: clamp(42px, 11vw, 56px); }
+    #southHandWrap .card { --cardW: clamp(48px, 13vw, 64px); }
+    .card { border-radius: 7px; padding: 3px 0 0 5px; }
+    .card .rs { font-size: clamp(15px, 4.4vw, 19px); }
+    .card .big { font-size: clamp(17px, 5vw, 23px); right: 3px; bottom: 1px; }
+    button.card.legal { transform: translateY(-10px); }
+    #topHandWrap button.card.legal { transform: translateY(8px); }
+
+    #middle { min-height: 110px; gap: 6px; padding: 4px 0; }
+    .seatbadge { flex: 0 0 54px; justify-content: center; padding: 4px 2px; border-radius: 12px; }
+    .seatbadge .who { font-size: 16px; }
+    .seatbadge .role { font-size: 11px; min-height: 14px; }
+    .seatbadge .cnt { font-size: 11px; }
+    .seatbadge .tags { flex-direction: column; align-items: center; min-height: 0; }
+    .sideFan { display: none; }
+    #center { border-radius: 14px; padding: 6px 8px; }
+    .trickSlot { width: clamp(44px, 12vw, 56px); height: clamp(56px, 11dvh, 72px); }
+    .trickSlot .slotLabel { font-size: 13px; }
+    #slotN { top: 24%; } #slotS { top: 78%; }
+    #slotW { left: 20%; } #slotE { left: 80%; }
+    #trickMid { font-size: 12px; width: 34%; }
+    #trickMid b { font-size: 14px; }
+
+    #controls { padding: 4px 2px 0; }
+    #bidHintLine { font-size: 12px; min-height: 28px; margin-bottom: 4px; }
+    #bidHintBtn { min-height: 28px; font-size: 13px; }
+    .bidRow { gap: 6px; margin-bottom: 6px; }
+    .lvlBtn, .strainBtn, .passBtn { min-height: 42px; font-size: 17px; border-radius: 10px; }
+    .strainBtn { font-size: 19px; }
+    .strainBtn .nt { font-size: 15px; }
+    .passBtn { font-size: 16px; }
+    #playControls .grow { font-size: 13px; }
+    .bigBtn, .ghostBtn { min-height: 44px; font-size: 15px; padding: 8px 16px; }
+    .sheet { max-width: 460px; }
+  }
+  @media (max-width: 900px) and (max-height: 700px) {
+    #bidTableWrap { max-height: 44px; }
+    #infoLine { min-height: 0; }
+    #middle { min-height: 96px; }
+  }
+  /* 寬螢幕但高度較矮時，縮小手牌與按鈕，確保同時可見 */
+  @media (min-width: 901px) and (max-height: 760px) {
+    #topHandWrap { --handH: 76px; }
+    #southHandWrap { --handH: 90px; }
+    .lvlBtn, .strainBtn, .passBtn { min-height: 44px; }
+    #middle { min-height: 180px; }
+    .sideFan .card { height: 82px; }
+  }
 </style>
 </head>
 <body>
 <div id="app">
-  <header>
-    <div class="scoreboard" aria-label="累計比分">
-      <span class="side">南北</span><span class="pts" id="scoreNS">0</span>
-      <span class="colon">:</span>
-      <span class="pts" id="scoreEW">0</span><span class="side">東西</span>
-    </div>
-    <div class="spacer"></div>
-    <button class="hbtn" id="helpBtn" type="button">說明</button>
-    <button class="hbtn" id="newGameBtn" type="button">新局</button>
-  </header>
-
-  <div id="statusbar"></div>
-  <div id="message" aria-live="polite"></div>
-  <div id="infoLine" aria-live="polite"></div>
-
-  <section class="handwrap" id="topHandWrap">
-    <div class="handlabel">
-      <span class="turndot" id="topTurnDot"></span>
-      <span id="topLabel">北家（搭檔）</span>
-      <span class="role" id="topRole"></span>
-      <span class="count" id="topCount"></span>
-    </div>
-    <div class="hand" id="topHand"></div>
-  </section>
-
-  <div id="middle">
-    <div class="seatbadge" id="badgeW"></div>
-    <div id="center">
-      <div id="bidTableWrap"></div>
-      <div id="trickArea">
-        <div class="trickSlot" id="slotN"></div>
-        <div class="trickSlot" id="slotW"></div>
-        <div class="trickSlot" id="slotE"></div>
-        <div class="trickSlot" id="slotS"></div>
-        <div id="trickMid"></div>
+  <main id="tableArea" aria-label="橋牌牌桌">
+    <section class="handwrap" id="topHandWrap" aria-label="北家">
+      <div class="handlabel">
+        <span class="turndot" id="topTurnDot"></span>
+        <span id="topLabel">北家（搭檔）</span>
+        <span class="role" id="topRole"></span>
+        <span class="count" id="topCount"></span>
       </div>
+      <div class="hand" id="topHand"></div>
+    </section>
+
+    <div id="middle">
+      <div class="seatbadge" id="badgeW" aria-label="西家"></div>
+      <div id="center">
+        <div id="trickArea">
+          <div class="trickSlot" id="slotN"></div>
+          <div class="trickSlot" id="slotW"></div>
+          <div class="trickSlot" id="slotE"></div>
+          <div class="trickSlot" id="slotS"></div>
+          <div id="trickMid"></div>
+        </div>
+      </div>
+      <div class="seatbadge" id="badgeE" aria-label="東家"></div>
+    </div>
+
+    <section class="handwrap" id="southHandWrap" aria-label="南家">
+      <div class="handlabel">
+        <span class="turndot" id="southTurnDot"></span>
+        <span id="southLabel">南家（你）</span>
+        <span class="role" id="southRole"></span>
+        <span class="count" id="southCount"></span>
+      </div>
+      <div class="hand" id="southHand"></div>
+    </section>
+
+    <div id="controls">
+      <div id="bidControls">
+        <div id="bidHintLine"><span id="bidHintText"></span><button id="bidHintBtn" type="button">提示</button></div>
+        <div class="bidRow" id="levelRow"></div>
+        <div class="bidRow" id="strainRow"></div>
+      </div>
+      <div id="playControls">
+        <div class="grow" id="playInfo"></div>
+        <button class="ghostBtn" id="actionBtn" type="button">提示</button>
+      </div>
+    </div>
+  </main>
+
+  <aside id="sidebar" aria-label="牌局資訊">
+    <div><a class="hbtn" href="../index.html" style="text-decoration:none;display:inline-flex;align-items:center">← 回首頁</a></div>
+    <header>
+      <div class="scoreboard" aria-label="累計比分">
+        <span class="side">南北</span><span class="pts" id="scoreNS">0</span>
+        <span class="colon">:</span>
+        <span class="pts" id="scoreEW">0</span><span class="side">東西</span>
+      </div>
+      <div class="spacer"></div>
+      <button class="hbtn" id="helpBtn" type="button">說明</button>
+      <button class="hbtn" id="newGameBtn" type="button">新局</button>
+    </header>
+
+    <div id="statusbar"></div>
+    <div id="message" aria-live="polite"></div>
+    <div id="infoLine" aria-live="polite"></div>
+    <div id="contractInfo"></div>
+
+    <section id="bidSection" aria-label="叫牌紀錄">
+      <h2>叫牌紀錄</h2>
+      <div id="bidTableWrap"></div>
       <div id="centerFoot"></div>
-    </div>
-    <div class="seatbadge" id="badgeE"></div>
-  </div>
-
-  <section class="handwrap" id="southHandWrap">
-    <div class="handlabel">
-      <span class="turndot" id="southTurnDot"></span>
-      <span id="southLabel">南家（你）</span>
-      <span class="role" id="southRole"></span>
-      <span class="count" id="southCount"></span>
-    </div>
-    <div class="hand" id="southHand"></div>
-  </section>
-
-  <div id="controls">
-    <div id="bidControls">
-      <div id="bidHintLine"><span id="bidHintText"></span><button id="bidHintBtn" type="button">提示</button></div>
-      <div class="bidRow" id="levelRow"></div>
-      <div class="bidRow" id="strainRow"></div>
-    </div>
-    <div id="playControls">
-      <div class="grow" id="playInfo"></div>
-      <button class="ghostBtn" id="actionBtn" type="button">提示</button>
-    </div>
-  </div>
+    </section>
+  </aside>
 </div>
 
 <div id="overlay" role="dialog" aria-modal="true">
@@ -2445,6 +2681,24 @@ function render(){
   msg.textContent = G.message;
   msg.className = G.messageWarn ? "warn" : "";
   $("infoLine").textContent = G.infoLine || "";
+  document.body.setAttribute("data-phase", G.phase);
+
+  /* 側邊欄：合約 / 墩數資訊 */
+  var ci = $("contractInfo");
+  if (G.contract){
+    ci.innerHTML = '合約 <span class="big">' + contractText() + "</span><br>" +
+      "需要 <b>" + (G.contract.level + 6) + "</b> 墩 · 已吃墩 <b>南北 " +
+      G.tricksWon.NS + " - " + G.tricksWon.EW + " 東西</b>" +
+      (G.contract.strain === 4 ? "<br>無王合約" : "<br>王牌 " + strainHtml(G.contract.strain));
+  } else if (G.phase === "passedout"){
+    ci.innerHTML = '本副流局<br>四家 Pass，重新發牌';
+  } else {
+    var lastB = lastBidOf(G.bids);
+    ci.innerHTML = "叫牌進行中 · 輪到 <b>" + SEAT_NAMES[G.turn] + "家</b><br>" +
+      (lastB ? "目前最高叫品 <b>" + lastB.level + strainHtml(lastB.strain) +
+               "</b>（" + SEAT_NAMES[lastB.seat] + "家）"
+             : "尚未有人開叫");
+  }
 
   renderTopHand();
   renderSouthHand();
@@ -2454,24 +2708,18 @@ function render(){
   renderControls();
 }
 
-function topSeatInfo(){
-  if (G.dummyExposed && (G.dummy === 1 || G.dummy === 3))
-    return {seat: G.dummy, visible: true};
-  var visible = G.dummyExposed && G.contract && sideOf(G.declarer) === "NS";
-  return {seat: 0, visible: visible};
-}
 function renderTopHand(){
-  var info = topSeatInfo();
-  var seat = info.seat;
-  var label = SEAT_NAMES[seat] + "家" + (seat === 0 ? "（搭檔）" : "");
-  $("topLabel").textContent = label;
+  /* 北家固定坐上方；南北做莊且夢家亮牌後亮出北家手牌供使用者操作 */
+  var seat = 0;
+  var visible = !!(G.dummyExposed && G.contract && sideOf(G.declarer) === "NS");
+  $("topLabel").textContent = "北家（搭檔）";
   $("topRole").textContent = roleText(seat) +
     (isVulnerable(sideOf(seat), G.vul) ? " · 有身價" : "");
   $("topCount").textContent = "剩 " + G.hands[seat].length + " 張";
   $("topTurnDot").className = "turndot" +
     ((G.phase === "bidding" || G.phase === "play") && G.turn === seat && !G.busy ? " on" : "");
-  var clickable = seat === 0 && G.contract && sideOf(G.declarer) === "NS";
-  renderHand($("topHand"), seat, info.visible, clickable);
+  var clickable = !!(G.contract && sideOf(G.declarer) === "NS");
+  renderHand($("topHand"), seat, visible, clickable);
 }
 function renderSouthHand(){
   $("southRole").textContent = roleText(2) +
@@ -2526,6 +2774,7 @@ function renderHand(el, seat, visible, clickable){
   });
 }
 function renderBadge(seat, el){
+  /* 東 / 西家固定坐左右兩側；夢家亮牌時在該側攤開手牌 */
   var turn = (G.phase === "bidding" || G.phase === "play") && G.turn === seat && !G.busy;
   el.className = "seatbadge" + (turn ? " turn" : "");
   var tags = "";
@@ -2533,15 +2782,33 @@ function renderBadge(seat, el){
   if (isVulnerable(sideOf(seat), G.vul)) tags += '<span class="vulTag">有身價</span>';
   el.innerHTML = '<span class="who">' + SEAT_NAMES[seat] + '家</span>' +
     '<span class="role">' + roleText(seat) + "</span>" +
-    '<span class="cnt">剩 ' + G.hands[seat].length + " 張</span>" + tags;
+    '<span class="cnt">剩 ' + G.hands[seat].length + " 張</span>" +
+    '<span class="tags">' + tags + "</span>" +
+    '<div class="sideFan" aria-hidden="true"></div>';
+  var fan = el.querySelector(".sideFan");
+  var hand = G.hands[seat], n = hand.length;
+  var visible = !!(G.dummyExposed && G.dummy === seat);
+  hand.forEach(function(card, i){
+    var node = document.createElement("div");
+    if (visible){
+      node.className = "card s" + card.s;
+      node.innerHTML = '<span class="rs"><span>' + rankTxt(card.r) + '</span><span class="su">' +
+        SUIT_SYM[card.s] + '</span></span><span class="big">' + SUIT_SYM[card.s] + "</span>";
+    } else {
+      node.className = "card back";
+    }
+    node.style.top = n > 1
+      ? "calc(" + i + " * (100% - 94px) / " + (n - 1) + ")"
+      : "calc(50% - 47px)";
+    node.style.zIndex = i;
+    fan.appendChild(node);
+  });
 }
 
 function renderCenter(){
+  /* 叫牌紀錄常駐側邊欄，中央牌桌同時顯示四家位置 / 本墩牌 */
   var bidding = G.phase === "bidding" || G.phase === "passedout";
-  $("bidTableWrap").style.display = bidding ? "block" : "none";
-  $("trickArea").style.display = bidding ? "none" : "block";
-
-  if (bidding){
+  {
     var order = [3, 0, 1, 2]; /* 西 北 東 南 */
     var html = '<table class="bids"><tr>' +
       order.map(function(s){
@@ -2573,7 +2840,8 @@ function renderCenter(){
       ? "目前最高叫品 <b>" + last.level + strainHtml(last.strain) + "</b>（" +
         SEAT_NAMES[last.seat] + "家）"
       : "尚未有人開叫";
-  } else {
+  }
+  {
     var slots = {0: $("slotN"), 1: $("slotE"), 2: $("slotS"), 3: $("slotW")};
     [0,1,2,3].forEach(function(seat){
       var slot = slots[seat];
@@ -2590,11 +2858,15 @@ function renderCenter(){
       }
     });
     var trickNo = G.tricksWon.NS + G.tricksWon.EW + (G.phase === "done" ? 0 : 1);
-    $("trickMid").innerHTML = G.phase === "done"
+    $("trickMid").innerHTML = bidding
+      ? "<b>叫牌中</b><br>輪到" + SEAT_NAMES[G.turn] + "家"
+      : G.phase === "done"
       ? "<b>本副結束</b>"
       : "第 <b>" + trickNo + "</b> 墩<br>" +
         (G.contract.strain === 4 ? "無王" : "王牌 " + strainHtml(G.contract.strain));
-    if (G.lastTrick){
+    if (bidding){
+      /* centerFoot 已顯示目前最高叫品 */
+    } else if (G.lastTrick){
       $("centerFoot").innerHTML = "上一墩：" +
         G.lastTrick.cards.map(function(t){
           return SEAT_NAMES[t.seat] + cardTxt(t.card);

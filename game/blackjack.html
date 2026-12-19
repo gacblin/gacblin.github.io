@@ -15,68 +15,103 @@
     color: #f3ecd9;
     background:
       radial-gradient(120% 90% at 50% 0%, #1d7a4a 0%, #14603a 45%, #0b4227 100%);
-    overflow: hidden;
+    overflow: auto;
   }
   button { font-family: inherit; cursor: pointer; }
   button:disabled { opacity: .38; cursor: default; }
 
   #app {
-    height: 100dvh;
-    max-width: 560px;
+    min-height: 100dvh;
+    max-width: 1320px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    padding: 6px 12px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    padding: 10px 22px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
   }
+  /* desktop-first: big table left, control sidebar right */
+  #layout {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px;
+    align-items: stretch;
+  }
+  #table {
+    display: flex; flex-direction: column; min-height: 0;
+    background: radial-gradient(90% 80% at 50% 42%, rgba(255,255,255,.10), rgba(0,0,0,.16) 78%);
+    border: 2px solid rgba(255,233,168,.35);
+    border-radius: 28px;
+    box-shadow: inset 0 0 0 10px rgba(0,0,0,.14), 0 14px 36px rgba(0,0,0,.35);
+    padding: 18px 24px 14px;
+  }
+  #sidebar {
+    display: flex; flex-direction: column; gap: 14px; min-height: 0;
+    background: rgba(0,0,0,.28);
+    border: 1px solid rgba(255,233,168,.30);
+    border-radius: 22px; padding: 18px;
+  }
+  #sidebar h2 { margin: 0; font-size: 16px; letter-spacing: .22em; color: #ffe9a8; }
+  #shortcuts { font-size: 13.5px; line-height: 1.9; color: #d9ecd9; margin-top: auto; }
+  #shortcuts kbd {
+    display: inline-block; min-width: 24px; text-align: center;
+    background: #fdfaf0; color: #233026; border-radius: 6px; padding: 0 6px;
+    font-family: inherit; font-weight: 800; font-size: 12.5px;
+    box-shadow: 0 2px 0 rgba(0,0,0,.45); margin-right: 2px;
+  }
+  button { transition: filter .12s ease, transform .12s ease, background .12s ease; }
+  button:hover:not(:disabled) { filter: brightness(1.10); }
+  button:focus-visible, a:focus-visible, input:focus-visible {
+    outline: 3px solid #ffd968; outline-offset: 2px;
+  }
+  #backLink:hover { color: #fff; text-decoration: underline; }
 
   /* ---------- header ---------- */
   header {
     display: flex; align-items: center; justify-content: space-between;
-    min-height: 40px; flex: none;
+    min-height: 52px; flex: none;
   }
   #backLink {
-    color: #ffe9a8; text-decoration: none; font-size: 15px; font-weight: 700;
+    color: #ffe9a8; text-decoration: none; font-size: 16px; font-weight: 700;
     padding: 9px 10px 9px 2px; min-height: 38px; display: inline-flex; align-items: center;
   }
   header h1 {
-    margin: 0; font-size: 21px; letter-spacing: .18em; text-indent: .18em;
+    margin: 0; font-size: 30px; letter-spacing: .18em; text-indent: .18em;
     color: #ffe9a8; text-shadow: 0 2px 6px rgba(0,0,0,.45);
   }
+  #rulesBtn:hover { background: rgba(0,0,0,.5); }
   #rulesBtn {
     background: rgba(0,0,0,.28); color: #ffe9a8; border: 1.5px solid rgba(255,233,168,.55);
-    border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 700; min-height: 38px;
+    border-radius: 999px; padding: 9px 20px; font-size: 15px; font-weight: 700; min-height: 38px;
   }
 
   /* ---------- stats ---------- */
   #stats {
-    flex: none; display: flex; gap: 8px; margin-top: 2px;
+    flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   }
   .stat {
     flex: 1; background: rgba(0,0,0,.30); border: 1px solid rgba(255,233,168,.28);
-    border-radius: 12px; padding: 5px 6px; text-align: center; line-height: 1.25;
+    border-radius: 14px; padding: 10px 8px; text-align: center; line-height: 1.25;
   }
-  .stat .k { font-size: 11px; color: #cfe6d4; letter-spacing: .15em; }
-  .stat .v { font-size: 18px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
+  .stat .k { font-size: 12.5px; color: #cfe6d4; letter-spacing: .15em; }
+  .stat .v { font-size: 26px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; }
   .stat .v.gold { color: #ffd968; }
-  #record { font-size: 13px; padding-top: 3px; }
+  #record { font-size: 20px; padding-top: 3px; }
 
   /* ---------- table zones ---------- */
   .zone { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
   .zoneLabel {
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    font-size: 14px; font-weight: 700; letter-spacing: .25em; color: #e8f3e4; margin-bottom: 4px;
+    font-size: 18px; font-weight: 700; letter-spacing: .3em; color: #e8f3e4; margin-bottom: 4px;
   }
   .pts {
     letter-spacing: 0; background: #0a3520; border: 1.5px solid #ffd968; color: #ffd968;
-    border-radius: 999px; padding: 1px 12px; font-size: 15px; font-weight: 800;
-    font-variant-numeric: tabular-nums; min-width: 52px; text-align: center;
+    border-radius: 999px; padding: 3px 16px; font-size: 18px; font-weight: 800;
+    font-variant-numeric: tabular-nums; min-width: 64px; text-align: center;
   }
   .pts.bust { border-color: #ff8a7a; color: #ff8a7a; }
   .pts.bj { background: #ffd968; color: #5a3d00; }
 
   .cards { display: flex; justify-content: center; align-items: center; min-height: calc(var(--cw) * 1.4); }
-  :root { --cw: clamp(50px, 15.5vw, 78px); }
-  @media (max-height: 640px) { :root { --cw: clamp(44px, 13vw, 62px); } }
+  :root { --cw: clamp(78px, 8.2vw, 116px); }
+  @media (max-height: 760px) and (min-width: 901px) { :root { --cw: clamp(64px, 7vw, 92px); } }
 
   .card {
     width: var(--cw); height: calc(var(--cw) * 1.4); flex: none;
@@ -104,6 +139,11 @@
       repeating-linear-gradient(45deg, #8e1f2f 0 6px, #a5263a 6px 12px);
     box-shadow: 0 3px 8px rgba(0,0,0,.45), inset 0 0 0 4px #f6f0dd, inset 0 0 0 5.5px rgba(0,0,0,.25);
   }
+  @media (hover: hover) {
+    .card:hover { transform: translateY(-6px); }
+    .chipBtn:hover:not(:disabled) { transform: translateY(-3px) scale(1.05); }
+  }
+  .card { transition: transform .14s ease; }
   @keyframes dealIn {
     from { transform: translateY(-16px) rotate(-3deg); opacity: 0; }
     to { transform: none; opacity: 1; }
@@ -124,9 +164,9 @@
   .hand.active { border-color: #ffd968; background: rgba(255,217,104,.10); }
   .hand.done { opacity: .82; }
   .hand .cards { min-height: calc(var(--cw) * 1.4); }
-  #hands.multi { --cw: clamp(40px, 11.5vw, 58px); }
-  #hands.multi4 { --cw: clamp(34px, 9.5vw, 48px); }
-  .handInfo { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+  #hands.multi { --cw: clamp(62px, 6.4vw, 88px); }
+  #hands.multi4 { --cw: clamp(52px, 5.2vw, 72px); }
+  .handInfo { display: flex; align-items: center; gap: 8px; font-size: 15.5px; font-weight: 700; }
   .handBet { color: #ffe9a8; font-variant-numeric: tabular-nums; }
   .handResult { font-weight: 900; }
   .handResult.win { color: #8dffb0; }
@@ -135,8 +175,8 @@
 
   /* ---------- message ---------- */
   #message {
-    flex: none; min-height: 46px; display: flex; align-items: center; justify-content: center;
-    text-align: center; font-size: 16.5px; font-weight: 800; line-height: 1.35;
+    flex: none; min-height: 64px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 20px; font-weight: 800; line-height: 1.35;
     color: #fff; text-shadow: 0 2px 5px rgba(0,0,0,.5); padding: 2px 6px;
   }
   #message .gold { color: #ffd968; }
@@ -144,13 +184,13 @@
   #message .good { color: #8dffb0; }
 
   /* ---------- controls ---------- */
-  #controls { flex: none; min-height: 122px; display: flex; flex-direction: column; justify-content: flex-end; gap: 8px; }
-  .row { display: flex; gap: 8px; align-items: stretch; }
+  #controls { flex: none; display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: stretch; }
   .row > button { flex: 1; }
 
   .bigBtn {
-    border: none; border-radius: 14px; min-height: 56px;
-    font-size: 19px; font-weight: 900; letter-spacing: .12em;
+    border: none; border-radius: 16px; min-height: 64px;
+    font-size: 21px; font-weight: 900; letter-spacing: .12em;
     box-shadow: 0 4px 0 rgba(0,0,0,.35);
   }
   .bigBtn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
@@ -159,19 +199,19 @@
   .btnDeal { background: linear-gradient(#ff7a59, #e04a26); color: #fff; }
   .btnSub {
     border: 1.5px solid rgba(255,233,168,.6); background: rgba(0,0,0,.30); color: #ffe9a8;
-    border-radius: 12px; min-height: 46px; font-size: 15.5px; font-weight: 800;
+    border-radius: 12px; min-height: 54px; font-size: 16.5px; font-weight: 800;
   }
   .btnSub:active:not(:disabled) { background: rgba(0,0,0,.5); }
 
   /* betting */
   #betLine { display: flex; align-items: center; gap: 8px; }
   #betDisplay {
-    flex: 1; text-align: center; font-size: 15px; font-weight: 700; color: #e8f3e4;
+    flex: 1; text-align: center; font-size: 16px; font-weight: 700; color: #e8f3e4;
   }
-  #betDisplay b { font-size: 24px; color: #ffd968; font-variant-numeric: tabular-nums; }
+  #betDisplay b { font-size: 32px; color: #ffd968; font-variant-numeric: tabular-nums; }
   .chipBtn {
-    flex: 1; min-height: 54px; border-radius: 999px; border: 3px dashed rgba(255,255,255,.85);
-    font-size: 16px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5);
+    flex: 1 1 60px; min-height: 68px; border-radius: 999px; border: 3px dashed rgba(255,255,255,.85);
+    font-size: 17px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.5);
     box-shadow: 0 3px 0 rgba(0,0,0,.35);
   }
   .chipBtn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
@@ -179,14 +219,14 @@
   .chip100 { background: #2c2c34; } .chip500 { background: #7a3fa0; }
   #customWrap { display: flex; gap: 6px; align-items: stretch; }
   #customBet {
-    width: 96px; border-radius: 12px; border: 1.5px solid rgba(255,233,168,.6);
+    flex: 1; min-width: 110px; border-radius: 12px; border: 1.5px solid rgba(255,233,168,.6);
     background: rgba(0,0,0,.35); color: #fff; font-size: 16px; font-weight: 700;
-    padding: 0 10px; min-height: 46px; font-variant-numeric: tabular-nums;
+    padding: 0 10px; min-height: 54px; font-variant-numeric: tabular-nums;
   }
   #customBet::placeholder { color: rgba(255,255,255,.5); font-weight: 400; font-size: 14px; }
   .smallBtn {
     border: 1.5px solid rgba(255,233,168,.6); background: rgba(0,0,0,.30); color: #ffe9a8;
-    border-radius: 12px; min-height: 46px; padding: 0 14px; font-size: 15px; font-weight: 800;
+    border-radius: 12px; min-height: 54px; padding: 0 16px; font-size: 15.5px; flex: 1; font-weight: 800;
   }
 
   /* ---------- rules overlay ---------- */
@@ -208,6 +248,32 @@
     width: 100%; margin-top: 14px; min-height: 50px; border: none; border-radius: 12px;
     background: #14603a; color: #fff; font-size: 16px; font-weight: 800;
   }
+  /* ---------- phone fallback ---------- */
+  @media (max-width: 900px) {
+    #app { padding: 6px 12px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+    #layout { grid-template-columns: 1fr; gap: 10px; flex: none; }
+    #table { padding: 10px 8px 6px; border-radius: 20px; min-height: 470px; }
+    .zone { flex: 1 0 auto; min-height: 168px; }
+    #sidebar { padding: 12px; gap: 10px; }
+    #sidebar h2, #shortcuts { display: none; }
+    #stats { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .stat { padding: 5px 4px; }
+    .stat .k { font-size: 11px; }
+    .stat .v { font-size: 17px; }
+    #record { font-size: 13px; }
+    header { min-height: 42px; }
+    header h1 { font-size: 22px; }
+    :root { --cw: clamp(50px, 15.5vw, 78px); }
+    #hands.multi { --cw: clamp(40px, 11.5vw, 58px); }
+    #hands.multi4 { --cw: clamp(34px, 9.5vw, 48px); }
+    .zoneLabel { font-size: 14px; }
+    .pts { font-size: 15px; padding: 1px 12px; min-width: 52px; }
+    #message { min-height: 46px; font-size: 16.5px; }
+    .bigBtn { min-height: 56px; font-size: 19px; }
+    .chipBtn { min-height: 54px; }
+    .handInfo { font-size: 13px; }
+  }
+  @media (max-height: 640px) and (max-width: 900px) { :root { --cw: clamp(44px, 13vw, 62px); } }
   @media (prefers-reduced-motion: reduce) {
     .card { animation: none; }
   }
@@ -221,26 +287,37 @@
     <button id="rulesBtn" type="button">說明</button>
   </header>
 
-  <div id="stats">
-    <div class="stat"><div class="k">籌碼</div><div class="v gold" id="chipsVal">1000</div></div>
-    <div class="stat"><div class="k">本局下注</div><div class="v" id="betVal">0</div></div>
-    <div class="stat"><div class="k">戰績 勝-負-和</div><div class="v" id="record">0 · 0 · 0</div></div>
-    <div class="stat"><div class="k">牌靴剩餘</div><div class="v" id="shoeVal">312</div></div>
+  <div id="layout">
+    <main id="table">
+      <section class="zone" aria-label="莊家">
+        <div class="zoneLabel">莊家 <span class="pts" id="dealerPts" hidden></span></div>
+        <div class="cards" id="dealerCards"><div class="emptySlot">莊家</div></div>
+      </section>
+
+      <div id="message" role="status" aria-live="polite"></div>
+
+      <section class="zone" aria-label="玩家">
+        <div class="zoneLabel">你 <span id="turnHint"></span></div>
+        <div id="hands"><div class="emptySlot">你的牌</div></div>
+      </section>
+    </main>
+
+    <aside id="sidebar">
+      <h2>牌局資訊</h2>
+      <div id="stats">
+        <div class="stat"><div class="k">籌碼</div><div class="v gold" id="chipsVal">1000</div></div>
+        <div class="stat"><div class="k">本局下注</div><div class="v" id="betVal">0</div></div>
+        <div class="stat"><div class="k">戰績 勝-負-和</div><div class="v" id="record">0 · 0 · 0</div></div>
+        <div class="stat"><div class="k">牌靴剩餘</div><div class="v" id="shoeVal">312</div></div>
+      </div>
+      <div id="controls"></div>
+      <div id="shortcuts">
+        鍵盤快捷鍵<br>
+        <kbd>H</kbd>要牌 <kbd>S</kbd>停牌 <kbd>D</kbd>加倍 <kbd>P</kbd>分牌 <kbd>U</kbd>投降<br>
+        <kbd>Enter</kbd>發牌／再來一局 <kbd>Y</kbd>買保險 <kbd>N</kbd>不買
+      </div>
+    </aside>
   </div>
-
-  <section class="zone" aria-label="莊家">
-    <div class="zoneLabel">莊家 <span class="pts" id="dealerPts" hidden></span></div>
-    <div class="cards" id="dealerCards"><div class="emptySlot">莊家</div></div>
-  </section>
-
-  <div id="message" role="status" aria-live="polite"></div>
-
-  <section class="zone" aria-label="玩家">
-    <div class="zoneLabel">你 <span id="turnHint"></span></div>
-    <div id="hands"><div class="emptySlot">你的牌</div></div>
-  </section>
-
-  <div id="controls"></div>
 </div>
 
 <div id="rulesOverlay" role="dialog" aria-modal="true" aria-label="遊戲說明">
@@ -266,6 +343,8 @@
     </ul>
     <h3>牌靴</h3>
     <p>使用 6 副牌洗成的牌靴，剩不到四分之一時在下一局前重新洗牌。</p>
+    <h3>鍵盤快捷鍵（電腦）</h3>
+    <p>H 要牌、S 停牌、D 加倍、P 分牌、U 投降；Enter 發牌／再來一局；莊家明牌 A 時 Y 買保險、N 不買；Esc 關閉說明。</p>
     <button id="closeRules" type="button">關閉</button>
   </div>
 </div>
@@ -785,6 +864,31 @@ function insuranceReturn(insuranceBet, dealerCards) {
   });
   $('rulesOverlay').addEventListener('click', function (e) {
     if (e.target === this) this.classList.remove('open');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    var overlayOpen = $('rulesOverlay').classList.contains('open');
+    if (e.key === 'Escape') { $('rulesOverlay').classList.remove('open'); return; }
+    if (overlayOpen) return;
+    var k = e.key.toLowerCase();
+    if (phase === 'playing') {
+      if (k === 'h') hit();
+      else if (k === 's') stand();
+      else if (k === 'd') doubleDown();
+      else if (k === 'p') split();
+      else if (k === 'u') surrender();
+    } else if (phase === 'insurance') {
+      if (k === 'y') decideInsurance(true);
+      else if (k === 'n') decideInsurance(false);
+    } else if (phase === 'betting' && e.key === 'Enter') {
+      if (chips < MIN_BET) { /* use button to rebuy */ }
+      else if (betAmount >= MIN_BET && betAmount <= chips) startRound(betAmount);
+    } else if (phase === 'settled' && e.key === 'Enter') {
+      if (chips >= MIN_BET) startRound(Math.min(lastBet, chips));
+    }
   });
 
   setMessage('選擇下注額，點「發牌」開始<br>Blackjack 賠 3:2，莊家 17 點停牌');

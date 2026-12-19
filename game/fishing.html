@@ -29,8 +29,8 @@
     font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
     height:100dvh; overflow:hidden;
     display:flex; flex-direction:column;
-    padding:6px 8px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
-    max-width:760px; margin-inline:auto; width:100%;
+    padding:10px 18px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    max-width:1440px; margin-inline:auto; width:100%;
   }
   button{font:inherit; cursor:pointer}
   /* ---------- header ---------- */
@@ -48,107 +48,230 @@
     border:1.5px solid var(--line); background:var(--btn); color:var(--btn-ink);
     font-size:14px; font-weight:700;
   }
-  /* ---------- scoreboard ---------- */
-  #scores{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin:6px 0}
-  .chip{
-    background:var(--chip-bg); border:1.5px solid var(--line); border-radius:12px;
-    padding:5px 6px 6px; text-align:center; line-height:1.25; min-width:0;
+
+  /* ---------- message ---------- */
+  #msg{
+    margin:6px auto 8px; width:min(980px,100%); background:var(--msg-bg); border:1.5px solid var(--line); border-radius:12px;
+    padding:7px 16px; font-size:16px; font-weight:700; line-height:1.35;
+    min-height:46px; display:flex; align-items:center; justify-content:center; text-align:center;
   }
-  .chip.on{background:var(--chip-on); border-color:var(--gold); box-shadow:0 0 0 1.5px var(--gold) inset}
-  .chip .nm{font-weight:800; font-size:14px; white-space:nowrap}
-  .chip .sc{font-size:17px; font-weight:800}
-  .chip .sc small{font-size:11px; font-weight:600; opacity:.7}
-  .chip .sub{font-size:11px; opacity:.85; white-space:nowrap}
-  .chip .sub .rh{color:var(--red); font-weight:800}
-  /* ---------- felt / table ---------- */
+  #msg .warn{color:var(--red)}
+  /* ---------- arena: four seats around the table ---------- */
+  #arena{
+    flex:1; min-height:0; display:grid; gap:12px;
+    grid-template-columns:210px minmax(0,1fr) 210px;
+    grid-template-rows:auto minmax(0,1fr) auto;
+    grid-template-areas:". top ." "left center right" "bottom bottom bottom";
+  }
+  .seat{
+    background:var(--panel); border:2px solid var(--line); border-radius:18px;
+    padding:12px 14px; min-width:0; min-height:0;
+    transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .seat.on{border-color:var(--gold); background:var(--chip-on); box-shadow:0 0 0 2px var(--gold), 0 8px 24px rgba(0,0,0,.18)}
+  .seat-top{grid-area:top; display:flex; align-items:center; justify-content:center; gap:26px; padding-block:10px}
+  .seat-left{grid-area:left}
+  .seat-right{grid-area:right}
+  .seat-left,.seat-right{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center}
+  .seat-bottom{grid-area:bottom; display:grid; grid-template-columns:200px minmax(0,1fr) 190px; align-items:center; gap:18px; padding:12px 18px}
+  .seatHead{display:flex; align-items:center; gap:10px; min-width:0}
+  .seat-left .seatHead,.seat-right .seatHead{flex-direction:column; gap:6px}
+  .avatar{
+    width:46px; height:46px; flex:none; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    background:var(--felt); color:#ffe9a8; font-size:21px; font-weight:900; border:2.5px solid var(--gold);
+  }
+  .seat.on .avatar{background:var(--gold); color:var(--gold-ink)}
+  .seat .nm{font-weight:900; font-size:18px; white-space:nowrap}
+  .turnTag{display:none; font-size:12px; font-weight:900; color:var(--gold-ink); background:var(--gold);
+    border-radius:999px; padding:2px 9px; margin-top:3px; text-align:center}
+  .seat.on .turnTag{display:inline-block}
+  .seatScore{font-size:26px; font-weight:900; line-height:1.15; white-space:nowrap; text-align:center}
+  .seatScore small{font-size:13px; font-weight:700; opacity:.7}
+  .seatScore .cum{display:block; font-size:13px; font-weight:700; opacity:.8}
+  .capInfo{display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:700; line-height:1.4; white-space:nowrap}
+  .capInfo .rh{color:var(--red); font-weight:900}
+  .capText{display:flex; flex-direction:column}
+  .capPile{
+    width:30px; height:42px; flex:none; border-radius:5px; position:relative;
+    background:#fffdf8; border:1.5px solid #c9c2ae; color:var(--red);
+    display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:900;
+    box-shadow:3px 3px 0 rgba(0,0,0,.18), 6px 6px 0 rgba(0,0,0,.10);
+  }
+  .backs{display:flex; align-items:center; justify-content:center}
+  .backs .back{
+    width:38px; height:54px; border-radius:6px; flex:none;
+    background:repeating-linear-gradient(45deg,#8c1f28 0 6px,#a52833 6px 12px);
+    border:2px solid #fff; box-shadow:0 2px 5px rgba(0,0,0,.3);
+  }
+  .backs-h .back + .back{margin-left:-16px}
+  .backs-v{flex-direction:column}
+  .backs-v .back{width:46px; height:64px}
+  .backs-v .back + .back{margin-top:-38px}
+  .handCount{font-size:13px; font-weight:800; opacity:.85; white-space:nowrap}
+  .seat-top .backWrap,.seat-left .backWrap,.seat-right .backWrap{display:flex; flex-direction:column; align-items:center; gap:5px}
+  /* ---------- felt / centre table ---------- */
   #felt{
-    flex:1; min-height:0; border-radius:18px; position:relative;
-    background:radial-gradient(ellipse at 50% 38%, var(--felt) 0%, var(--felt2) 78%);
-    border:3px solid #6d4c26; box-shadow:inset 0 0 0 2px var(--felt-line), inset 0 10px 30px rgba(0,0,0,.25);
-    display:flex; flex-direction:column; padding:8px 10px;
+    grid-area:center; min-height:0; min-width:0; border-radius:26px; position:relative;
+    background:radial-gradient(ellipse at 50% 38%, var(--felt) 0%, var(--felt2) 80%);
+    border:5px solid #6d4c26; box-shadow:inset 0 0 0 2px var(--felt-line), inset 0 12px 34px rgba(0,0,0,.28), 0 10px 28px rgba(0,0,0,.18);
+    display:flex; flex-direction:column; padding:14px 18px;
   }
-  #feltTop{display:flex; align-items:flex-start; gap:12px; min-height:76px}
-  .pileWrap{text-align:center; color:#fff; font-size:12px; font-weight:700}
+  #feltTop{display:flex; align-items:flex-start; gap:16px; min-height:92px}
+  .pileWrap{text-align:center; color:#fff; font-size:13px; font-weight:700}
   .pile{
-    width:46px; height:64px; border-radius:7px; margin:0 auto 2px; position:relative;
+    width:54px; height:76px; border-radius:8px; margin:0 auto 3px; position:relative;
     background:repeating-linear-gradient(45deg,#8c1f28 0 6px,#a52833 6px 12px);
     border:2.5px solid #fff; box-shadow:2px 2px 0 rgba(0,0,0,.35), 4px 4px 0 rgba(0,0,0,.18);
     display:flex; align-items:center; justify-content:center;
-    color:#ffe9a8; font-size:19px; font-weight:900; text-shadow:0 1px 2px rgba(0,0,0,.6);
+    color:#ffe9a8; font-size:22px; font-weight:900; text-shadow:0 1px 2px rgba(0,0,0,.6);
   }
   .pile.empty{background:rgba(255,255,255,.12); border-style:dashed; box-shadow:none; color:rgba(255,255,255,.6)}
-  #playSlot{flex:1; display:flex; flex-direction:column; align-items:center; gap:2px; min-height:76px}
-  #playLabel{color:#ffe9a8; font-size:13px; font-weight:800; min-height:18px; text-shadow:0 1px 2px rgba(0,0,0,.5); text-align:center}
-  #playCard{height:56px; display:flex; align-items:center}
-  #turnInfo{color:#fff; font-size:12.5px; font-weight:700; text-align:right; line-height:1.5; min-width:64px; text-shadow:0 1px 2px rgba(0,0,0,.5)}
+  #playSlot{flex:1; display:flex; flex-direction:column; align-items:center; gap:3px; min-height:92px}
+  #playLabel{color:#ffe9a8; font-size:15px; font-weight:800; min-height:20px; text-shadow:0 1px 2px rgba(0,0,0,.5); text-align:center}
+  #playCard{height:66px; display:flex; align-items:center}
+  #turnInfo{color:#fff; font-size:14px; font-weight:700; text-align:right; line-height:1.5; min-width:76px; text-shadow:0 1px 2px rgba(0,0,0,.5)}
   #tableCards{
     flex:1; min-height:0; display:flex; flex-wrap:wrap; align-content:center; justify-content:center;
-    gap:7px; padding:4px 2px; overflow:hidden;
+    gap:10px; padding:6px 4px; overflow:hidden;
   }
-  #tableCards .emptyNote{color:rgba(255,255,255,.75); font-size:15px; font-weight:700}
+  #tableCards .emptyNote{color:rgba(255,255,255,.75); font-size:17px; font-weight:700}
   /* ---------- cards ---------- */
   .card{
-    position:relative; background:#fffdf8; border:1.5px solid #c9c2ae; border-radius:8px;
-    box-shadow:0 2px 5px rgba(0,0,0,.28); padding:0; flex:none;
+    position:relative; background:#fffdf8; border:1.5px solid #c9c2ae; border-radius:9px;
+    box-shadow:0 2px 6px rgba(0,0,0,.28); padding:0; flex:none;
     font-family:Georgia,"Times New Roman",serif;
   }
-  .card .corner{position:absolute; top:3px; left:5px; line-height:1.02; text-align:center; font-weight:800}
+  .card .corner{position:absolute; top:4px; left:6px; line-height:1.02; text-align:center; font-weight:800}
   .card .corner .rk{display:block}
   .card .corner .st{display:block}
   .card .pip{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; line-height:1}
   .card.red{color:var(--red)} .card.black{color:var(--black)}
   .card .pts{
-    position:absolute; top:-7px; right:-7px; z-index:2;
+    position:absolute; top:-8px; right:-8px; z-index:2;
     background:var(--gold); color:var(--gold-ink); border:1.5px solid #fff;
-    font-family:inherit; font-size:11px; font-weight:900; line-height:1;
-    padding:3px 5px; border-radius:999px; box-shadow:0 1px 3px rgba(0,0,0,.35);
+    font-family:inherit; font-size:12px; font-weight:900; line-height:1;
+    padding:3px 6px; border-radius:999px; box-shadow:0 1px 3px rgba(0,0,0,.35);
   }
-  .card.tcard{width:var(--tcw,60px); height:calc(var(--tcw,60px)*1.4)}
-  .card.tcard .corner{font-size:calc(var(--tcw,60px)*.30)}
-  .card.tcard .corner .st{font-size:calc(var(--tcw,60px)*.26)}
-  .card.tcard .pip{font-size:calc(var(--tcw,60px)*.62); padding-top:calc(var(--tcw,60px)*.18)}
-  .card.playcard{width:40px; height:56px}
-  .card.playcard .corner{font-size:13px}
-  .card.playcard .corner .st{font-size:11px}
-  .card.playcard .pip{font-size:26px; padding-top:9px}
+  .card .pts.spadeA{
+    background:#23272e; color:#ffe9a8; border-color:var(--gold);
+    font-size:14px; padding:4px 8px; top:-10px; right:-10px;
+    box-shadow:0 0 0 1.5px #23272e, 0 2px 6px rgba(0,0,0,.45);
+  }
+  .card.tcard{width:var(--tcw,72px); height:calc(var(--tcw,72px)*1.4)}
+  .card.tcard .corner{font-size:calc(var(--tcw,72px)*.30)}
+  .card.tcard .corner .st{font-size:calc(var(--tcw,72px)*.26)}
+  .card.tcard .pip{font-size:calc(var(--tcw,72px)*.62); padding-top:calc(var(--tcw,72px)*.18)}
+  .card.playcard{width:47px; height:66px}
+  .card.playcard .corner{font-size:15px}
+  .card.playcard .corner .st{font-size:13px}
+  .card.playcard .pip{font-size:30px; padding-top:10px}
   .card.matchable{outline:3px solid var(--gold); outline-offset:1px; animation:pulse 1s ease-in-out infinite; cursor:pointer}
   .card.hintpair{outline:3px solid #37c978; outline-offset:1px}
   .card.capturing{outline:3px solid #37c978; outline-offset:1px; transform:scale(1.07); z-index:3}
   .card.justIn{animation:pop .35s ease}
-  @keyframes pulse{0%,100%{box-shadow:0 0 0 2px rgba(232,169,28,.55),0 2px 5px rgba(0,0,0,.28)}50%{box-shadow:0 0 14px 5px rgba(232,169,28,.85),0 2px 5px rgba(0,0,0,.28)}}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 2px rgba(232,169,28,.55),0 2px 5px rgba(0,0,0,.28)}50%{box-shadow:0 0 16px 6px rgba(232,169,28,.85),0 2px 5px rgba(0,0,0,.28)}}
   @keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
   @media (prefers-reduced-motion: reduce){
     .card.matchable{animation:none}
     .card.justIn{animation:none}
   }
-  /* ---------- message ---------- */
-  #msg{
-    margin-top:7px; background:var(--msg-bg); border:1.5px solid var(--line); border-radius:12px;
-    padding:7px 12px; font-size:15px; font-weight:700; line-height:1.35;
-    min-height:52px; display:flex; align-items:center; justify-content:center; text-align:center;
-  }
-  #msg .warn{color:var(--red)}
-  /* ---------- hand & actions ---------- */
-  #handLabel{display:flex; justify-content:space-between; align-items:baseline; margin:7px 2px 4px; font-size:13.5px; font-weight:800}
-  #handLabel .tip{font-weight:600; opacity:.7; font-size:12.5px}
-  #hand{display:flex; gap:6px; justify-content:center}
-  .card.hcard{
-    width:min(calc((100% - 30px)/6), 72px); aspect-ratio:5/7; cursor:pointer;
-    transition:transform .15s ease;
-  }
-  .card.hcard .corner{font-size:clamp(15px,4.6vw,20px)}
-  .card.hcard .corner .st{font-size:clamp(13px,4vw,17px)}
-  .card.hcard .pip{font-size:clamp(28px,9vw,40px); padding-top:16%}
-  .card.hcard.sel{transform:translateY(-12px); outline:3px solid var(--gold); outline-offset:1px}
+  /* ---------- your hand & actions (bottom seat) ---------- */
+  #seat0info{display:flex; flex-direction:column; gap:9px; align-items:flex-start}
+  #handWrap{min-width:0}
+  #handLabel{display:flex; justify-content:center; gap:14px; align-items:baseline; margin:0 2px 6px; font-size:15px; font-weight:900}
+  #handLabel .tip{font-weight:600; opacity:.7; font-size:13px}
+  #hand{display:flex; gap:10px; justify-content:center; padding-top:14px; margin-top:-14px}
+  .card.hcard{width:92px; height:129px; cursor:pointer; transition:transform .15s ease, box-shadow .15s ease}
+  .card.hcard .corner{font-size:24px}
+  .card.hcard .corner .st{font-size:20px}
+  .card.hcard .pip{font-size:50px; padding-top:18%}
+  .card.hcard.sel{transform:translateY(-14px); outline:3px solid var(--gold); outline-offset:1px}
   .card.hcard.hintcard{outline:3px solid #37c978; outline-offset:1px}
-  #handSpace{height:12px}
-  #actions{display:flex; gap:8px; padding-bottom:6px}
+  #actions{display:flex; flex-direction:column; gap:10px}
   .abtn{
-    flex:1; min-height:48px; border-radius:14px; font-size:17px; font-weight:800;
+    min-height:54px; border-radius:14px; font-size:18px; font-weight:800; padding:8px 14px;
     border:1.5px solid var(--line); background:var(--btn); color:var(--btn-ink);
+    transition:transform .12s ease, filter .12s ease;
   }
   .abtn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
   .abtn:disabled{opacity:.42; cursor:default}
+  @media (hover:hover){
+    .card.hcard:hover{transform:translateY(-9px); box-shadow:0 10px 20px rgba(0,0,0,.3)}
+    .card.hcard.sel:hover{transform:translateY(-14px)}
+    .card.tcard.matchable:hover{transform:scale(1.07)}
+    .abtn:not(:disabled):hover,.hbtn:hover,header a.home:hover{filter:brightness(1.07); transform:translateY(-1px)}
+  }
+  /* ---------- medium screens ---------- */
+  @media (max-width:1100px){
+    #arena{grid-template-columns:168px minmax(0,1fr) 168px; gap:10px}
+    .seat-bottom{grid-template-columns:158px minmax(0,1fr) 152px; gap:12px; padding:10px 14px}
+    .card.hcard{width:74px; height:104px}
+    .card.hcard .corner{font-size:20px} .card.hcard .corner .st{font-size:17px}
+    .card.hcard .pip{font-size:40px}
+    .seat .nm{font-size:16px} .seatScore{font-size:22px}
+    .backs-v .back{width:40px; height:56px} .backs-v .back + .back{margin-top:-34px}
+  }
+  /* ---------- phones: same table, compact seats ---------- */
+  @media (max-width:680px){
+    body{padding:6px 7px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))}
+    header{gap:6px; min-height:36px}
+    header a.home{font-size:13px; padding:6px 8px; min-height:32px}
+    header h1{font-size:17px; letter-spacing:1px}
+    header .round{font-size:12px}
+    .hbtn{min-height:32px; padding:5px 9px; font-size:13px}
+    #msg{font-size:13.5px; min-height:40px; margin:5px auto 6px; padding:5px 9px}
+    #arena{grid-template-columns:62px minmax(0,1fr) 62px; gap:6px;
+      grid-template-areas:"top top top" "left center right" "bottom bottom bottom"}
+    .seat{border-radius:12px; padding:7px 5px; overflow:hidden}
+    .cpuTag{display:none}
+    .seat-top{gap:8px; padding:6px 10px; justify-content:space-between; flex-wrap:nowrap}
+    .seat-left,.seat-right{gap:6px; justify-content:center; padding-top:8px}
+    .avatar{width:30px; height:30px; font-size:15px; border-width:2px}
+    .seat .nm{font-size:12.5px}
+    .seat-left .nm,.seat-right .nm{white-space:normal; text-align:center; line-height:1.25}
+    .turnTag{font-size:10px; padding:1px 6px}
+    .seatScore{font-size:16px}
+    .seatScore small{font-size:10px}
+    .seatScore .cum{font-size:10.5px}
+    .capInfo{font-size:10.5px; gap:4px; white-space:nowrap; justify-content:center; line-height:1.35; flex:none}
+    .seat-left .capInfo,.seat-right .capInfo{flex-direction:column; gap:3px}
+    .capPile{width:20px; height:28px; font-size:11px; box-shadow:2px 2px 0 rgba(0,0,0,.18)}
+    .backs .back{width:24px; height:34px; border-width:1.5px}
+    .backs-h .back + .back{margin-left:-11px}
+    .backs-v .back{width:28px; height:38px}
+    .backs-v .back + .back{margin-top:-28px}
+    .handCount{font-size:10.5px}
+    #felt{border-width:3px; border-radius:16px; padding:7px 8px}
+    #feltTop{min-height:64px; gap:8px}
+    .pile{width:38px; height:54px; font-size:16px}
+    .pileWrap{font-size:11px}
+    #playSlot{min-height:64px}
+    #playLabel{font-size:12px; min-height:16px}
+    #playCard{height:48px}
+    .card.playcard{width:34px; height:48px}
+    .card.playcard .corner{font-size:12px} .card.playcard .corner .st{font-size:10px}
+    .card.playcard .pip{font-size:22px; padding-top:8px}
+    #turnInfo{font-size:11.5px; min-width:48px}
+    #tableCards{gap:6px; padding:3px 1px}
+    .seat-bottom{display:flex; flex-direction:column; gap:5px; padding:8px 9px}
+    #seat0info{flex-direction:row; align-items:center; justify-content:space-between; width:100%; gap:6px}
+    #seat0info>*{flex:none}
+    #seat0info .seatHead{gap:7px}
+    #seat0info .seatScore{text-align:left}
+    #seat0info .seatScore .cum{display:inline; margin-left:6px}
+    #handWrap{width:100%}
+    #handLabel{font-size:13px; margin-bottom:3px}
+    #handLabel .tip{display:none}
+    #hand{gap:5px; padding-top:12px; margin-top:-12px}
+    .card.hcard{width:min(calc((100vw - 70px)/6),58px); height:auto; aspect-ratio:5/7}
+    .card.hcard .corner{font-size:15px; top:2px; left:4px}
+    .card.hcard .corner .st{font-size:13px}
+    .card.hcard .pip{font-size:28px}
+    .card.hcard.sel{transform:translateY(-10px)}
+    #actions{flex-direction:row; width:100%; gap:8px}
+    .abtn{flex:1; min-height:46px; font-size:16px}
+  }
+
   /* ---------- overlays ---------- */
   .overlay{
     position:fixed; inset:0; background:rgba(10,18,12,.62); z-index:20;
@@ -171,15 +294,8 @@
   table.settle tr.win td{background:var(--chip-on); font-weight:800}
   .capList{font-size:13.5px; line-height:1.5}
   .capList .r{color:var(--red); font-weight:800}
+  .capList .b{color:var(--ink); font-weight:900}
   .note{font-size:13.5px; opacity:.85; line-height:1.55}
-  @media (max-height:640px){
-    #feltTop{min-height:64px} #playSlot{min-height:64px} #playCard{height:48px}
-    .card.playcard{width:34px;height:48px}
-    .pile{width:40px;height:56px}
-    #msg{min-height:44px; font-size:14px}
-    .chip .sc{font-size:15px}
-    header h1{font-size:18px}
-  }
 </style>
 </head>
 <body>
@@ -192,38 +308,43 @@
   <button class="hbtn" id="restartBtn" type="button">重開</button>
 </header>
 
-<section id="scores" aria-label="四家分數"></section>
-
-<main id="felt">
-  <div id="feltTop">
-    <div class="pileWrap">
-      <div class="pile" id="deckPile">24</div>
-      牌堆
-    </div>
-    <div id="playSlot">
-      <div id="playLabel"></div>
-      <div id="playCard"></div>
-    </div>
-    <div id="turnInfo"></div>
-  </div>
-  <div id="tableCards" aria-label="桌面牌"></div>
-</main>
-
 <div id="msg" aria-live="polite">準備發牌…</div>
 
-<div id="handLabel"><span>你的手牌</span><span class="tip">點選手牌 → 點亮起的桌面牌吃下</span></div>
-<div id="handSpace"></div>
-<div id="hand" aria-label="你的手牌"></div>
-
-<div id="actions">
-  <button class="abtn primary" id="discardBtn" type="button" disabled>打出所選牌</button>
-  <button class="abtn" id="hintBtn" type="button">提示</button>
-</div>
+<main id="arena">
+  <section class="seat seat-top" id="seat2" aria-label="對家"></section>
+  <section class="seat seat-left" id="seat3" aria-label="左家"></section>
+  <section id="felt">
+    <div id="feltTop">
+      <div class="pileWrap">
+        <div class="pile" id="deckPile">24</div>
+        牌堆
+      </div>
+      <div id="playSlot">
+        <div id="playLabel"></div>
+        <div id="playCard"></div>
+      </div>
+      <div id="turnInfo"></div>
+    </div>
+    <div id="tableCards" aria-label="桌面牌"></div>
+  </section>
+  <section class="seat seat-right" id="seat1" aria-label="右家"></section>
+  <section class="seat seat-bottom" id="seat0" aria-label="你">
+    <div id="seat0info"></div>
+    <div id="handWrap">
+      <div id="handLabel"><span>你的手牌</span><span class="tip">點選手牌 → 點亮起的桌面牌吃下</span></div>
+      <div id="hand" aria-label="你的手牌"></div>
+    </div>
+    <div id="actions">
+      <button class="abtn primary" id="discardBtn" type="button" disabled>打出所選牌</button>
+      <button class="abtn" id="hintBtn" type="button">提示</button>
+    </div>
+  </section>
+</main>
 
 <div class="overlay" id="rulesOverlay" role="dialog" aria-modal="true" aria-label="遊戲說明">
   <div class="panel">
     <h2>撿紅點・玩法說明</h2>
-    <p>四個人玩（你 + 三位電腦），依序輪流：你 → 右家 → 對家 → 左家。每人發 6 張手牌，桌面先放 4 張，其餘 24 張是牌堆。每一局輪流換人先出。</p>
+    <p>四個人圍著牌桌玩：你在下方、右家在右邊、對家在上方、左家在左邊，依序輪流：你 → 右家 → 對家 → 左家。每人發 6 張手牌，桌面先放 4 張，其餘 24 張是牌堆。每一局輪流換人先出。</p>
     <p><b>配對規則</b></p>
     <ul>
       <li>A 到 9：與桌面牌點數相加等於 10 才能配對（A+9、2+8、3+7、4+6、5+5）。</li>
@@ -234,14 +355,17 @@
       <li>先用手牌：點選手牌，桌面能配對的牌會亮起，點它就吃下兩張；不想配或不能配，就把一張手牌打到桌面（再點一次所選牌，或按「打出所選牌」）。</li>
       <li>再翻牌堆一張：翻出的牌若能配對，必須選一張桌面牌吃下；不能配就留在桌面。</li>
     </ul>
-    <p><b>計分（共 100 分）</b></p>
+    <p><b>計分（整副牌共 240 分）</b></p>
     <ul>
+      <li>黑桃 A（♠A）：30 分，全場最高分的單張。</li>
       <li>紅 A（♥A、♦A）：每張 20 分。</li>
-      <li>紅 5、紅 9、紅 10：每張 10 分。</li>
-      <li>其他牌 0 分。有分的牌右上角有金色分數標記。</li>
+      <li>紅 K、紅 Q、紅 J、紅 9、紅 10：每張 10 分。</li>
+      <li>其餘紅牌依牌面數字：紅 2＝2 分、紅 3＝3 分、紅 4＝4 分、紅 5＝5 分、紅 6＝6 分、紅 7＝7 分、紅 8＝8 分。</li>
+      <li>梅花 A 與其他黑牌：0 分。</li>
+      <li>所有紅牌與黑桃 A 右上角都有分數標記（黑桃 A 是黑底金字「30」），一眼看得出每張值幾分。</li>
     </ul>
     <p>手牌與牌堆打完結算；桌面若還有剩牌，歸最後一位成功吃牌的人。分數累計，續玩下一局比總分。</p>
-    <p class="note">小訣竅：留著 9 等紅 A、留著 A 等紅 9、留著 10 等紅 10、留著 5 等紅 5；打出這些「鑰匙牌」等於幫下家開門。電腦也會這樣想，不會偷看你的手牌。</p>
+    <p class="note">小訣竅：留著 9 等黑桃 A（30 分）和紅 A（20 分），這是最賺的一吃；桌面有黑桃 A 時千萬別打出 9 送給下家。紅牌張張有分，棄牌時優先丟 0 分的黑牌。電腦也會這樣想，不會偷看你的手牌。</p>
     <div class="closeRow"><button class="abtn primary" id="rulesClose" type="button">知道了</button></div>
   </div>
 </div>
@@ -264,11 +388,13 @@ var SUIT_MARK = {S:"♠", H:"♥", D:"♦", C:"♣"};
 var RANK_LABEL = {1:"A",11:"J",12:"Q",13:"K"};
 function rankLabel(r){ return RANK_LABEL[r] || String(r); }
 function isRed(card){ return card.suit === "H" || card.suit === "D"; }
+/* 計分：黑桃A 30；紅A 20；紅K/Q/J/9/10 各10；其餘紅牌依牌面（2-8）；其他黑牌 0。總分 240 */
 function cardPoints(card){
+  if (card.suit === "S" && card.rank === 1) return 30;
   if (!isRed(card)) return 0;
   if (card.rank === 1) return 20;
-  if (card.rank === 5 || card.rank === 9 || card.rank === 10) return 10;
-  return 0;
+  if (card.rank >= 9) return 10; /* 紅9、10、J、Q、K */
+  return card.rank;              /* 紅2-8 依牌面數字 */
 }
 function canPair(a, b){
   if (a.rank <= 9 && b.rank <= 9) return a.rank + b.rank === 10;
@@ -343,7 +469,7 @@ function resolveFlip(state, p, flip, tj){
   state.table.push(flip);
   return {table: null, gain: 0};
 }
-/* 結算：桌面剩牌歸最後吃牌者（無人吃過則歸先手），保證總分 100 */
+/* 結算：桌面剩牌歸最後吃牌者（無人吃過則歸先手），保證總分 240 */
 function settle(state){
   var leftover = state.table.splice(0, state.table.length);
   var receiver = state.lastCapturer >= 0 ? state.lastCapturer : state.starter;
@@ -375,21 +501,25 @@ function unseenOfRank(state, p, rank, seen){
   for (var s = 0; s < 4; s++) if (!seen[SUITS[s] + rank]) n++;
   return n;
 }
-/* 未知牌中，某點數的紅色得分牌還剩幾張 */
-function unseenRedScoring(state, p, rank, seen){
-  var n = 0, suits = ["H", "D"];
-  for (var s = 0; s < 2; s++) if (!seen[suits[s] + rank]) n++;
-  return n;
+/* 未知牌中，某點數的得分牌（紅牌＋黑桃A）還剩幾張、最高幾分、平均幾分 */
+function unseenScoring(state, p, rank, seen){
+  var count = 0, total = 0, max = 0;
+  for (var s = 0; s < 4; s++){
+    if (seen[SUITS[s] + rank]) continue;
+    var pts = cardPoints({suit: SUITS[s], rank: rank});
+    if (pts > 0){ count++; total += pts; if (pts > max) max = pts; }
+  }
+  return {count: count, max: max, avg: count ? total / count : 0};
 }
-/* 一張手牌作為「鑰匙」的潛在價值：它能吃下哪種紅牌、那種紅牌還剩幾張未知 */
+/* 一張手牌作為「鑰匙」的潛在價值：它能吃下的得分牌還剩幾張未知、值多少分
+   （9 的目標含黑桃A 30分，價值最高；A 的目標是紅9 10分；其餘依目標紅牌分數） */
 function keyPotential(state, p, card, seen){
   var cr = complementRank(card.rank);
-  var redPts = (cr === 1) ? 20 : (cr === 5 || cr === 9 || cr === 10) ? 10 : 0;
-  if (!redPts) return 0;
-  var left = unseenRedScoring(state, p, cr, seen);
-  if (!left) return 0;
-  /* 還剩 2 張時機會較高；只剩 1 張打折 */
-  var pot = redPts * (left >= 2 ? 0.62 : 0.42);
+  var info = unseenScoring(state, p, cr, seen);
+  if (!info.count) return 0;
+  var targetPts = info.max * 0.7 + info.avg * 0.3;
+  /* 還剩 2 張以上時機會較高；只剩 1 張打折 */
+  var pot = targetPts * (info.count >= 2 ? 0.62 : 0.42);
   /* 剩餘回合越少，鑰匙越難等到目標，價值衰減（最後一張手牌時為 0） */
   var future = state.players[p].hand.length - 1;
   if (future < 3) pot *= Math.max(0, future) / 3;
@@ -430,13 +560,13 @@ function evaluateHandOptions(state, p){
       var h = hand[i], t = state.table[j];
       var gain = cardPoints(h) + cardPoints(t);
       var value = gain;
-      /* 拿走桌面鑰匙牌，阻擋對手之後用它吃紅牌 */
+      /* 拿走桌面鑰匙牌，阻擋對手之後用它吃高分牌（尤其桌面 9 對黑桃A） */
       if (cardPoints(t) === 0) value += keyPotential(state, p, t, seen) * 0.35;
       /* 用掉鑰匙手牌的機會成本（已吃到分就抵銷一部分） */
       value -= Math.max(0, keyCost(h) - gain) * 0.85;
       /* 吃下無分牌對：清掉桌面一張、減少下家配對目標（自己翻牌機會略降，淨計正值） */
       if (gain === 0) value += 1.2;
-      /* 若桌面還有另一張紅牌等著這張鑰匙，不該浪費在無分目標上（已由 keyCost 反應） */
+      /* 若桌面還有另一張高分牌等著這張鑰匙，不該浪費在低分目標上（已由 keyCost 反應） */
       options.push({type: "capture", hi: i, tj: j, value: value, gain: gain});
     }
   }
@@ -448,14 +578,14 @@ function evaluateHandOptions(state, p){
     /* 送分風險 1：打出的牌本身有分，下家有配對牌就吃走 */
     if (cardPoints(c) > 0)
       v -= nextHasRankProb(state, p, cr, seen) * (cardPoints(c) + 4);
-    /* 送分風險 2：打出鑰匙牌，下家若有對應紅牌，吃下兩張得分 */
-    var redPts = (cr === 1) ? 20 : (cr === 5 || cr === 9 || cr === 10) ? 10 : 0;
-    if (redPts && unseenRedScoring(state, p, cr, seen) > 0){
-      /* 下家持有該紅牌的機率約當估算 */
+    /* 送分風險 2：打出鑰匙牌，下家若有對應得分牌，吃下兩張得分
+       （打出 9 而黑桃A/紅A 未現身時風險最高；棄牌因此優先丟 0 分黑牌） */
+    var info = unseenScoring(state, p, cr, seen);
+    if (info.count > 0){
       var unseen = unseenCount(state, p);
       var nextHand = state.players[(p + 1) % 4].hand.length;
-      var pRed = unseen > 0 ? 1 - Math.pow(1 - unseenRedScoring(state, p, cr, seen) / unseen, nextHand) : 0;
-      v -= pRed * redPts * 0.9;
+      var pScore = unseen > 0 ? 1 - Math.pow(1 - info.count / unseen, nextHand) : 0;
+      v -= pScore * (info.max * 0.7 + info.avg * 0.3) * 0.9;
     }
     /* 失去鑰匙的機會成本 */
     v -= keyCost(c) * 0.8;
@@ -502,7 +632,8 @@ if (typeof module !== "undefined" && module.exports){
     doHandCapture: doHandCapture, doHandDiscard: doHandDiscard,
     drawFlip: drawFlip, resolveFlip: resolveFlip, settle: settle,
     evaluateHandOptions: evaluateHandOptions, aiHandAction: aiHandAction,
-    aiFlipChoice: aiFlipChoice, keyPotential: keyPotential, seenIds: seenIds
+    aiFlipChoice: aiFlipChoice, keyPotential: keyPotential, seenIds: seenIds,
+    unseenScoring: unseenScoring
   };
 }
 
@@ -526,7 +657,7 @@ if (typeof document !== "undefined"){
   var busy = false;
 
   var $ = function(id){ return document.getElementById(id); };
-  var scoresEl = $("scores"), tableEl = $("tableCards"), handEl = $("hand"),
+  var tableEl = $("tableCards"), handEl = $("hand"),
       msgEl = $("msg"), deckEl = $("deckPile"), playLabelEl = $("playLabel"),
       playCardEl = $("playCard"), turnInfoEl = $("turnInfo"),
       discardBtn = $("discardBtn"), hintBtn = $("hintBtn");
@@ -546,7 +677,8 @@ if (typeof document !== "undefined"){
     pip.textContent = SUIT_MARK[card.suit];
     el.appendChild(corner); el.appendChild(pip);
     if (cardPoints(card) > 0){
-      var pts = document.createElement("span"); pts.className = "pts";
+      var pts = document.createElement("span");
+      pts.className = "pts" + (card.suit === "S" && card.rank === 1 ? " spadeA" : "");
       pts.textContent = cardPoints(card);
       el.appendChild(pts);
     }
@@ -567,18 +699,28 @@ if (typeof document !== "undefined"){
 
   function render(){
     $("roundInfo").textContent = "第 " + round + " 局";
-    /* 分數板 */
-    scoresEl.innerHTML = "";
+    /* 四個座位：下=你、右=右家、上=對家、左=左家 */
+    var AVATAR = ["你", "右", "對", "左"];
     for (var p = 0; p < 4; p++){
-      var chip = document.createElement("div");
-      chip.className = "chip" + (turn === p && phase !== "over" ? " on" : "");
-      chip.innerHTML =
-        '<div class="nm">' + NAMES[p] + (p === 0 ? "" : "・電腦") + "</div>" +
-        '<div class="sc">' + playerScore(state, p) + ' <small>分</small></div>' +
-        '<div class="sub"><span class="rh">紅牌' + playerRedCount(state, p) + "</span>・手牌" +
-          state.players[p].hand.length + "</div>" +
-        '<div class="sub">累計 ' + totals[p] + " 分</div>";
-      scoresEl.appendChild(chip);
+      var seatEl = $("seat" + p);
+      seatEl.classList.toggle("on", turn === p && phase !== "over");
+      var head = '<div class="seatHead"><span class="avatar">' + AVATAR[p] + '</span>' +
+        '<div><div class="nm">' + NAMES[p] + (p === 0 ? "" : '<span class="cpuTag">・電腦</span>') + '</div>' +
+        '<span class="turnTag">出牌中</span></div></div>';
+      var score = '<div class="seatScore">' + playerScore(state, p) + ' <small>分</small>' +
+        '<span class="cum">累計 ' + totals[p] + ' 分</span></div>';
+      var cap = '<div class="capInfo"><span class="capPile">' + state.players[p].captured.length + '</span>' +
+        '<span class="capText"><span>已吃 ' + state.players[p].captured.length + ' 張</span>' +
+        '<span class="rh">得分牌 ' + playerRedCount(state, p) + ' 張</span></span></div>';
+      if (p === 0){
+        $("seat0info").innerHTML = head + score + cap;
+      } else {
+        var backs = "";
+        for (var b = 0; b < state.players[p].hand.length; b++) backs += '<span class="back"></span>';
+        var backWrap = '<div class="backWrap"><div class="backs ' + (p === 2 ? "backs-h" : "backs-v") + '">' +
+          backs + '</div><span class="handCount">手牌 ' + state.players[p].hand.length + ' 張</span></div>';
+        seatEl.innerHTML = head + score + backWrap + cap;
+      }
     }
     /* 牌堆 */
     deckEl.textContent = state.deck.length;
@@ -591,8 +733,9 @@ if (typeof document !== "undefined"){
       "輪到<br><b style='font-size:15px'>" + NAMES[turn] + "</b>";
     /* 桌面牌（依張數縮小，保證一畫面） */
     var n = state.table.length;
-    var tcw = n <= 6 ? 62 : n <= 9 ? 56 : n <= 12 ? 50 : n <= 16 ? 44 : n <= 22 ? 38 : 33;
-    if (window.innerWidth > 640) tcw = Math.round(tcw * 1.18);
+    var tcw = n <= 6 ? 78 : n <= 9 ? 70 : n <= 12 ? 62 : n <= 16 ? 54 : n <= 22 ? 47 : 41;
+    if (window.innerWidth <= 680) tcw = n <= 6 ? 50 : n <= 9 ? 45 : n <= 12 ? 41 : n <= 16 ? 37 : n <= 22 ? 33 : 30;
+    else if (window.innerWidth <= 1100) tcw = Math.round(tcw * 0.84);
     tableEl.style.setProperty("--tcw", tcw + "px");
     var match = matchableTableIdx();
     tableEl.innerHTML = "";
@@ -862,9 +1005,9 @@ if (typeof document !== "undefined"){
       var leftPts = res.leftover.reduce(function(s, c){ return s + cardPoints(c); }, 0);
       html += '<p class="note" style="margin:0 0 8px">桌面剩 ' + res.leftover.length +
               " 張牌歸最後吃牌的" + NAMES[res.receiver] +
-              (leftPts ? "（含紅牌 " + leftPts + " 分）" : "") + "。</p>";
+              (leftPts ? "（含得分牌 " + leftPts + " 分）" : "") + "。</p>";
     }
-    html += '<table class="settle"><tr><th style="text-align:left">玩家</th><th>本局</th><th>紅牌</th><th>累計</th></tr>';
+    html += '<table class="settle"><tr><th style="text-align:left">玩家</th><th>本局</th><th>得分牌</th><th>累計</th></tr>';
     for (var q = 0; q < 4; q++){
       var reds = state.players[q].captured.filter(function(c){ return cardPoints(c) > 0; });
       html += '<tr class="' + (scores[q] === best ? "win" : "") + '">' +
@@ -873,13 +1016,13 @@ if (typeof document !== "undefined"){
         "<td>" + totals[q] + " 分</td></tr>" +
         '<tr><td colspan="4" class="capList" style="text-align:left">' +
         (reds.length ? reds.map(function(c){
-            return '<span class="r">' + cardName(c) + "</span>(" + cardPoints(c) + ")";
-          }).join("　") : "沒有吃到紅牌") +
+            return '<span class="' + (isRed(c) ? "r" : "b") + '">' + cardName(c) + "</span>(" + cardPoints(c) + ")";
+          }).join("　") : "沒有吃到得分牌") +
         "</td></tr>";
     }
     html += "</table>";
     $("settleBody").innerHTML = html;
-    setMsg("本局結束，四家共 100 分。看結算，準備下一局！");
+    setMsg("本局結束，四家共 240 分。看結算，準備下一局！");
     setTimeout(function(){
       if (gen !== generation) return;
       $("settleOverlay").classList.add("show");
@@ -931,7 +1074,7 @@ if (typeof document !== "undefined"){
       var seen = seenIds(state, 0);
       var hasKey = hand.some(function(c){ return keyPotential(state, 0, c, seen) >= 4; });
       setMsg("提示：打出 " + cardName(hand[best.hi]) + "。" +
-             (hasKey ? "先保留能吃紅牌的鑰匙牌，別幫下家開門。" : "這張風險最低。") +
+             (hasKey ? "先保留能吃高分牌的鑰匙牌（9 留著吃黑桃 A／紅 A），別幫下家開門。" : "這張風險最低。") +
              "已幫你選好，按「打出所選牌」。");
     }
     render();

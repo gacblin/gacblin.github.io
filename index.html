@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>斌哥的小遊戲</title>
-<meta name="description" content="十一個手機上就能玩的小遊戲：1A2B、台灣麻將、橋牌、連連看、大老二、接龍、排七、21點、撿紅點、十點半、心臟病。">
+<meta name="description" content="十二個小遊戲，電腦手機都能玩：1A2B、台灣麻將、橋牌、連連看、大老二、接龍、排七、21點、撿紅點、十點半、心臟病、數獨。">
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
@@ -20,7 +20,7 @@
   h1 { font-size: 32px; margin: 10px 0 6px; letter-spacing: 3px; }
   header p { margin: 0; color: #795548; font-size: 15px; }
   main {
-    width: min(880px, 100%);
+    width: min(1180px, 100%);
     display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;
   }
   a.game {
@@ -52,7 +52,7 @@
 <header>
   <div class="logo">🎮</div>
   <h1>斌哥的小遊戲</h1>
-  <p>十一個小遊戲，手機上點開就能玩</p>
+  <p>十二個小遊戲，點開就能玩</p>
 </header>
 <main>
   <a class="game" href="game/1a2b.html">
@@ -94,7 +94,7 @@
   <a class="game" href="game/paiqi.html">
     <div class="icon">7️⃣</div>
     <div class="name">排七</div>
-    <div class="desc">從 7 開始向兩邊接龍，和三位電腦玩家比誰先出完手牌，每人可 Pass 三次。</div>
+    <div class="desc">從 7 開始向兩邊接龍，沒牌可出要蓋牌，蓋牌點數最少的人獲勝。</div>
     <span class="play">開始玩 →</span>
   </a>
   <a class="game" href="game/blackjack.html">
@@ -106,7 +106,7 @@
   <a class="game" href="game/fishing.html">
     <div class="icon">🎣</div>
     <div class="name">撿紅點</div>
-    <div class="desc">湊 10 配對吃牌，搶紅 A 和紅 5、9、10 得分，和三位電腦玩家比總分。</div>
+    <div class="desc">湊 10 配對吃牌，紅牌全部算分、黑桃 A 30 分，和三位電腦玩家比總分。</div>
     <span class="play">開始玩 →</span>
   </a>
   <a class="game" href="game/tenhalf.html">
@@ -121,7 +121,13 @@
     <div class="desc">輪流翻牌唸數，牌和數字相同就搶拍，最慢的人拿走整疊牌。</div>
     <span class="play">開始玩 →</span>
   </a>
+  <a class="game" href="game/sudoku.html">
+    <div class="icon">🔢</div>
+    <div class="name">數獨</div>
+    <div class="desc">9×9 填數字，四種難度、筆記模式和提示，挑戰最佳完成時間。</div>
+    <span class="play">開始玩 →</span>
+  </a>
 </main>
-<footer>斌哥的小遊戲 · 1A2B · 麻將 · 橋牌 · 連連看 · 大老二 · 接龍 · 排七 · 21點 · 撿紅點 · 十點半 · 心臟病</footer>
+<footer>斌哥的小遊戲 · 1A2B · 麻將 · 橋牌 · 連連看 · 大老二 · 接龍 · 排七 · 21點 · 撿紅點 · 十點半 · 心臟病 · 數獨</footer>
 </body>
 </html>

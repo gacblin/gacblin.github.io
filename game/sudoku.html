@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>數獨</title>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#eef1f6;
+    --panel:#ffffff;
+    --ink:#182238;
+    --muted:#64708a;
+    --line:#d5dbe8;
+    --accent:#2f5fd0;
+    --accent-ink:#ffffff;
+    --accent-soft:#e3ebfd;
+    --given:#141c2e;
+    --user:#2f5fd0;
+    --success:#0b8a5f;
+    --error:#d92d20;
+    --error-bg:#fdecea;
+    --peer:#e9effc;
+    --blocked:#fdeec9;
+    --same:#93b4f5;
+    --selected:#a9c3f5;
+    --selected-ring:#d97c06;
+    --candidate:#55627e;
+    --note:#1d4fb8;
+    --hint:#b45309;
+    --hint-soft:#fef3c7;
+    --hint-on-bg:#f59e0b;
+    --hint-on-ink:#2a1703;
+    --board-bg:#ffffff;
+    --grid-line:#c3cbdd;
+    --grid-thick:#2a3550;
+    --shadow:0 10px 30px rgba(24,34,56,.10);
+    --board:min(640px, 56vw, calc(100dvh - 240px));
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#10141d;
+      --panel:#1a2130;
+      --ink:#e8ecf5;
+      --muted:#98a3ba;
+      --line:#2c3649;
+      --accent:#5b8cff;
+      --accent-ink:#0d1526;
+      --accent-soft:#24365e;
+      --given:#f2f5fb;
+      --user:#8db1ff;
+      --success:#3ecf97;
+      --error:#ff8a7d;
+      --error-bg:#40241f;
+      --peer:#222e47;
+      --blocked:#3d311d;
+      --same:#4669a8;
+      --selected:#3d5f9e;
+      --selected-ring:#ffb020;
+      --candidate:#b6c2da;
+      --note:#a9c6ff;
+      --hint:#fbbf24;
+      --hint-soft:#3a2c12;
+      --hint-on-bg:#f59e0b;
+      --hint-on-ink:#2a1703;
+      --board-bg:#171e2c;
+      --grid-line:#39445c;
+      --grid-thick:#93a2c0;
+      --shadow:0 10px 30px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Sans TC","PingFang TC","PingFang SC","Microsoft JhengHei","Heiti TC",system-ui,sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min-height:2rem;}
+  button:focus-visible, a:focus-visible{outline:3px solid var(--accent);outline-offset:2px;}
+
+  /* ---------- header ---------- */
+  .topbar{
+    max-width:1120px;margin:0 auto;padding:18px 20px 6px;
+    display:flex;align-items:center;gap:16px;
+  }
+  .back{
+    color:var(--accent);text-decoration:none;font-weight:700;font-size:15px;
+    padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);
+    white-space:nowrap;
+  }
+  .back:hover{border-color:var(--accent);}
+  .title{flex:1;min-width:0;}
+  .title h1{margin:0;font-size:30px;letter-spacing:.14em;line-height:1.1;}
+  .title p{margin:2px 0 0;color:var(--muted);font-size:14px;}
+  .rules-btn{
+    padding:10px 16px;border:1px solid var(--line);border-radius:999px;
+    background:var(--panel);font-weight:700;font-size:15px;white-space:nowrap;
+  }
+  .rules-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+  /* ---------- layout ---------- */
+  .layout{
+    max-width:1120px;margin:0 auto;padding:14px 20px 36px;
+    display:flex;gap:28px;align-items:flex-start;justify-content:center;
+  }
+  .board-wrap{display:flex;flex-direction:column;align-items:center;gap:12px;}
+  .sidebar{width:330px;flex:none;display:flex;flex-direction:column;gap:14px;}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;box-shadow:var(--shadow);
+  }
+  .card h2{margin:0 0 10px;font-size:14px;color:var(--muted);letter-spacing:.18em;font-weight:700;}
+
+  /* ---------- board ---------- */
+  .board{
+    position:relative;
+    width:var(--board);height:var(--board);
+    background:var(--board-bg);
+    border:3px solid var(--grid-thick);border-radius:6px;
+    display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);
+    box-shadow:var(--shadow);
+    user-select:none;-webkit-user-select:none;
+  }
+  .cell{
+    position:relative;padding:0;margin:0;min-height:0;
+    border-right:1px solid var(--grid-line);
+    border-bottom:1px solid var(--grid-line);
+    display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--board)/13.5);
+    line-height:1;font-variant-numeric:tabular-nums;
+    background:transparent;
+  }
+  .cell:nth-child(9n){border-right:none;}
+  .cell.br{border-right:2.5px solid var(--grid-thick);}
+  .cell.bb{border-bottom:2.5px solid var(--grid-thick);}
+  .cell.peer{background:var(--peer);}
+  .cell.blocked{background:var(--blocked);}
+  .cell.error{background:var(--error-bg);}
+  .cell.same{background:var(--same);}
+  .cell.selected{background:var(--selected);box-shadow:inset 0 0 0 2.5px var(--accent);}
+  .cell.selected.same{background:var(--same);box-shadow:inset 0 0 0 3px var(--selected-ring);}
+  .cell .val{font-weight:500;color:var(--user);}
+  .cell.given .val{font-weight:800;color:var(--given);}
+  .cell.same .val{font-weight:800;color:var(--given);}
+  .cell.error .val{color:var(--error);font-weight:800;}
+  .cell.error.selected{box-shadow:inset 0 0 0 2.5px var(--error);}
+  .cell.error.selected.same{box-shadow:inset 0 0 0 3px var(--error);}
+  .notes{
+    display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+    width:88%;height:88%;
+  }
+  .notes span{
+    display:flex;align-items:center;justify-content:center;
+    font-size:calc(var(--board)/30);color:var(--candidate);font-weight:500;line-height:1;
+  }
+  .notes span.note{color:var(--note);font-weight:800;}
+  .notes span.stale-note{color:var(--error);font-weight:800;text-decoration:line-through;}
+  .board.won .cell .val{animation:pop .5s ease both;}
+  @keyframes pop{0%{transform:scale(1);}40%{transform:scale(1.35);}100%{transform:scale(1);}}
+  @media (prefers-reduced-motion: reduce){
+    .board.won .cell .val{animation:none;}
+  }
+  .board-overlay{
+    position:absolute;inset:0;z-index:5;border-radius:4px;
+    background:color-mix(in srgb, var(--board-bg) 82%, transparent);
+    backdrop-filter:blur(3px);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+    font-size:22px;font-weight:800;letter-spacing:.1em;
+  }
+  .board-overlay[hidden]{display:none;}
+  .board-overlay button{
+    background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:17px;
+    padding:12px 30px;border-radius:999px;letter-spacing:.08em;
+  }
+  .message{min-height:1.5em;margin:0;font-size:15px;color:var(--muted);text-align:center;}
+  .message.warn{color:var(--error);font-weight:700;}
+  .message.good{color:var(--success);font-weight:700;}
+
+  /* ---------- 提示按鈕（棋盤正下方，主要操作區） ---------- */
+  .hint-btn{
+    width:var(--board);max-width:100%;
+    display:flex;align-items:center;gap:14px;
+    padding:13px 18px;border-radius:var(--radius);
+    border:2.5px solid var(--hint);background:var(--hint-soft);
+    box-shadow:var(--shadow);text-align:left;
+  }
+  .hint-btn:hover{filter:brightness(1.04);}
+  .hint-btn:active{transform:translateY(1px);}
+  .hint-main{font-size:24px;font-weight:900;letter-spacing:.22em;color:var(--hint);line-height:1;white-space:nowrap;}
+  .hint-desc{flex:1;min-width:0;font-size:14.5px;font-weight:600;color:var(--ink);line-height:1.4;}
+  .hint-pill{
+    flex:none;font-size:13px;font-weight:800;letter-spacing:.06em;
+    padding:5px 12px;border-radius:999px;
+    border:1.5px solid var(--hint);color:var(--hint);background:var(--panel);
+    white-space:nowrap;
+  }
+  .hint-btn.on{background:var(--hint-on-bg);border-color:var(--hint-on-bg);}
+  .hint-btn.on .hint-main{color:var(--hint-on-ink);}
+  .hint-btn.on .hint-desc{color:var(--hint-on-ink);}
+  .hint-btn.on .hint-pill{background:var(--hint-on-ink);border-color:var(--hint-on-ink);color:#fff7e6;}
+
+  /* ---------- difficulty ---------- */
+  .diff-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .diff-btn{
+    border:1.5px solid var(--line);border-radius:10px;padding:9px 2px 7px;
+    font-weight:800;font-size:16px;line-height:1.15;background:var(--panel);
+  }
+  .diff-btn small{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:2px;white-space:nowrap;}
+  .diff-btn:hover{border-color:var(--accent);}
+  .diff-btn.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+  .diff-btn.active small{color:var(--accent-ink);opacity:.85;}
+
+  /* ---------- stats ---------- */
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;}
+  .stat .num{font-size:21px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;}
+  .stat .lab{font-size:12px;color:var(--muted);margin-top:1px;}
+
+  /* ---------- number pad ---------- */
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+  .pad-btn{
+    border:1.5px solid var(--line);border-radius:12px;background:var(--panel);
+    padding:8px 0 6px;line-height:1.1;
+  }
+  .pad-btn .d{font-size:27px;font-weight:800;color:var(--accent);display:block;}
+  .pad-btn .left{font-size:11px;color:var(--muted);display:block;margin-top:1px;}
+  .pad-btn:hover{border-color:var(--accent);}
+  .pad-btn:active{background:var(--accent-soft);}
+  .pad-btn.done{opacity:.32;}
+  .pad-btn.done .d{color:var(--muted);}
+  .pad-btn.current{background:var(--accent-soft);border-color:var(--accent);}
+
+  /* ---------- tools ---------- */
+  .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
+  .tool-btn{
+    border:1.5px solid var(--line);border-radius:12px;background:var(--panel);
+    padding:10px 2px;font-weight:700;font-size:15px;line-height:1.2;min-height:52px;
+  }
+  .tool-btn small{display:block;font-size:11px;color:var(--muted);font-weight:500;margin-top:2px;}
+  .tool-btn:hover{border-color:var(--accent);}
+  .tool-btn:active{background:var(--accent-soft);}
+  .tool-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+  .tool-btn.on small{color:var(--accent-ink);opacity:.85;}
+  .tool-btn:disabled{opacity:.4;cursor:default;}
+  .tools .tool-btn:last-child{grid-column:span 2;}
+  .new-game{
+    background:var(--accent);color:var(--accent-ink);
+    font-size:18px;font-weight:800;letter-spacing:.12em;
+    padding:15px;border-radius:var(--radius);box-shadow:var(--shadow);
+  }
+  .new-game:hover{filter:brightness(1.08);}
+
+  /* ---------- modals ---------- */
+  .modal-backdrop{
+    position:fixed;inset:0;z-index:50;background:rgba(10,15,28,.55);
+    display:flex;align-items:center;justify-content:center;padding:18px;
+  }
+  .modal-backdrop[hidden]{display:none;}
+  .modal{
+    background:var(--panel);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);
+    max-width:520px;width:100%;max-height:88dvh;overflow:auto;padding:26px 28px;
+  }
+  .modal h2{margin:0 0 14px;font-size:24px;letter-spacing:.06em;}
+  .modal h3{margin:18px 0 6px;font-size:16px;}
+  .modal p,.modal li{font-size:15px;line-height:1.75;color:var(--ink);}
+  .modal ul{margin:4px 0;padding-left:1.3em;}
+  .modal .close-row{display:flex;gap:10px;margin-top:22px;flex-wrap:wrap;}
+  .modal .primary{
+    flex:1;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:16px;
+    padding:13px;border-radius:12px;letter-spacing:.06em;min-width:140px;
+  }
+  .modal .ghost{
+    flex:1;border:1.5px solid var(--line);font-weight:700;font-size:16px;
+    padding:13px;border-radius:12px;min-width:120px;
+  }
+  .win-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0 4px;text-align:center;}
+  .win-stats .box{background:var(--accent-soft);border-radius:12px;padding:14px 4px;}
+  .win-stats .num{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;}
+  .win-stats .lab{font-size:12px;color:var(--muted);margin-top:2px;}
+  .record-note{color:var(--success);font-weight:800;text-align:center;margin:10px 0 0;font-size:16px;}
+
+  /* ---------- mobile：一屏完整可見，不需捲動 ----------
+     棋盤尺寸 = 螢幕高度扣掉所有控件的固定高度（寬高取小），
+     多出來的高度由 align-content:space-evenly 平均分配。 */
+  @media (max-width:860px){
+    :root{
+      --board:max(210px, min(calc(100vw - 16px), 520px,
+        calc(100dvh - 300px - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))));
+    }
+    body{display:flex;flex-direction:column;min-height:100dvh;}
+    .topbar{flex:none;height:46px;padding:5px 12px;gap:10px;}
+    .title h1{font-size:21px;}
+    .title p{display:none;}
+    .back,.rules-btn{padding:7px 11px;font-size:13.5px;line-height:1.35;}
+    .layout{
+      flex:1;width:100%;max-width:560px;margin:0 auto;
+      flex-direction:row;flex-wrap:wrap;align-items:stretch;align-content:space-evenly;
+      column-gap:8px;row-gap:7px;padding:7px 8px;
+    }
+    .sidebar{display:contents;}
+    .card{background:transparent;border:none;box-shadow:none;padding:0;}
+    .card h2{display:none;}
+    /* 難度與統計同一列 */
+    .diff-card{order:1;flex:1.18 1 0;min-width:0;}
+    .diff-grid{gap:6px;height:100%;}
+    .diff-btn{height:40px;min-height:40px;padding:0;font-size:15px;border-radius:9px;}
+    .diff-btn small{display:none;}
+    .stats-card{order:2;flex:1 1 0;min-width:0;display:flex;align-items:center;}
+    .stats{flex:1;gap:4px;}
+    .stat .num{font-size:15px;line-height:1.15;}
+    .stat .lab{font-size:10px;margin-top:0;white-space:nowrap;}
+    /* 棋盤＋提示＋訊息 */
+    .board-wrap{order:3;flex:1 1 100%;gap:5px;}
+    .hint-btn{height:50px;min-height:50px;padding:6px 12px;gap:10px;}
+    .hint-main{font-size:20px;letter-spacing:.18em;}
+    .hint-desc{font-size:13px;line-height:1.3;}
+    .hint-pill{font-size:12px;padding:4px 10px;}
+    .message{
+      height:19px;min-height:19px;line-height:19px;font-size:13px;
+      width:var(--board);max-width:100%;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    /* 數字鍵一列 */
+    .pad-card{order:4;flex:1 1 100%;}
+    .pad{grid-template-columns:repeat(9,1fr);gap:4px;}
+    .pad-btn{height:46px;min-height:46px;padding:3px 0 2px;border-radius:9px;}
+    .pad-btn .d{font-size:21px;line-height:1.05;}
+    .pad-btn .left{font-size:10px;margin-top:0;}
+    /* 功能鍵與新局同一列 */
+    .tools-card{order:5;flex:1 1 0;min-width:0;}
+    .tools{grid-template-columns:repeat(5,1fr);gap:4px;height:100%;}
+    .tools .tool-btn:last-child{grid-column:auto;}
+    .tool-btn{
+      height:48px;min-height:48px;padding:2px 0;border-radius:9px;
+      font-size:12px;line-height:1.15;white-space:nowrap;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    }
+    .tool-btn small{font-size:9.5px;margin-top:0;white-space:nowrap;}
+    .new-game{order:6;flex:0 0 88px;padding:0 6px;font-size:15px;letter-spacing:.06em;border-radius:12px;}
+  }
+  /* 較高的手機：控件放大，棋盤公式同步扣掉較大的固定高度 */
+  @media (max-width:860px) and (min-height:760px){
+    :root{
+      --board:max(210px, min(calc(100vw - 16px), 520px,
+        calc(100dvh - 370px - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)))));
+    }
+    .topbar{height:54px;padding:7px 14px;}
+    .title h1{font-size:24px;}
+    .back,.rules-btn{padding:9px 13px;font-size:14.5px;}
+    .layout{row-gap:10px;padding:10px 8px;}
+    .diff-btn{height:48px;min-height:48px;font-size:16px;}
+    .stat .num{font-size:17px;}
+    .stat .lab{font-size:11px;}
+    .board-wrap{gap:7px;}
+    .hint-btn{height:60px;min-height:60px;padding:8px 14px;}
+    .hint-main{font-size:23px;}
+    .hint-desc{font-size:14px;}
+    .message{height:22px;min-height:22px;line-height:22px;font-size:14px;}
+    .pad-btn{height:58px;min-height:58px;}
+    .pad-btn .d{font-size:24px;}
+    .pad-btn .left{font-size:11px;}
+    .tool-btn{height:58px;min-height:58px;font-size:12.5px;}
+    .tool-btn small{font-size:10.5px;}
+    .new-game{flex-basis:96px;font-size:16.5px;}
+  }
+  @media (max-width:375px){
+    .tool-btn{font-size:11px;}
+  }
+  @media (max-width:340px){
+    .stat .num{font-size:13.5px;}
+    .diff-btn{font-size:13.5px;}
+    .tool-btn{font-size:10px;}
+    .new-game{flex-basis:78px;font-size:14px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="back" href="../index.html">← 回首頁</a>
+  <div class="title">
+    <h1>數獨</h1>
+    <p>每一列、每一行、每個九宮格，都要恰好有 1 到 9</p>
+  </div>
+  <button class="rules-btn" id="rulesBtn" type="button">玩法說明</button>
+</header>
+
+<main class="layout">
+  <section class="board-wrap">
+    <div class="board" id="board" role="grid" aria-label="數獨棋盤">
+      <div class="board-overlay" id="pauseOverlay" hidden>
+        <span>已暫停</span>
+        <button id="resumeBtn" type="button">繼續</button>
+      </div>
+      <div class="board-overlay" id="loadingOverlay" hidden>
+        <span>出題中…</span>
+      </div>
+    </div>
+    <button class="hint-btn" id="hintBtn" type="button" aria-pressed="false"
+            aria-label="提示：按下去，空白格會列出可能的數字；再按一次藏起來">
+      <span class="hint-main">提示</span>
+      <span class="hint-desc" id="hintDesc">按下去，空白格列出可能的數字</span>
+      <span class="hint-pill" id="hintState">未顯示</span>
+    </button>
+    <p class="message" id="message" aria-live="polite"></p>
+  </section>
+
+  <aside class="sidebar">
+    <section class="card diff-card">
+      <h2>難度</h2>
+      <div class="diff-grid" id="diffGrid"></div>
+    </section>
+
+    <section class="card stats-card">
+      <h2>本局</h2>
+      <div class="stats">
+        <div class="stat"><div class="num" id="statTime">00:00</div><div class="lab">時間</div></div>
+        <div class="stat"><div class="num" id="statErrors">0</div><div class="lab">錯誤</div></div>
+        <div class="stat"><div class="num" id="statBest">--:--</div><div class="lab">最佳時間</div></div>
+      </div>
+    </section>
+
+    <section class="card pad-card">
+      <h2>數字</h2>
+      <div class="pad" id="pad"></div>
+    </section>
+
+    <section class="card tools-card">
+      <h2>功能</h2>
+      <div class="tools">
+        <button class="tool-btn" id="notesBtn" type="button" aria-pressed="false">筆記<small id="notesState">關</small></button>
+        <button class="tool-btn on" id="checkBtn" type="button" aria-pressed="true">即時檢查<small id="checkState">開</small></button>
+        <button class="tool-btn" id="undoBtn" type="button">復原<small>上一步</small></button>
+        <button class="tool-btn" id="eraseBtn" type="button">擦除<small>清除選取格</small></button>
+        <button class="tool-btn" id="pauseBtn" type="button">暫停<small>計時停止</small></button>
+      </div>
+    </section>
+
+    <button class="new-game" id="newGameBtn" type="button">新的一局</button>
+  </aside>
+</main>
+
+<div class="modal-backdrop" id="rulesModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">玩法說明</h2>
+    <h3>目標</h3>
+    <p>把 1 到 9 填進空格，讓每一列、每一行、每個 3×3 九宮格都恰好包含 1 到 9，不重複也不缺漏。每一題都保證只有一個解。</p>
+    <h3>操作</h3>
+    <ul>
+      <li>點選一格，再按數字鍵盤（或實體鍵盤 1–9）填入；再點同一格或按 Esc 可取消選取。</li>
+      <li>方向鍵移動選取格；Backspace 或 Delete 擦除。</li>
+      <li>點選空白格時，同列、同行、同宮會以淡藍色亮起。</li>
+      <li>點選已有數字的格子（例如 1）時，所有 1 所在的整列與整行會以淡黃色顯示，表示那些行列不能再填 1；所有 1 本身以較深的藍色標示，選取的那一格另有橘色框。</li>
+      <li>數字鍵下方的小字是該數字還剩幾個沒填；填滿的數字會變淡。</li>
+    </ul>
+    <h3>筆記模式</h3>
+    <p>開啟「筆記」後，按數字會在格子裡記下藍色粗體小字，再按一次取消。填入正式數字時，同列、同行、同宮裡相同的手寫筆記會自動清除。快捷鍵：N。</p>
+    <h3>即時檢查與錯誤</h3>
+    <p>開啟時，填錯的數字會標紅，並計一次錯誤；關閉時不標紅也不計數，要靠自己判斷，填滿時才會知道對不對。</p>
+    <h3>提示與復原</h3>
+    <p>按棋盤下方的「提示」按鈕，所有空白格會立刻以灰藍色小字列出目前還可能填的數字（同列、同行、同宮已有的數字會被排除），不會直接揭露答案；填入、擦除或復原後會即時更新，再按一次「提示」就把可能的數字藏起來。手寫筆記不會被提示覆蓋或刪除：仍有可能的筆記維持藍色粗體，已不可能的筆記會以紅色刪除線顯示；藏起提示後只顯示手寫筆記。「復原」回到上一步，錯誤次數不會倒扣。快捷鍵：H 提示、Ctrl+Z 復原、P 暫停。</p>
+    <h3>難度與紀錄</h3>
+    <p>簡單、普通、困難、專家的空格依序變多。完成後會顯示時間與錯誤次數；各難度的最佳時間會保存在這台裝置的瀏覽器裡。</p>
+    <div class="close-row">
+      <button class="primary" id="rulesClose" type="button">開始玩</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="winModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <h2 id="winTitle">完成！</h2>
+    <p id="winSub" style="margin:0;color:var(--muted);"></p>
+    <div class="win-stats">
+      <div class="box"><div class="num" id="winTime">00:00</div><div class="lab">時間</div></div>
+      <div class="box"><div class="num" id="winErrors">0</div><div class="lab">錯誤</div></div>
+    </div>
+    <p class="record-note" id="recordNote" hidden>新紀錄！這是這個難度最快的一次。</p>
+    <div class="close-row">
+      <button class="primary" id="winAgain" type="button">再來一局</button>
+      <button class="ghost" id="winClose" type="button">看棋盤</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================= 出題核心（唯一解保證） ================= */
+var POP = new Uint8Array(512);
+for (var pi = 1; pi < 512; pi++) POP[pi] = POP[pi >> 1] + (pi & 1);
+var BIT2DIGIT = {};
+for (var pd = 1; pd <= 9; pd++) BIT2DIGIT[1 << (pd - 1)] = pd;
+
+function shuffle(a){
+  for (var i = a.length - 1; i > 0; i--){
+    var j = (Math.random() * (i + 1)) | 0;
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function boxOf(i){ return ((i / 27) | 0) * 3 + (((i % 9) / 3) | 0); }
+function peersOf(i){
+  var r = (i / 9) | 0, c = i % 9, out = [], seen = {};
+  var k, j;
+  for (k = 0; k < 9; k++){ j = r * 9 + k; if (j !== i && !seen[j]){ seen[j] = 1; out.push(j); } }
+  for (k = 0; k < 9; k++){ j = k * 9 + c; if (j !== i && !seen[j]){ seen[j] = 1; out.push(j); } }
+  var br = ((r / 3) | 0) * 3, bc = ((c / 3) | 0) * 3;
+  for (var dr = 0; dr < 3; dr++) for (var dc = 0; dc < 3; dc++){
+    j = (br + dr) * 9 + (bc + dc);
+    if (j !== i && !seen[j]){ seen[j] = 1; out.push(j); }
+  }
+  return out;
+}
+var PEERS = [];
+for (var qi = 0; qi < 81; qi++) PEERS.push(peersOf(qi));
+
+/* 數解的個數（數到 limit 就停），grid 會被還原 */
+function countSolutions(grid, limit){
+  var row = new Int32Array(9), col = new Int32Array(9), box = new Int32Array(9);
+  for (var i = 0; i < 81; i++){
+    var v = grid[i];
+    if (v){ var b = 1 << (v - 1); row[(i / 9) | 0] |= b; col[i % 9] |= b; box[boxOf(i)] |= b; }
+  }
+  function rec(count){
+    var best = -1, bestMask = 0, bestCount = 10;
+    for (var i = 0; i < 81; i++){
+      if (grid[i]) continue;
+      var avail = ~(row[(i / 9) | 0] | col[i % 9] | box[boxOf(i)]) & 0x1FF;
+      var c = POP[avail];
+      if (c === 0) return count;
+      if (c < bestCount){ bestCount = c; best = i; bestMask = avail; if (c === 1) break; }
+    }
+    if (best === -1) return count + 1;
+    var r = (best / 9) | 0, cc = best % 9, bx = boxOf(best), m = bestMask;
+    while (m){
+      var bit = m & -m; m &= m - 1;
+      grid[best] = BIT2DIGIT[bit]; row[r] |= bit; col[cc] |= bit; box[bx] |= bit;
+      count = rec(count);
+      grid[best] = 0; row[r] &= ~bit; col[cc] &= ~bit; box[bx] &= ~bit;
+      if (count >= limit) return count;
+    }
+    return count;
+  }
+  return rec(0);
+}
+
+function generateSolution(){
+  var grid = new Array(81).fill(0);
+  var row = new Int32Array(9), col = new Int32Array(9), box = new Int32Array(9);
+  function fill(pos){
+    if (pos === 81) return true;
+    var r = (pos / 9) | 0, c = pos % 9, bx = boxOf(pos);
+    var digits = shuffle([1,2,3,4,5,6,7,8,9]);
+    for (var k = 0; k < 9; k++){
+      var d = digits[k], bit = 1 << (d - 1);
+      if ((row[r] & bit) || (col[c] & bit) || (box[bx] & bit)) continue;
+      grid[pos] = d; row[r] |= bit; col[c] |= bit; box[bx] |= bit;
+      if (fill(pos + 1)) return true;
+      grid[pos] = 0; row[r] &= ~bit; col[c] &= ~bit; box[bx] &= ~bit;
+    }
+    return false;
+  }
+  fill(0);
+  return grid;
+}
+
+/* 挖空：每挖一格都確認仍是唯一解；達不到最低空格數就重出，取最好的一次 */
+function generatePuzzle(targetHoles, minHoles){
+  var best = null;
+  for (var attempt = 0; attempt < 12; attempt++){
+    var solution = generateSolution();
+    var puzzle = solution.slice();
+    var holes = 0;
+    for (var pass = 0; pass < 3 && holes < targetHoles; pass++){
+      var order = shuffle(Array.from({length:81}, function(_, i){ return i; }));
+      for (var k = 0; k < 81 && holes < targetHoles; k++){
+        var i = order[k];
+        if (!puzzle[i]) continue;
+        var backup = puzzle[i];
+        puzzle[i] = 0;
+        if (countSolutions(puzzle.slice(), 2) !== 1) puzzle[i] = backup;
+        else holes++;
+      }
+    }
+    var result = { solution: solution, puzzle: puzzle, holes: holes };
+    if (!best || holes > best.holes) best = result;
+    if (holes >= minHoles) return result;
+  }
+  return best;
+}
+
+/* ================= 遊戲狀態 ================= */
+var DIFFS = [
+  { key:'easy',   name:'簡單', target:36, min:36, givens:'約45格已知' },
+  { key:'medium', name:'普通', target:46, min:45, givens:'約35格已知' },
+  { key:'hard',   name:'困難', target:54, min:53, givens:'約27格已知' },
+  { key:'expert', name:'專家', target:60, min:57, givens:'約23格已知' }
+];
+var state = {
+  diff: DIFFS[0],
+  solution: [], given: [], values: [], notes: [],
+  selected: -1, notesMode: false, checkMode: true, showCandidates: false,
+  errors: 0, history: [],
+  finished: false, paused: false, generating: false,
+  elapsedBase: 0, startStamp: 0, timerId: null
+};
+
+function $(id){ return document.getElementById(id); }
+var boardEl = $('board'), messageEl = $('message');
+var cellEls = [], padEls = [], diffEls = [];
+
+/* 建立棋盤格子（overlay 之後插入，維持在 overlay 下層） */
+(function buildBoard(){
+  var frag = document.createDocumentFragment();
+  for (var i = 0; i < 81; i++){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'cell';
+    var r = (i / 9) | 0, c = i % 9;
+    if (c === 2 || c === 5) btn.classList.add('br');
+    if (r === 2 || r === 5) btn.classList.add('bb');
+    btn.dataset.idx = i;
+    btn.setAttribute('role', 'gridcell');
+    btn.addEventListener('click', function(){
+      var idx = +this.dataset.idx;
+      selectCell(state.selected === idx ? -1 : idx);
+    });
+    cellEls.push(btn);
+    frag.appendChild(btn);
+  }
+  boardEl.insertBefore(frag, boardEl.firstChild);
+})();
+
+(function buildPad(){
+  var pad = $('pad');
+  for (var d = 1; d <= 9; d++){
+    (function(d){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pad-btn';
+      btn.innerHTML = '<span class="d">' + d + '</span><span class="left"></span>';
+      btn.setAttribute('aria-label', '填入 ' + d);
+      btn.addEventListener('click', function(){ inputDigit(d); });
+      padEls.push(btn);
+      pad.appendChild(btn);
+    })(d);
+  }
+})();
+
+(function buildDiffs(){
+  var grid = $('diffGrid');
+  DIFFS.forEach(function(diff){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'diff-btn';
+    btn.innerHTML = diff.name + '<small>' + diff.givens + '</small>';
+    btn.addEventListener('click', function(){
+      if (state.generating) return;
+      if (diff.key === state.diff.key && !state.finished) { newGame(diff); return; }
+      newGame(diff);
+    });
+    diffEls.push(btn);
+    grid.appendChild(btn);
+  });
+})();
+
+function fmtTime(sec){
+  sec = Math.max(0, Math.floor(sec));
+  var h = (sec / 3600) | 0, m = ((sec % 3600) / 60) | 0, s = sec % 60;
+  var mm = (m < 10 ? '0' : '') + m, ss = (s < 10 ? '0' : '') + s;
+  return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+}
+function elapsed(){
+  if (state.finished || state.paused || !state.startStamp) return state.elapsedBase;
+  return state.elapsedBase + (Date.now() - state.startStamp) / 1000;
+}
+function bestKey(){ return 'sudoku-best-' + state.diff.key; }
+function loadBest(){
+  try {
+    var v = localStorage.getItem(bestKey());
+    return (v === null || +v <= 0) ? null : +v;
+  } catch (e){ return null; }
+}
+function saveBest(sec){
+  try { localStorage.setItem(bestKey(), String(Math.floor(sec))); } catch (e){}
+}
+
+function setMessage(text, kind){
+  messageEl.textContent = text || '';
+  messageEl.className = 'message' + (kind ? ' ' + kind : '');
+}
+
+/* 依目前盤面計算空白格的候選數：排除同列、同行、同宮已填的數字 */
+function candidateMask(i){
+  if (state.values[i]) return 0;
+  var used = 0;
+  PEERS[i].forEach(function(p){
+    var v = state.values[p];
+    if (v) used |= 1 << (v - 1);
+  });
+  return ~used & 0x1FF;
+}
+function maskDigits(mask){
+  var out = [];
+  for (var d = 1; d <= 9; d++) if ((mask >> (d - 1)) & 1) out.push(d);
+  return out;
+}
+
+function render(){
+  var sel = state.selected;
+  var selVal = sel >= 0 ? state.values[sel] : 0;
+  var peerSet = {};
+  if (sel >= 0) PEERS[sel].forEach(function(p){ peerSet[p] = 1; });
+  /* 選取已有數字的格子時，標出所有同數字所在的整列與整行 */
+  var blockedRows = {}, blockedCols = {};
+  if (selVal){
+    for (var s = 0; s < 81; s++){
+      if (state.values[s] === selVal){
+        blockedRows[(s / 9) | 0] = 1;
+        blockedCols[s % 9] = 1;
+      }
+    }
+  }
+
+  for (var i = 0; i < 81; i++){
+    var el = cellEls[i], v = state.values[i];
+    var cls = 'cell';
+    var r = (i / 9) | 0, c = i % 9;
+    if (c === 2 || c === 5) cls += ' br';
+    if (r === 2 || r === 5) cls += ' bb';
+    if (state.given[i]) cls += ' given';
+    if (v && state.checkMode && v !== state.solution[i]) cls += ' error';
+    if (selVal && v === selVal) cls += ' same';
+    else if (selVal && (blockedRows[r] || blockedCols[c])) cls += ' blocked';
+    else if (!selVal && peerSet[i]) cls += ' peer';
+    if (i === sel) cls += ' selected';
+    el.className = cls;
+
+    var ariaText;
+    if (v){
+      el.innerHTML = '<span class="val">' + v + '</span>';
+      ariaText = state.given[i] ? '題目數字 ' + v : '已填 ' + v;
+    } else {
+      /* 自動候選數只影響顯示，不覆蓋手寫筆記；兩者合併呈現 */
+      var candMask = state.showCandidates ? candidateMask(i) : 0;
+      var noteMask = state.notes[i];
+      var shownMask = candMask | noteMask;
+      if (shownMask){
+        var html = '<span class="notes">';
+        for (var d = 1; d <= 9; d++){
+          var bit = 1 << (d - 1);
+          if (!(shownMask & bit)){ html += '<span></span>'; continue; }
+          var noteClass = (noteMask & bit)
+            ? (((candMask & bit) || !state.showCandidates) ? 'note' : 'stale-note')
+            : 'cand';
+          html += '<span class="' + noteClass + '">' + d + '</span>';
+        }
+        el.innerHTML = html + '</span>';
+      } else {
+        el.innerHTML = '';
+      }
+      ariaText = '空格';
+      if (state.showCandidates){
+        var cands = maskDigits(candMask);
+        ariaText += cands.length ? '，可能數字 ' + cands.join('、') : '，目前沒有可能數字';
+      }
+      if (noteMask) ariaText += '，手寫筆記 ' + maskDigits(noteMask).join('、');
+    }
+    el.setAttribute('aria-label',
+      '第 ' + (r + 1) + ' 列第 ' + (c + 1) + ' 行，' + ariaText);
+  }
+
+  /* 數字鍵剩餘個數 */
+  var placed = [0,0,0,0,0,0,0,0,0,0];
+  state.values.forEach(function(v){ if (v) placed[v]++; });
+  for (var d2 = 1; d2 <= 9; d2++){
+    var left = 9 - placed[d2];
+    var btn = padEls[d2 - 1];
+    btn.querySelector('.left').textContent = left > 0 ? '剩 ' + left : '填滿';
+    btn.classList.toggle('done', left <= 0);
+    var isCurrent = selVal === d2 ||
+      (sel >= 0 && !selVal && ((state.notes[sel] >> (d2 - 1)) & 1));
+    btn.classList.toggle('current', !!isCurrent);
+  }
+
+  $('statErrors').textContent = state.errors;
+  var best = loadBest();
+  $('statBest').textContent = best === null ? '--:--' : fmtTime(best);
+  $('statTime').textContent = fmtTime(elapsed());
+  $('undoBtn').disabled = state.history.length === 0 || state.finished;
+  diffEls.forEach(function(el, idx){
+    el.classList.toggle('active', DIFFS[idx].key === state.diff.key);
+  });
+}
+
+function selectCell(i){
+  if (state.paused || state.generating) return;
+  state.selected = i;
+  render();
+}
+
+function pushHistory(idx){
+  var peerNotes = [];
+  PEERS[idx].forEach(function(p){ peerNotes.push({ idx: p, notes: state.notes[p] }); });
+  state.history.push({
+    idx: idx,
+    value: state.values[idx],
+    notes: state.notes[idx],
+    peerNotes: peerNotes
+  });
+  if (state.history.length > 300) state.history.shift();
+}
+
+function clearPeerNotes(idx, d){
+  var bit = 1 << (d - 1);
+  PEERS[idx].forEach(function(p){ state.notes[p] &= ~bit; });
+}
+
+function inputDigit(d){
+  if (state.paused || state.finished || state.generating) return;
+  var i = state.selected;
+  if (i < 0){ setMessage('先點選一格，再按數字。'); return; }
+  if (state.given[i]){ setMessage('這一格是題目數字，不能修改。'); return; }
+
+  if (state.notesMode){
+    if (state.values[i]){ setMessage('這一格已經有數字，先擦除再寫筆記。'); return; }
+    pushHistory(i);
+    state.notes[i] ^= (1 << (d - 1));
+    setMessage('');
+    render();
+    return;
+  }
+
+  if (state.values[i] === d) return;
+  pushHistory(i);
+  state.values[i] = d;
+  state.notes[i] = 0;
+  clearPeerNotes(i, d);
+
+  if (state.checkMode && d !== state.solution[i]){
+    state.errors++;
+    setMessage('這個數字不對，再想想。', 'warn');
+  } else {
+    setMessage('');
+  }
+  render();
+  checkEnd();
+}
+
+function eraseCell(){
+  if (state.paused || state.finished || state.generating) return;
+  var i = state.selected;
+  if (i < 0) return;
+  if (state.given[i]){ setMessage('這一格是題目數字，不能擦除。'); return; }
+  if (!state.values[i] && !state.notes[i]) return;
+  pushHistory(i);
+  state.values[i] = 0;
+  state.notes[i] = 0;
+  setMessage('');
+  render();
+}
+
+function toggleCandidates(){
+  state.showCandidates = !state.showCandidates;
+  var btn = $('hintBtn');
+  btn.classList.toggle('on', state.showCandidates);
+  btn.setAttribute('aria-pressed', String(state.showCandidates));
+  $('hintState').textContent = state.showCandidates ? '顯示中' : '未顯示';
+  $('hintDesc').textContent = state.showCandidates
+    ? '顯示中，再按一次藏起來'
+    : '按下去，空白格列出可能的數字';
+  setMessage(state.showCandidates
+    ? '灰藍小字是可能的數字，藍色粗體是手寫筆記。'
+    : '已藏起可能的數字，只顯示手寫筆記。');
+  render();
+}
+
+function undo(){
+  if (state.paused || state.finished || state.generating) return;
+  var h = state.history.pop();
+  if (!h) return;
+  state.values[h.idx] = h.value;
+  state.notes[h.idx] = h.notes;
+  h.peerNotes.forEach(function(p){ state.notes[p.idx] = p.notes; });
+  state.selected = h.idx;
+  setMessage('');
+  render();
+}
+
+function checkEnd(){
+  for (var i = 0; i < 81; i++) if (!state.values[i]) return;
+  for (var j = 0; j < 81; j++){
+    if (state.values[j] !== state.solution[j]){
+      setMessage('棋盤填滿了，但有格子不對，再檢查一下。', 'warn');
+      return;
+    }
+  }
+  finishGame();
+}
+
+function finishGame(){
+  state.elapsedBase = elapsed();
+  state.finished = true;
+  state.startStamp = 0;
+  stopTimer();
+  boardEl.classList.add('won');
+  cellEls.forEach(function(el, i){
+    var v = el.querySelector('.val');
+    if (v) v.style.animationDelay = (((i / 9) | 0) + (i % 9)) * 35 + 'ms';
+  });
+  var sec = Math.floor(state.elapsedBase);
+  var prevBest = loadBest();
+  var isRecord = prevBest === null || sec < prevBest;
+  if (isRecord) saveBest(sec);
+  $('winSub').textContent = state.diff.name + '難度';
+  $('winTime').textContent = fmtTime(sec);
+  $('winErrors').textContent = state.errors;
+  $('recordNote').hidden = !isRecord;
+  setMessage('完成！用時 ' + fmtTime(sec) + '。', 'good');
+  render();
+  setTimeout(function(){ $('winModal').hidden = false; }, 650);
+}
+
+function startTimer(){
+  stopTimer();
+  state.timerId = setInterval(function(){
+    $('statTime').textContent = fmtTime(elapsed());
+  }, 500);
+}
+function stopTimer(){
+  if (state.timerId){ clearInterval(state.timerId); state.timerId = null; }
+}
+
+function setPaused(p){
+  if (state.finished || state.generating) return;
+  if (p && !state.paused){
+    state.elapsedBase = elapsed();
+    state.startStamp = 0;
+    state.paused = true;
+    stopTimer();
+  } else if (!p && state.paused){
+    state.paused = false;
+    state.startStamp = Date.now();
+    startTimer();
+  }
+  $('pauseOverlay').hidden = !state.paused;
+  $('pauseBtn').firstChild.textContent = state.paused ? '繼續' : '暫停';
+  render();
+}
+
+function newGame(diff){
+  state.diff = diff;
+  state.generating = true;
+  $('loadingOverlay').hidden = false;
+  $('winModal').hidden = true;
+  boardEl.classList.remove('won');
+  stopTimer();
+  render();
+  setTimeout(function(){
+    var gen = generatePuzzle(diff.target, diff.min);
+    state.solution = gen.solution;
+    state.values = gen.puzzle.slice();
+    state.given = gen.puzzle.map(function(v){ return v !== 0; });
+    state.notes = new Array(81).fill(0);
+    state.errors = 0;
+    state.history = [];
+    state.finished = false;
+    state.paused = false;
+    state.elapsedBase = 0;
+    state.startStamp = Date.now();
+    state.selected = state.values.indexOf(0);
+    state.generating = false;
+    $('loadingOverlay').hidden = true;
+    $('pauseOverlay').hidden = true;
+    $('pauseBtn').firstChild.textContent = '暫停';
+    setMessage(diff.name + '難度，點空格再按數字' +
+      (state.showCandidates
+        ? '；提示顯示中，空白格列出可能數字。'
+        : '；按「提示」列出可能數字。'));
+    render();
+    startTimer();
+  }, 30);
+}
+
+/* ================= 控制項 ================= */
+$('newGameBtn').addEventListener('click', function(){ if (!state.generating) newGame(state.diff); });
+$('eraseBtn').addEventListener('click', eraseCell);
+$('hintBtn').addEventListener('click', toggleCandidates);
+$('undoBtn').addEventListener('click', undo);
+$('pauseBtn').addEventListener('click', function(){ setPaused(!state.paused); });
+$('resumeBtn').addEventListener('click', function(){ setPaused(false); });
+
+$('notesBtn').addEventListener('click', function(){
+  state.notesMode = !state.notesMode;
+  this.classList.toggle('on', state.notesMode);
+  this.setAttribute('aria-pressed', String(state.notesMode));
+  $('notesState').textContent = state.notesMode ? '開' : '關';
+  setMessage(state.notesMode ? '筆記模式：按數字記下手寫筆記。' : '');
+});
+$('checkBtn').addEventListener('click', function(){
+  state.checkMode = !state.checkMode;
+  this.classList.toggle('on', state.checkMode);
+  this.setAttribute('aria-pressed', String(state.checkMode));
+  $('checkState').textContent = state.checkMode ? '開' : '關';
+  setMessage(state.checkMode ? '即時檢查已開啟，填錯會標紅。' : '即時檢查已關閉，靠自己判斷。');
+  render();
+});
+
+$('rulesBtn').addEventListener('click', function(){ $('rulesModal').hidden = false; });
+$('rulesClose').addEventListener('click', function(){ $('rulesModal').hidden = true; });
+$('rulesModal').addEventListener('click', function(e){ if (e.target === this) this.hidden = true; });
+$('winClose').addEventListener('click', function(){ $('winModal').hidden = true; });
+$('winAgain').addEventListener('click', function(){ newGame(state.diff); });
+$('winModal').addEventListener('click', function(e){ if (e.target === this) this.hidden = true; });
+
+document.addEventListener('keydown', function(e){
+  if (!$('rulesModal').hidden || !$('winModal').hidden){
+    if (e.key === 'Escape'){ $('rulesModal').hidden = true; $('winModal').hidden = true; }
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')){
+    e.preventDefault(); undo(); return;
+  }
+  if (e.key >= '1' && e.key <= '9'){ inputDigit(+e.key); return; }
+  switch (e.key){
+    case 'Backspace': case 'Delete':
+      e.preventDefault(); eraseCell(); break;
+    case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': {
+      e.preventDefault();
+      if (state.paused || state.generating) break;
+      var i = state.selected < 0 ? 0 : state.selected;
+      var r = (i / 9) | 0, c = i % 9;
+      if (e.key === 'ArrowUp') r = Math.max(0, r - 1);
+      if (e.key === 'ArrowDown') r = Math.min(8, r + 1);
+      if (e.key === 'ArrowLeft') c = Math.max(0, c - 1);
+      if (e.key === 'ArrowRight') c = Math.min(8, c + 1);
+      selectCell(r * 9 + c);
+      break;
+    }
+    case 'Escape': selectCell(-1); break;
+    case 'n': case 'N': $('notesBtn').click(); break;
+    case 'h': case 'H': toggleCandidates(); break;
+    case 'p': case 'P': setPaused(!state.paused); break;
+  }
+});
+
+newGame(DIFFS[0]);
+</script>
+</body>
+</html>
