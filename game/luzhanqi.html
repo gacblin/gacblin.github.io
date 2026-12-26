@@ -1,0 +1,1265 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>陸軍棋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#e8e4d8; --panel:#f7f4ea; --panel2:#efe9da; --ink:#26302a; --muted:#6b7268;
+    --line:#d8d0bc; --accent:#9a3b2e; --accent-ink:#fff7ec; --brass:#a9822f;
+    --board:#31543f; --board2:#2a4a37; --board-line:rgba(240,234,210,.55);
+    --rail:#e8dfc2; --camp:rgba(240,234,210,.16);
+    --red:#b3372a; --blue:#2c4f7c; --ivory:#f6efdc; --ivory2:#eadfc2;
+    --good:#2e7d4f; --warn:#b3372a; --shadow:0 10px 28px rgba(38,48,42,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#171b18; --panel:#21271f; --panel2:#272e24; --ink:#ece7d7; --muted:#a9ad9d;
+      --line:#3a4234; --accent:#c0523f; --accent-ink:#fff7ec; --brass:#c9a44e;
+      --board:#274434; --board2:#203a2c; --shadow:0 10px 28px rgba(0,0,0,.45);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button,select{font:inherit; min-height:40px}
+  button{cursor:pointer}
+  button:focus-visible,select:focus-visible{outline:3px solid var(--brass); outline-offset:2px}
+  .wrap{max-width:1160px; margin:0 auto; padding:14px 16px 22px}
+  .layout{display:grid; grid-template-columns:minmax(0,560px) minmax(300px,1fr); gap:18px; align-items:start; justify-content:center}
+
+  /* ---------- status strip ---------- */
+  .statusbar{
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+    background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    padding:8px 12px; margin-bottom:10px; box-shadow:var(--shadow);
+  }
+  .turn-dot{width:14px;height:14px;border-radius:50%;background:var(--red);border:2px solid var(--ivory);box-shadow:0 0 0 1px var(--line);flex:none}
+  .turn-dot.blue{background:var(--blue)}
+  #status{font-weight:700; font-size:17px; flex:1 1 auto; min-width:140px}
+  .score{font-size:13px; color:var(--muted); white-space:nowrap}
+  .score b{color:var(--ink)}
+
+  /* ---------- board ---------- */
+  .board-shell{position:relative}
+  .board{
+    position:relative; width:100%; aspect-ratio:5/6.55;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(255,255,255,.07), transparent 55%),
+      linear-gradient(180deg,var(--board) 0%,var(--board2) 48%,var(--board) 52%,var(--board2) 100%);
+    border:3px solid #1d3325; border-radius:14px; box-shadow:var(--shadow);
+    overflow:hidden;
+  }
+  .board svg.lines{position:absolute; inset:0; width:100%; height:100%}
+  .grid{
+    position:absolute; inset:0; display:grid;
+    grid-template-columns:repeat(5,1fr);
+    grid-template-rows:repeat(6,1fr) .42fr repeat(6,1fr);
+    padding:1.6%;
+  }
+  .cell{position:relative; display:flex; align-items:center; justify-content:center; min-width:0; min-height:0}
+  .cell .mark{
+    position:absolute; inset:12% 7%; border:1.5px solid var(--board-line); border-radius:8px;
+    display:flex; align-items:center; justify-content:center;
+    color:rgba(240,234,210,.75); font-size:clamp(10px,2.4vw,13px); letter-spacing:.18em; pointer-events:none;
+    font-family:"Noto Serif TC",serif;
+  }
+  .cell.camp .mark{inset:4% 16%; border-radius:50%; background:var(--camp); border-style:solid}
+  .cell.hq .mark{border-color:rgba(232,197,110,.9); color:#ecd28a; background:rgba(169,130,47,.14)}
+  .cell.rail .mark{border-color:rgba(240,234,210,.28)}
+  .frontline{
+    grid-column:1/-1; display:flex; align-items:center; justify-content:center; gap:12px;
+    color:rgba(240,234,210,.8); font-family:"Noto Serif TC",serif; letter-spacing:.5em;
+    font-size:clamp(11px,2.6vw,15px); pointer-events:none; text-indent:.5em;
+  }
+  .frontline::before,.frontline::after{content:""; height:1px; flex:1; background:repeating-linear-gradient(90deg,rgba(240,234,210,.55) 0 7px,transparent 7px 13px)}
+  .cell.dest{cursor:pointer}
+  .destbtn{position:absolute; inset:0; z-index:4; background:transparent; border:none; min-height:0; padding:0; cursor:pointer}
+  .cell.dest::after{
+    content:""; position:absolute; width:26%; aspect-ratio:1; border-radius:50%;
+    background:rgba(255,214,110,.92); box-shadow:0 0 0 3px rgba(120,84,10,.35),0 2px 8px rgba(0,0,0,.35);
+    z-index:3; pointer-events:none;
+  }
+  .cell.dest.capture::after{
+    width:88%; height:78%; border-radius:10px; background:transparent;
+    box-shadow:inset 0 0 0 3px #ffcf5e, 0 0 12px rgba(255,180,60,.8);
+  }
+  .cell.lastmove .mark{box-shadow:inset 0 0 0 2px rgba(255,214,110,.85)}
+  .cell.hintfrom .mark,.cell.hintto .mark{box-shadow:inset 0 0 0 3px #7fd4a8}
+  .cell.hintto::before{
+    content:""; position:absolute; width:26%; aspect-ratio:1; border-radius:50%;
+    background:rgba(127,212,168,.95); z-index:3; pointer-events:none;
+  }
+
+  .piece{
+    position:relative; z-index:2; width:92%; height:86%; min-height:0; padding:0 2px;
+    border-radius:8px; border:2px solid; display:flex; align-items:center; justify-content:center; gap:4px;
+    font-family:"Noto Serif TC",serif; font-weight:900; letter-spacing:.06em;
+    font-size:clamp(14px,4.4vw,24px); line-height:1; white-space:nowrap;
+    box-shadow:0 3px 7px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.55);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .piece .val{font-family:"Noto Sans TC",sans-serif; font-size:.42em; font-weight:700; opacity:.75; letter-spacing:0}
+  .piece.red{background:linear-gradient(180deg,var(--ivory),var(--ivory2)); color:var(--red); border-color:#8f2b20}
+  .piece.blue-known{background:linear-gradient(180deg,#eef1f6,#d7dfec); color:var(--blue); border-color:#24466e}
+  .piece.blue-back{
+    background:
+      radial-gradient(circle at 50% 42%, rgba(255,214,110,.28), transparent 46%),
+      repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 6px,transparent 6px 12px),
+      linear-gradient(180deg,#33567f,#24466e);
+    color:#f2d98c; border-color:#162c47; font-size:clamp(13px,4vw,21px);
+  }
+  .piece.mine,.piece.flag{border-style:double; border-width:4px}
+  .piece.selected{transform:translateY(-4px) scale(1.05); box-shadow:0 0 0 3px #ffcf5e,0 8px 16px rgba(0,0,0,.45)}
+  .piece.movable:hover{transform:translateY(-2px)}
+  .piece .exposed{
+    position:absolute; top:-7px; right:-5px; width:15px; height:15px; border-radius:50%;
+    background:var(--brass); color:#fff; font-size:10px; font-family:"Noto Sans TC",sans-serif;
+    display:flex; align-items:center; justify-content:center; border:1.5px solid #fff3d6;
+  }
+  .piece.pop{animation:pop .35s ease}
+  @keyframes pop{0%{transform:scale(1.22)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion: reduce){ .piece{transition:none} .piece.pop{animation:none} }
+
+  .banner{
+    position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) scale(.96);
+    background:rgba(24,32,26,.94); color:#f4ecd4; border:1.5px solid var(--brass);
+    border-radius:14px; padding:14px 22px; text-align:center; z-index:6; pointer-events:none;
+    opacity:0; transition:opacity .18s ease, transform .18s ease; max-width:88%;
+    box-shadow:0 14px 34px rgba(0,0,0,.5);
+  }
+  .banner.show{opacity:1; transform:translate(-50%,-50%) scale(1)}
+  .banner .big{font-family:"Noto Serif TC",serif; font-weight:900; font-size:clamp(19px,5vw,27px); letter-spacing:.04em}
+  .banner .sub{font-size:14px; color:#d8cfb2; margin-top:4px}
+  .banner .r{color:#ff9d8a}.banner .b{color:#9dc2ee}
+
+  .overlay{
+    position:absolute; inset:0; z-index:7; display:none; align-items:center; justify-content:center;
+    background:rgba(18,24,20,.55); border-radius:14px; padding:16px;
+  }
+  .overlay.show{display:flex}
+  .overlay .card{
+    background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:16px;
+    padding:24px 26px; text-align:center; max-width:360px; width:100%; box-shadow:var(--shadow);
+  }
+  .overlay h2{margin:0 0 6px; font-family:"Noto Serif TC",serif; font-size:30px; letter-spacing:.08em}
+  .overlay p{margin:0 0 16px; color:var(--muted); line-height:1.6}
+  .overlay .row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+
+  /* ---------- side panel ---------- */
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow:var(--shadow); margin-bottom:14px}
+  .panel h3{margin:0 0 10px; font-size:15px; letter-spacing:.14em; color:var(--muted); font-weight:700}
+  .btnrow{display:flex; gap:8px; flex-wrap:wrap}
+  .btn{
+    border:1.5px solid var(--line); background:var(--panel2); color:var(--ink);
+    border-radius:10px; padding:8px 14px; font-weight:700; font-size:15px;
+  }
+  .btn:hover{border-color:var(--brass)}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-size:17px; padding:10px 22px}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn:disabled{opacity:.45; cursor:not-allowed}
+  .btn.danger{color:var(--warn)}
+  .btn.armed{background:var(--warn); color:#fff; border-color:var(--warn)}
+  select.btn{appearance:none; padding-right:26px; background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%); background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%; background-size:5px 5px; background-repeat:no-repeat}
+  .setup-note{font-size:14px; line-height:1.65; color:var(--muted); margin:0 0 12px}
+  .setup-note b{color:var(--ink)}
+  .tray{display:flex; flex-wrap:wrap; gap:5px; min-height:28px; align-items:center}
+  .tray .none{color:var(--muted); font-size:13px}
+  .chip{
+    font-family:"Noto Serif TC",serif; font-weight:700; font-size:13px; padding:2px 8px; border-radius:6px; border:1.5px solid;
+  }
+  .chip.red{color:var(--red); border-color:#c98a80; background:var(--ivory)}
+  .chip.blue{color:var(--blue); border-color:#8aa6c6; background:#e7edf5}
+  .tray-label{font-size:13px; color:var(--muted); margin:8px 0 4px}
+  .tray-label:first-of-type{margin-top:0}
+  #log{list-style:none; margin:0; padding:0; max-height:230px; overflow-y:auto; font-size:14px; line-height:1.55}
+  #log li{padding:5px 2px; border-bottom:1px dashed var(--line)}
+  #log li:last-child{border-bottom:none}
+  #log .r{color:var(--red); font-weight:700}
+  #log .b{color:var(--blue); font-weight:700}
+  @media (prefers-color-scheme: dark){ #log .b{color:#9dc2ee} #log .r{color:#ff9d8a} }
+  details.rules summary{cursor:pointer; font-weight:700; font-size:15px; padding:6px 0; min-height:36px}
+  details.rules .body{font-size:14px; line-height:1.75; color:var(--ink)}
+  details.rules ul{margin:6px 0; padding-left:20px}
+  details.rules li{margin:3px 0}
+  .rankline{font-family:"Noto Serif TC",serif; font-weight:700; text-align:center; background:var(--panel2); border-radius:8px; padding:7px 4px; margin:8px 0; font-size:14.5px}
+  .hidden{display:none !important}
+
+  @media (max-width:900px){
+    .wrap{padding:10px 10px 18px}
+    .layout{grid-template-columns:minmax(0,1fr); gap:12px}
+    .board{max-width:520px; margin:0 auto}
+    .statusbar{max-width:520px; margin:0 auto 10px}
+    .panel{max-width:520px; margin-left:auto; margin-right:auto}
+    #log{max-height:180px}
+  }
+</style>
+</head>
+<body><a href="../index.html" style="position:fixed;top:10px;left:10px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;padding:6px 12px;border-radius:999px;font-size:14px;text-decoration:none;font-family:sans-serif">← 回首頁</a>
+<div class="wrap">
+  <div class="layout">
+    <section aria-label="棋盤">
+      <div class="statusbar">
+        <span class="turn-dot" id="turnDot" aria-hidden="true"></span>
+        <span id="status" aria-live="polite">佈陣階段</span>
+        <span class="score" id="score">勝 <b>0</b>・負 <b>0</b>・和 <b>0</b></span>
+      </div>
+      <div class="board-shell">
+        <div class="board" id="board">
+          <svg class="lines" id="lines" viewBox="0 0 500 655" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="grid" id="grid"></div>
+          <div class="banner" id="banner" aria-hidden="true">
+            <div class="big" id="bannerBig"></div>
+            <div class="sub" id="bannerSub"></div>
+          </div>
+          <div class="overlay" id="overlay">
+            <div class="card">
+              <h2 id="overTitle">勝利</h2>
+              <p id="overText"></p>
+              <div class="row">
+                <button class="btn primary" id="againBtn" type="button">再來一局</button>
+                <button class="btn" id="reSetupBtn" type="button">重新佈陣</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside>
+      <div class="panel" id="setupPanel">
+        <h3>佈 陣</h3>
+        <p class="setup-note">
+          你執<b>紅方</b>（下方），電腦執藍方，棋子蓋著看不到。點兩顆自己的棋子即可<b>互換位置</b>；
+          軍旗只能放在大本營、地雷只能放在最後兩排、炸彈不能放第一排、行營不能放棋。
+          佈好後按開始，你先走。
+        </p>
+        <div class="btnrow" style="margin-bottom:10px">
+          <button class="btn" data-formation="balanced" type="button">均衡陣</button>
+          <button class="btn" data-formation="offense" type="button">進攻陣</button>
+          <button class="btn" data-formation="defense" type="button">鐵壁陣</button>
+          <button class="btn" data-formation="random" type="button">隨機佈陣</button>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="startBtn" type="button">開始對戰</button>
+          <label style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted)">難度
+            <select class="btn" id="difficulty" aria-label="電腦難度">
+              <option value="easy">簡單</option>
+              <option value="normal" selected>普通</option>
+              <option value="hard">困難</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel hidden" id="playPanel">
+        <h3>對 戰</h3>
+        <div class="btnrow">
+          <button class="btn" id="hintBtn" type="button">提示一步</button>
+          <button class="btn" id="undoBtn" type="button">悔棋</button>
+          <button class="btn" id="soundBtn" type="button">音效：開</button>
+          <button class="btn danger" id="resignBtn" type="button">認輸</button>
+          <button class="btn" id="newBtn" type="button">新的一局</button>
+        </div>
+        <div class="tray-label">電腦損失的棋子</div>
+        <div class="tray" id="trayBlue"><span class="none">尚無</span></div>
+        <div class="tray-label">你損失的棋子</div>
+        <div class="tray" id="trayRed"><span class="none">尚無</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>戰 況</h3>
+        <ul id="log" aria-live="polite"></ul>
+      </div>
+
+      <div class="panel">
+        <details class="rules">
+          <summary>玩法與規則</summary>
+          <div class="body">
+            <div class="rankline">司令 ＞ 軍長 ＞ 師長 ＞ 旅長 ＞ 團長 ＞ 營長 ＞ 連長 ＞ 排長 ＞ 工兵</div>
+            <ul>
+              <li><b>目標</b>：攻入對方大本營、奪下<b>軍旗</b>獲勝；對方無棋可走也判負。</li>
+              <li><b>吃子</b>：大吃小、同級同歸於盡。交戰時雙方棋子都會亮出來給你看，活下來的棋子之後就公開（你的棋子上會出現金色小點，表示已被電腦看穿）。</li>
+              <li><b>炸彈</b>：碰到任何棋子（包括地雷）都同歸於盡，攻下軍旗則直接獲勝。</li>
+              <li><b>地雷</b>：不能移動。只有<b>工兵</b>能挖掉地雷並活下來，其他棋子踩到地雷陣亡、地雷還在。</li>
+              <li><b>軍旗</b>：不能移動，藏在兩個大本營之一。<b>司令陣亡時，軍旗位置會被公開。</b></li>
+              <li><b>行營</b>（圓圈）：佈陣時不能放棋；棋子在行營裡<b>不會被吃</b>，可以斜走進出。</li>
+              <li><b>鐵路</b>（粗線）：棋子在鐵路上可直線滑行任意格（不能跳過棋子、不能轉彎）；<b>工兵在鐵路上可以轉彎</b>，是偷襲後排挖雷的主力。</li>
+              <li><b>前線</b>：中間山界只有四個通道——左右兩條鐵路、以及第二、四列的山口；正中央過不去。</li>
+              <li><b>佈陣限制</b>：軍旗只能在大本營、地雷只能在最後兩排、炸彈不能在第一排。</li>
+              <li><b>和棋</b>：連續 50 回合沒有吃子，判和棋。</li>
+            </ul>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ================= core logic (pure, testable) ================= */
+var COLS=5, ROWS=12;
+var TYPES={
+  commander:{name:'司令',rank:40,count:1,value:100},
+  army:{name:'軍長',rank:39,count:1,value:86},
+  division:{name:'師長',rank:38,count:2,value:70},
+  brigade:{name:'旅長',rank:37,count:2,value:58},
+  regiment:{name:'團長',rank:36,count:2,value:48},
+  battalion:{name:'營長',rank:35,count:2,value:40},
+  company:{name:'連長',rank:34,count:3,value:32},
+  platoon:{name:'排長',rank:33,count:3,value:26},
+  engineer:{name:'工兵',rank:32,count:3,value:34},
+  bomb:{name:'炸彈',rank:0,count:2,value:46},
+  mine:{name:'地雷',rank:0,count:3,value:36},
+  flag:{name:'軍旗',rank:0,count:1,value:1000}
+};
+var TYPE_LIST=Object.keys(TYPES);
+function idx(r,c){return r*COLS+c;}
+function inBoard(r,c){return r>=0&&r<ROWS&&c>=0&&c<COLS;}
+function halfOf(r){return r<6?'blue':'red';}
+function isCamp(r,c){
+  if(c===2) return r===3||r===8;
+  if(c===1||c===3) return r===2||r===4||r===7||r===9;
+  return false;
+}
+function isHQ(r,c){return (r===0||r===11)&&(c===1||c===3);}
+function isRail(r,c){
+  if(r===1||r===5||r===6||r===10) return true;
+  if((c===0||c===4)&&r>=1&&r<=10) return true;
+  return false;
+}
+function frontRow(side){return side==='red'?6:5;}
+function backRows(side){return side==='red'?[10,11]:[0,1];}
+function homeRows(side){return side==='red'?[6,7,8,9,10,11]:[0,1,2,3,4,5];}
+function depthOf(side,r){ /* 0 = own back row, 5 = own front row, >5 = enemy territory */
+  return side==='red' ? 11-r : r;
+}
+function canPlace(type,side,r,c){
+  if(halfOf(r)!==side||isCamp(r,c)) return false;
+  if(type==='flag') return isHQ(r,c);
+  if(type==='mine') return backRows(side).indexOf(r)>=0;
+  if(type==='bomb') return r!==frontRow(side);
+  return true;
+}
+/* 1-step neighbours: {r,c,rail} */
+function neighbours(r,c){
+  var out=[], dirs=[[1,0],[-1,0],[0,1],[0,-1]], i, nr, nc;
+  for(i=0;i<4;i++){
+    nr=r+dirs[i][0]; nc=c+dirs[i][1];
+    if(!inBoard(nr,nc)) continue;
+    if(halfOf(nr)!==halfOf(r)){
+      /* crossing the front line */
+      if(nc===2) continue;               /* mountain in the middle */
+      out.push({r:nr,c:nc,rail:(nc===0||nc===4)});
+    }else{
+      var rail=isRail(r,c)&&isRail(nr,nc)&&
+        ((r===nr&&(r===1||r===5||r===6||r===10))||(c===nc&&(c===0||c===4)));
+      out.push({r:nr,c:nc,rail:!!rail});
+    }
+  }
+  if(isCamp(r,c)||true){
+    var diag=[[1,1],[1,-1],[-1,1],[-1,-1]];
+    for(i=0;i<4;i++){
+      nr=r+diag[i][0]; nc=c+diag[i][1];
+      if(!inBoard(nr,nc)||halfOf(nr)!==halfOf(r)) continue;
+      if(isCamp(r,c)||isCamp(nr,nc)) out.push({r:nr,c:nc,rail:false});
+    }
+  }
+  return out;
+}
+function movable(piece){return piece.alive&&piece.type!=='flag'&&piece.type!=='mine';}
+
+function legalMoves(state,piece){
+  if(!movable(piece)) return [];
+  var board=state.board, dests={}, out=[];
+  function tryAdd(r,c){
+    var k=idx(r,c); if(dests[k]) return;
+    var occ=board[k];
+    if(occ&&occ.side===piece.side) return;
+    if(occ&&isCamp(r,c)) return; /* camp protection */
+    dests[k]=true; out.push({r:r,c:c});
+  }
+  var ns=neighbours(piece.r,piece.c), i, n;
+  for(i=0;i<ns.length;i++) tryAdd(ns[i].r,ns[i].c);
+  if(isRail(piece.r,piece.c)){
+    if(piece.type==='engineer'){
+      /* BFS along railway through empty cells, may turn corners */
+      var seen={}, queue=[{r:piece.r,c:piece.c}];
+      seen[idx(piece.r,piece.c)]=true;
+      while(queue.length){
+        var cur=queue.shift(), cns=neighbours(cur.r,cur.c);
+        for(i=0;i<cns.length;i++){
+          n=cns[i]; if(!n.rail) continue;
+          var k=idx(n.r,n.c); if(seen[k]) continue;
+          seen[k]=true;
+          var occ=board[k];
+          if(!occ){ tryAdd(n.r,n.c); queue.push(n); }
+          else if(occ.side!==piece.side){ tryAdd(n.r,n.c); }
+        }
+      }
+    }else{
+      var dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+      for(var d=0;d<4;d++){
+        var r=piece.r,c=piece.c;
+        while(true){
+          var step=null, sns=neighbours(r,c);
+          for(i=0;i<sns.length;i++){
+            if(sns[i].rail&&sns[i].r===r+dirs[d][0]&&sns[i].c===c+dirs[d][1]) step=sns[i];
+          }
+          if(!step) break;
+          r=step.r; c=step.c;
+          var occ2=board[idx(r,c)];
+          if(!occ2){ tryAdd(r,c); }
+          else{ if(occ2.side!==piece.side) tryAdd(r,c); break; }
+        }
+      }
+    }
+  }
+  return out;
+}
+function allMoves(state,side){
+  var out=[];
+  state.pieces.forEach(function(p){
+    if(p.side!==side||!movable(p)) return;
+    legalMoves(state,p).forEach(function(d){ out.push({piece:p,from:{r:p.r,c:p.c},to:d}); });
+  });
+  return out;
+}
+/* combat outcome: 'win' attacker takes cell, 'lose' attacker dies, 'both', 'flag' */
+function combatOutcome(attType,defType){
+  if(defType==='flag') return 'flag';
+  if(defType==='mine'){
+    if(attType==='engineer') return 'win';
+    if(attType==='bomb') return 'both';
+    return 'lose';
+  }
+  if(attType==='bomb'||defType==='bomb') return 'both';
+  var a=TYPES[attType].rank, d=TYPES[defType].rank;
+  if(a>d) return 'win'; if(a<d) return 'lose'; return 'both';
+}
+function applyMove(state,move){
+  var piece=move.piece, board=state.board;
+  var defender=board[idx(move.to.r,move.to.c)]||null;
+  var event={piece:piece,from:{r:piece.r,c:piece.c},to:{r:move.to.r,c:move.to.c},
+             defender:defender,outcome:null,flagRevealed:null};
+  board[idx(piece.r,piece.c)]=null;
+  piece.moved=true;
+  if(!defender){
+    piece.r=move.to.r; piece.c=move.to.c; board[idx(piece.r,piece.c)]=piece;
+    state.noCapture++;
+  }else{
+    var oc=combatOutcome(piece.type,defender.type);
+    event.outcome=oc;
+    piece.known=true; defender.known=true;
+    state.noCapture=0;
+    if(oc==='win'||oc==='flag'){
+      defender.alive=false;
+      piece.r=move.to.r; piece.c=move.to.c; board[idx(piece.r,piece.c)]=piece;
+      if(oc==='flag'){ state.winner=piece.side; state.winReason='flag'; }
+    }else if(oc==='lose'){
+      piece.alive=false;
+      board[idx(defender.r,defender.c)]=defender;
+    }else{ /* both */
+      piece.alive=false; defender.alive=false;
+      board[idx(move.to.r,move.to.c)]=null;
+    }
+    [piece,defender].forEach(function(p){
+      if(!p.alive&&p.type==='commander'&&!state.flagRevealed[p.side]){
+        state.flagRevealed[p.side]=true;
+        event.flagRevealed=p.side;
+        state.pieces.forEach(function(q){ if(q.side===p.side&&q.type==='flag') q.known=true; });
+      }
+    });
+  }
+  state.moveCount++;
+  state.turn=piece.side==='red'?'blue':'red';
+  if(!state.winner){
+    if(state.noCapture>=100){ state.winner='draw'; state.winReason='nocapture'; }
+    else if(allMoves(state,state.turn).length===0){
+      state.winner=piece.side; state.winReason='nomoves';
+    }
+  }
+  return event;
+}
+
+/* ---------- formation generation ---------- */
+function mulberry32(seed){
+  var a=seed>>>0;
+  return function(){
+    a|=0; a=a+0x6D2B79F5|0;
+    var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function generateFormation(side,style,rng){
+  rng=rng||Math.random;
+  var cells=[];
+  homeRows(side).forEach(function(r){
+    for(var c=0;c<COLS;c++) if(!isCamp(r,c)) cells.push({r:r,c:c});
+  });
+  var placement={}; /* idx -> type */
+  var free=cells.slice();
+  function take(cell,type){
+    placement[idx(cell.r,cell.c)]=type;
+    free=free.filter(function(x){return !(x.r===cell.r&&x.c===cell.c);});
+  }
+  function pick(type,scoreFn,topK){
+    var cand=free.filter(function(cell){return canPlace(type,side,cell.r,cell.c);});
+    cand.sort(function(a,b){return scoreFn(b)-scoreFn(a);});
+    var k=Math.min(topK||3,cand.length);
+    var cell=cand[Math.floor(rng()*k)];
+    take(cell,type);
+    return cell;
+  }
+  function depth(cell){return depthOf(side,cell.r);} /* 0 back .. 5 front */
+  function campAdj(cell){
+    return neighbours(cell.r,cell.c).some(function(n){return isCamp(n.r,n.c);})?1:0;
+  }
+  var flagSide=rng()<0.5?1:3;
+  var flagCell={r:side==='red'?11:0,c:flagSide};
+  take(flagCell,'flag');
+  var otherHQ={r:flagCell.r,c:flagSide===1?3:1};
+  if(style==='random'){
+    var bag=[];
+    TYPE_LIST.forEach(function(t){ if(t!=='flag') for(var i=0;i<TYPES[t].count;i++) bag.push(t); });
+    /* constrained pieces first so they always fit: mines, then bombs */
+    var prio={mine:0,bomb:1};
+    bag.sort(function(a,b){return (prio[a]!==undefined?prio[a]:2)-(prio[b]!==undefined?prio[b]:2);});
+    bag.forEach(function(t){
+      var cand=free.filter(function(cell){return canPlace(t,side,cell.r,cell.c);});
+      take(cand[Math.floor(rng()*cand.length)],t);
+    });
+    return placement;
+  }
+  var offense=style==='offense', defense=style==='defense';
+  /* guard the other HQ: usually a mine, sometimes a strong piece */
+  if(rng()<0.72) take(otherHQ,'mine');
+  else pick(offense?'division':'army',function(cell){
+    return (cell.r===otherHQ.r&&cell.c===otherHQ.c)?100:-depth(cell);
+  },1);
+  /* remaining mines in back rows, favouring flag side / corners */
+  var minesLeft=3-Object.keys(placement).filter(function(k){return placement[k]==='mine';}).length;
+  for(var i=0;i<minesLeft;i++){
+    pick('mine',function(cell){
+      var s=(5-depth(cell))*2 - Math.abs(cell.c-flagSide)*0.6 + rng()*2;
+      if(isHQ(cell.r,cell.c)) s+=3;
+      return s;
+    },3);
+  }
+  /* bombs: mid/back, near flag or railway exits, not wasted at front */
+  for(i=0;i<2;i++){
+    pick('bomb',function(cell){
+      var s=rng()*3 - Math.abs(depth(cell)-(defense?1.5:2.5))*1.6;
+      if(Math.abs(cell.c-flagSide)<=1&&depth(cell)<=2) s+=3;
+      if(isRail(cell.r,cell.c)) s+=1.2;
+      return s;
+    },4);
+  }
+  /* commander & army: strong but not exposed on the front line */
+  pick('commander',function(cell){
+    var s=rng()*3+campAdj(cell)*2.5;
+    s-=Math.abs(depth(cell)-(offense?3.4:2.6))*1.8;
+    if(depth(cell)===5)s-=6;
+    if(isRail(cell.r,cell.c))s+=1;
+    return s;
+  },3);
+  if(!Object.keys(placement).some(function(k){return placement[k]==='army';})){
+    pick('army',function(cell){
+      var s=rng()*3+campAdj(cell)*2;
+      s-=Math.abs(depth(cell)-(offense?3.8:3))*1.6;
+      if(depth(cell)===5)s-=5;
+      return s;
+    },3);
+  }
+  /* engineers: front / railway columns so they can raid */
+  for(i=0;i<3;i++){
+    pick('engineer',function(cell){
+      var s=rng()*2.5+depth(cell)*(offense?1.5:1.1);
+      if(cell.c===0||cell.c===4)s+=2.2;
+      if(isRail(cell.r,cell.c))s+=1.4;
+      return s;
+    },4);
+  }
+  /* the rest: stronger pieces a bit further forward in offense, back in defense */
+  var rest=[];
+  ['division','brigade','regiment','battalion','company','platoon'].forEach(function(t){
+    var placed=Object.keys(placement).filter(function(k){return placement[k]===t;}).length;
+    for(var j=placed;j<TYPES[t].count;j++) rest.push(t);
+  });
+  rest.sort(function(a,b){return TYPES[b].rank-TYPES[a].rank;});
+  rest.forEach(function(t){
+    var want=offense?3.6:(defense?2.2:3);
+    if(TYPES[t].rank<=34) want+=0.7; /* small pieces screen the front */
+    pick(t,function(cell){
+      var s=rng()*3.2-Math.abs(depth(cell)-want)*1.5+campAdj(cell)*1.2;
+      if(depth(cell)===5&&TYPES[t].rank>=37)s-=4;
+      return s;
+    },4);
+  });
+  return placement;
+}
+function buildState(redPlacement,bluePlacement){
+  var state={board:new Array(ROWS*COLS).fill(null),pieces:[],turn:'red',
+             noCapture:0,moveCount:0,winner:null,winReason:null,
+             flagRevealed:{red:false,blue:false},recent:[]};
+  var id=0;
+  [['red',redPlacement],['blue',bluePlacement]].forEach(function(pair){
+    var side=pair[0], placement=pair[1];
+    Object.keys(placement).forEach(function(k){
+      var r=Math.floor(k/COLS), c=k%COLS;
+      var p={id:id++,side:side,type:placement[k],r:r,c:c,alive:true,known:false,moved:false};
+      state.pieces.push(p); state.board[idx(r,c)]=p;
+    });
+  });
+  return state;
+}
+function cloneState(state){
+  var copy={board:new Array(ROWS*COLS).fill(null),pieces:[],turn:state.turn,
+            noCapture:state.noCapture,moveCount:state.moveCount,winner:state.winner,
+            winReason:state.winReason,flagRevealed:{red:state.flagRevealed.red,blue:state.flagRevealed.blue},
+            recent:(state.recent||[]).slice()};
+  var map={};
+  state.pieces.forEach(function(p){
+    var q={id:p.id,side:p.side,type:p.type,r:p.r,c:p.c,alive:p.alive,known:p.known,moved:p.moved};
+    map[p.id]=q; copy.pieces.push(q);
+    if(q.alive) copy.board[idx(q.r,q.c)]=q;
+  });
+  copy._map=map;
+  return copy;
+}
+
+/* ---------- AI (plays with hidden information, like a human) ---------- */
+function pieceValue(state,p){
+  var v=TYPES[p.type].value;
+  if(p.type==='engineer'){
+    var enemyMines=state.pieces.filter(function(q){return q.side!==p.side&&q.alive&&q.type==='mine';}).length;
+    v+=enemyMines*3;
+  }
+  return v;
+}
+/* possible types for an unknown enemy piece, given what can be inferred */
+function possibleTypes(state,viewer,target){
+  if(target.known) return [{type:target.type,p:1}];
+  var pool={};
+  state.pieces.forEach(function(p){
+    if(p.side!==target.side||!p.alive||p.known) return;
+    pool[p.type]=(pool[p.type]||0)+1;
+  });
+  var cand=[];
+  Object.keys(pool).forEach(function(t){
+    if(target.moved&&(t==='mine'||t==='flag')) return;
+    if(!canPlace(t,target.side,target.r,target.c)&&halfOf(target.r)===target.side) return;
+    if(t==='flag'&&!isHQ(target.r,target.c)) return;
+    if(t==='mine'&&backRows(target.side).indexOf(target.r)<0) return;
+    var w=pool[t];
+    /* positional priors: unmoved back-row pieces are likelier mines/flag guards */
+    if(!target.moved&&depthOf(target.side,target.r)<=1&&(t==='mine'||t==='flag')) w*=1.7;
+    if(isHQ(target.r,target.c)&&t==='flag') w*=2.2;
+    if(!target.moved&&depthOf(target.side,target.r)>=4&&(t==='commander'||t==='army')) w*=0.45;
+    cand.push({type:t,w:w});
+  });
+  if(!cand.length) cand=[{type:'platoon',w:1}];
+  var total=cand.reduce(function(s,x){return s+x.w;},0);
+  return cand.map(function(x){return {type:x.type,p:x.w/total};});
+}
+function expectedCombat(state,attacker,defender){
+  var ownV=pieceValue(state,attacker), score=0;
+  if(attacker.type==='commander') ownV+=42; /* losing him reveals the flag */
+  possibleTypes(state,attacker.side,defender).forEach(function(opt){
+    var oc=combatOutcome(attacker.type,opt.type);
+    var defV=opt.type==='flag'?1000:TYPES[opt.type].value;
+    if(opt.type==='engineer') defV+=8;
+    var swing=0;
+    if(oc==='flag') swing=900;
+    else if(oc==='win') swing=defV;
+    else if(oc==='lose') swing=-ownV;
+    else swing=defV-ownV;
+    /* trading down is fine, trading a big piece for a small one is not */
+    if(oc==='both'&&defV<ownV) swing-=6;
+    score+=opt.p*swing;
+  });
+  return score;
+}
+function enemyHQCells(side){
+  var r=side==='red'?0:11; /* HQs of the opponent of `side` */
+  return [{r:r,c:1},{r:r,c:3}];
+}
+function scoreMove(state,side,move,difficulty){
+  var piece=move.piece, to=move.to;
+  var defender=state.board[idx(to.r,to.c)];
+  var score=Math.random()*0.001;
+  var aggression=1+Math.min(state.noCapture,80)/55;
+  if(defender){
+    score+=expectedCombat(state,piece,defender)*1.0;
+    score+=4*aggression; /* initiative */
+    if(defender.known&&TYPES[defender.type].rank>=38) score+=6;
+  }else{
+    var dFrom=depthOf(side,piece.r), dTo=depthOf(side,to.r);
+    score+=(dTo-dFrom)*2.4*aggression;
+    if(dTo>=6) score+=3.5*aggression;               /* crossed the front */
+    if(dTo>=9) score+=4;                            /* deep in enemy rear */
+    if(isCamp(to.r,to.c)) score+=7;                 /* safe haven */
+    if(isCamp(piece.r,piece.c)&&!isCamp(to.r,to.c)) score-=2;
+    if(isRail(to.r,to.c)) score+=(piece.type==='engineer'?4.5:1.6);
+    /* hunt the flag */
+    var flagKnown=null;
+    state.pieces.forEach(function(p){
+      if(p.side!==side&&p.alive&&p.type==='flag'&&p.known) flagKnown=p;
+    });
+    var targets=flagKnown?[{r:flagKnown.r,c:flagKnown.c}]:enemyHQCells(side);
+    var distBefore=Math.min.apply(null,targets.map(function(t){
+      return Math.abs(piece.r-t.r)+Math.abs(piece.c-t.c);}));
+    var distAfter=Math.min.apply(null,targets.map(function(t){
+      return Math.abs(to.r-t.r)+Math.abs(to.c-t.c);}));
+    var huntW=flagKnown?5.5:(piece.type==='engineer'?2.6:1.5);
+    if(piece.type==='bomb') huntW=flagKnown?4:0.7;
+    score+=(distBefore-distAfter)*huntW*(dTo>=5?1.25:0.8);
+    if(flagKnown&&distAfter===1) score+=14;
+    /* don't wander away from guarding our own flag when enemies are deep */
+    var myFlag=null;
+    state.pieces.forEach(function(p){ if(p.side===side&&p.alive&&p.type==='flag') myFlag=p; });
+    if(myFlag){
+      var intruder=state.pieces.some(function(p){
+        return p.side!==side&&p.alive&&movable(p)&&depthOf(side,p.r)<=3;
+      });
+      var guardBefore=Math.abs(piece.r-myFlag.r)+Math.abs(piece.c-myFlag.c);
+      var guardAfter=Math.abs(to.r-myFlag.r)+Math.abs(to.c-myFlag.c);
+      if(intruder&&guardBefore<=2&&guardAfter>guardBefore&&TYPES[piece.type].value>=40) score-=9;
+      if(intruder&&guardAfter<guardBefore&&guardAfter<=2) score+=6;
+    }
+    /* keep bombs in reserve early */
+    if(piece.type==='bomb'&&state.moveCount<26&&dTo>=6) score-=7;
+    if(piece.type==='commander'&&dTo>=7) score-=8;
+    /* avoid pointless oscillation */
+    var key=piece.id+':'+to.r+','+to.c;
+    if(state.recent&&state.recent.indexOf(key)>=0) score-=11;
+  }
+  return score;
+}
+/* how dangerous is `cell` for `piece` next turn (expected loss) */
+function threatAt(state,side,piece,cell){
+  var enemy=side==='red'?'blue':'red', worst=0;
+  state.pieces.forEach(function(p){
+    if(p.side!==enemy||!movable(p)) return;
+    var moves=legalMoves(state,p);
+    for(var i=0;i<moves.length;i++){
+      if(moves[i].r===cell.r&&moves[i].c===cell.c){
+        /* enemy would attack if it expects to profit; estimate from our side */
+        var gain;
+        if(p.known){
+          var oc=combatOutcome(p.type,piece.type);
+          gain=oc==='win'?pieceValue(state,piece):(oc==='both'?pieceValue(state,piece)-TYPES[p.type].value:-20);
+        }else{
+          gain=pieceValue(state,piece)*0.42; /* unknown attacker might be bigger/bomb */
+          if(piece.type==='commander') gain+=16;
+        }
+        if(gain>worst) worst=gain;
+        break;
+      }
+    }
+  });
+  return worst;
+}
+function chooseMove(state,side,difficulty,rng){
+  rng=rng||Math.random;
+  var moves=allMoves(state,side);
+  if(!moves.length) return null;
+  var scored=moves.map(function(m){
+    return {move:m,score:scoreMove(state,side,m,difficulty)};
+  });
+  /* danger adjustment: don't park valuable pieces where they get eaten */
+  scored.forEach(function(s){
+    var p=s.move.piece;
+    if(isCamp(s.move.to.r,s.move.to.c)) return;
+    var defender=state.board[idx(s.move.to.r,s.move.to.c)];
+    if(defender&&expectedCombat(state,p,defender)<-25) return; /* already priced in */
+    var danger=threatAt(state,side,p,s.move.to);
+    var staying=threatAt(state,side,p,{r:p.r,c:p.c});
+    var w=difficulty==='easy'?0.25:(difficulty==='hard'?0.85:0.6);
+    s.score-=(danger-staying*0.55)*w;
+    if(defender) s.score+=danger*0; /* capture moves already include risk via reply below */
+  });
+  if(difficulty==='hard'){
+    scored.sort(function(a,b){return b.score-a.score;});
+    scored.slice(0,10).forEach(function(s){
+      var copy=cloneState(state);
+      var cm={piece:copy._map[s.move.piece.id],to:s.move.to};
+      applyMove(copy,cm);
+      if(copy.winner===side){ s.score+=500; return; }
+      if(copy.winner) { s.score-=500; return; }
+      /* opponent's best immediate capture reply */
+      var enemy=side==='red'?'blue':'red', bestReply=0;
+      allMoves(copy,enemy).forEach(function(em){
+        var target=copy.board[idx(em.to.r,em.to.c)];
+        if(!target) return;
+        var v=expectedCombat(copy,em.piece,target);
+        if(v>bestReply) bestReply=v;
+      });
+      s.score-=bestReply*0.72;
+    });
+  }
+  var noise=difficulty==='easy'?26:(difficulty==='hard'?2.5:9);
+  scored.forEach(function(s){ s.score+=(rng()-0.5)*2*noise; });
+  if(difficulty==='easy'&&rng()<0.14){
+    return moves[Math.floor(rng()*moves.length)];
+  }
+  scored.sort(function(a,b){return b.score-a.score;});
+  return scored[0].move;
+}
+function simulateGame(seed,diffRed,diffBlue,maxPlies){
+  var rng=mulberry32(seed);
+  var state=buildState(generateFormation('red','balanced',rng),
+                       generateFormation('blue','balanced',rng));
+  var plies=0;
+  while(!state.winner&&plies<(maxPlies||700)){
+    var side=state.turn;
+    var mv=chooseMove(state,side,side==='red'?diffRed:diffBlue,rng);
+    if(!mv){ state.winner=side==='red'?'blue':'red'; break; }
+    var ev=applyMove(state,mv);
+    state.recent.push(mv.piece.id+':'+ev.from.r+','+ev.from.c);
+    if(state.recent.length>14) state.recent.shift();
+    plies++;
+  }
+  return {winner:state.winner||'draw',reason:state.winReason,plies:plies};
+}
+
+if(typeof globalThis!=='undefined'){
+  globalThis.__JUNQI__={legalMoves:legalMoves,allMoves:allMoves,applyMove:applyMove,
+    buildState:buildState,generateFormation:generateFormation,chooseMove:chooseMove,
+    simulateGame:simulateGame,combatOutcome:combatOutcome,isCamp:isCamp,isHQ:isHQ,
+    isRail:isRail,canPlace:canPlace,TYPES:TYPES};
+}
+
+/* ================= UI ================= */
+if(typeof document==='undefined'||!document.getElementById('board')) return;
+var gridEl=document.getElementById('grid');
+var linesEl=document.getElementById('lines');
+var statusEl=document.getElementById('status');
+var turnDot=document.getElementById('turnDot');
+var scoreEl=document.getElementById('score');
+var logEl=document.getElementById('log');
+var bannerEl=document.getElementById('banner');
+var bannerBig=document.getElementById('bannerBig');
+var bannerSub=document.getElementById('bannerSub');
+var overlayEl=document.getElementById('overlay');
+var setupPanel=document.getElementById('setupPanel');
+var playPanel=document.getElementById('playPanel');
+var difficultyEl=document.getElementById('difficulty');
+
+var phase='setup'; /* setup | playing | over */
+var state=null;
+var playerPlacement=generateFormation('red','balanced');
+var savedPlayerPlacement=null;
+var selected=null;      /* selected own piece (play) or setup cell */
+var legalCache=[];
+var lastMove=null;
+var hintMove=null;
+var undoStack=[];
+var logCount=0;
+var tally={red:0,blue:0,draw:0};
+var soundOn=true;
+var aiTimer=null;
+var bannerTimer=null;
+var resignArmed=false;
+
+/* draw connection lines once */
+(function drawLines(){
+  var W=500,H=655,padX=8,padY=10;
+  /* grid has 6 rows + 0.42 divider + 6 rows, padding 1.6% */
+  var innerW=W-2*padX, innerH=H-2*padY, unit=innerH/12.42;
+  function cx(c){return padX+innerW*(c+0.5)/5;}
+  function cy(r){return padY+unit*(r<6?r+0.5:r+0.42+0.5);}
+  var road='',rail='',railDash='';
+  var drawn={};
+  for(var r=0;r<ROWS;r++)for(var c=0;c<COLS;c++){
+    neighbours(r,c).forEach(function(n){
+      var k=[idx(r,c),idx(n.r,n.c)].sort().join('-');
+      if(drawn[k])return; drawn[k]=true;
+      var seg='<line x1="'+cx(c)+'" y1="'+cy(r)+'" x2="'+cx(n.c)+'" y2="'+cy(n.r)+'"/>';
+      if(n.rail){rail+=seg;railDash+=seg;}else road+=seg;
+    });
+  }
+  linesEl.innerHTML=
+    '<g stroke="rgba(240,234,210,.4)" stroke-width="2">'+road+'</g>'+
+    '<g stroke="#191f1a" stroke-width="7" stroke-linecap="round" opacity=".55">'+rail+'</g>'+
+    '<g stroke="#e8dfc2" stroke-width="2.4" stroke-dasharray="7 6">'+railDash+'</g>';
+})();
+
+function cellLabel(r,c){
+  if(isHQ(r,c)) return '大本營';
+  if(isCamp(r,c)) return '行營';
+  return '';
+}
+function pieceHTML(p,revealAll){
+  var known=p.side==='red'||p.known||revealAll;
+  if(!known){
+    return '<span aria-hidden="true">★</span>';
+  }
+  var t=TYPES[p.type];
+  var val=p.type==='bomb'?'✸':(p.type==='mine'?'✹':(p.type==='flag'?'⚑':t.rank));
+  var exposed=(p.side==='red'&&p.known&&phase!=='setup')
+    ?'<span class="exposed" title="已被電腦看穿">!</span>':'';
+  return exposed+'<span>'+t.name+'</span><span class="val">'+val+'</span>';
+}
+function render(){
+  var revealAll=phase==='over';
+  var destMap={};
+  legalCache.forEach(function(d){
+    var occ=state?state.board[idx(d.r,d.c)]:null;
+    destMap[idx(d.r,d.c)]=occ?'capture':'dest';
+  });
+  var html='';
+  for(var r=0;r<ROWS;r++){
+    if(r===6) html+='<div class="frontline">前線</div>';
+    for(var c=0;c<COLS;c++){
+      var classes='cell';
+      if(isCamp(r,c))classes+=' camp';
+      if(isHQ(r,c))classes+=' hq';
+      if(isRail(r,c))classes+=' rail';
+      if(destMap[idx(r,c)])classes+=' dest '+(destMap[idx(r,c)]==='capture'?'capture':'');
+      if(lastMove&&((lastMove.from.r===r&&lastMove.from.c===c)||(lastMove.to.r===r&&lastMove.to.c===c)))
+        classes+=' lastmove';
+      if(hintMove){
+        if(hintMove.from.r===r&&hintMove.from.c===c)classes+=' hintfrom';
+        if(hintMove.to.r===r&&hintMove.to.c===c)classes+=' hintto';
+      }
+      html+='<div class="'+classes+'" data-r="'+r+'" data-c="'+c+'">';
+      html+='<span class="mark">'+cellLabel(r,c)+'</span>';
+      var p=null;
+      if(phase==='setup'){
+        if(halfOf(r)==='red'&&playerPlacement[idx(r,c)]){
+          p={side:'red',type:playerPlacement[idx(r,c)],r:r,c:c,known:false};
+        }
+      }else if(state){
+        p=state.board[idx(r,c)];
+      }
+      if(p){
+        var known=p.side==='red'||p.known||revealAll;
+        var pcls='piece '+(p.side==='red'?'red':(known?'blue-known':'blue-back'));
+        if(p.type==='mine')pcls+=' mine';
+        if(p.type==='flag')pcls+=' flag';
+        var isSel=false;
+        if(phase==='setup'&&selected&&selected.r===r&&selected.c===c)isSel=true;
+        if(phase==='playing'&&selected&&selected.r===r&&selected.c===c)isSel=true;
+        if(isSel)pcls+=' selected';
+        if(phase==='playing'&&p.side==='red'&&movable(p)&&state.turn==='red'&&!state.winner)
+          pcls+=' movable';
+        if(lastMove&&lastMove.to.r===r&&lastMove.to.c===c&&lastMove.outcome)pcls+=' pop';
+        var label=p.side==='red'?('你的'+TYPES[p.type].name):
+          (known?('電腦的'+TYPES[p.type].name):'電腦的棋子（未公開）');
+        html+='<button type="button" class="'+pcls+'" data-r="'+r+'" data-c="'+c+'" aria-label="'+label+'">'
+             +pieceHTML(p,revealAll)+'</button>';
+      }
+      if(destMap[idx(r,c)]){
+        html+='<button type="button" class="destbtn" data-r="'+r+'" data-c="'+c+'" aria-label="'
+             +(destMap[idx(r,c)]==='capture'?'攻擊這顆棋子':'移動到這裡')+'"></button>';
+      }
+      html+='</div>';
+    }
+  }
+  gridEl.innerHTML=html;
+  renderTrays();
+  scoreEl.innerHTML='勝 <b>'+tally.red+'</b>・負 <b>'+tally.blue+'</b>・和 <b>'+tally.draw+'</b>';
+}
+function renderTrays(){
+  var tb=document.getElementById('trayBlue'), tr=document.getElementById('trayRed');
+  function chips(side){
+    if(!state) return '<span class="none">尚無</span>';
+    var lost=state.pieces.filter(function(p){return p.side===side&&!p.alive;});
+    lost.sort(function(a,b){return TYPES[b.type].value-TYPES[a.type].value;});
+    if(!lost.length) return '<span class="none">尚無</span>';
+    return lost.map(function(p){
+      return '<span class="chip '+side+'">'+TYPES[p.type].name+'</span>';
+    }).join('');
+  }
+  tb.innerHTML=chips('blue'); tr.innerHTML=chips('red');
+}
+function setStatus(text,turn){
+  statusEl.textContent=text;
+  turnDot.className='turn-dot'+(turn==='blue'?' blue':'');
+}
+function addLog(html){
+  var li=document.createElement('li');
+  li.innerHTML=html;
+  logEl.insertBefore(li,logEl.firstChild);
+  logCount++;
+  while(logEl.children.length>60) logEl.removeChild(logEl.lastChild);
+}
+function showBanner(big,sub){
+  bannerBig.innerHTML=big; bannerSub.innerHTML=sub||'';
+  bannerEl.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer=setTimeout(function(){bannerEl.classList.remove('show');},1900);
+}
+/* ---- sound ---- */
+var audioCtx=null;
+function tone(freq,dur,type,delay,vol){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    var t=audioCtx.currentTime+(delay||0);
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.08,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t+dur+0.02);
+  }catch(e){}
+}
+function sndMove(){tone(520,0.07,'triangle',0,0.05);}
+function sndCapture(win){ if(win){tone(660,0.1,'triangle',0,0.08);tone(880,0.14,'triangle',0.09,0.08);}
+  else{tone(220,0.16,'sawtooth',0,0.05);tone(160,0.2,'sawtooth',0.1,0.05);} }
+function sndBoth(){tone(300,0.12,'square',0,0.045);tone(240,0.18,'square',0.1,0.045);}
+
+/* ---- game flow ---- */
+function describeEvent(ev){
+  var att=ev.piece, attName=TYPES[att.type].name;
+  var attCls=att.side==='red'?'r':'b';
+  var who=att.side==='red'?'你':'電腦';
+  if(!ev.defender){
+    return null;
+  }
+  var def=ev.defender, defName=TYPES[def.type].name;
+  var defCls=def.side==='red'?'r':'b';
+  var head='<span class="'+attCls+'">'+who+'的'+attName+'</span> ⚔ <span class="'+defCls+'">'
+          +(def.side==='red'?'你的':'電腦的')+defName+'</span>';
+  var result;
+  if(ev.outcome==='flag') result=who+'奪下軍旗！';
+  else if(ev.outcome==='win') result=att.side==='red'?'你吃掉對方！':'電腦吃掉你的棋子';
+  else if(ev.outcome==='lose') result=att.side==='red'?'你的棋子陣亡':'電腦的棋子陣亡';
+  else result='同歸於盡';
+  return {head:head,result:result};
+}
+function afterMove(ev){
+  lastMove=ev; hintMove=null; selected=null; legalCache=[];
+  var desc=describeEvent(ev);
+  if(desc){
+    addLog(desc.head+' — '+desc.result);
+    showBanner(desc.head,desc.result);
+    if(ev.outcome==='both') sndBoth();
+    else sndCapture(ev.piece.side==='red'?(ev.outcome==='win'||ev.outcome==='flag'):(ev.outcome==='lose'));
+  }else{
+    sndMove();
+  }
+  if(ev.flagRevealed){
+    var sideName=ev.flagRevealed==='red'?'你的':'電腦的';
+    addLog('<b>司令陣亡，'+sideName+'軍旗位置已公開！</b>');
+    setTimeout(function(){
+      showBanner('司令陣亡',sideName+'軍旗位置已公開（棋盤上已亮出）');
+    },desc?2000:0);
+  }
+  if(state.winner){ endGame(); render(); return; }
+  if(state.turn==='blue'){
+    setStatus('電腦思考中…','blue');
+    render();
+    aiTimer=setTimeout(aiTurn,680);
+  }else{
+    setStatus('輪到你走 — 點一顆紅棋','red');
+    render();
+  }
+}
+function aiTurn(){
+  if(phase!=='playing'||!state||state.winner||state.turn!=='blue') return;
+  var mv=chooseMove(state,'blue',difficultyEl.value);
+  if(!mv){ state.winner='red'; state.winReason='nomoves'; endGame(); render(); return; }
+  var ev=applyMove(state,mv);
+  state.recent.push(mv.piece.id+':'+ev.from.r+','+ev.from.c);
+  if(state.recent.length>14) state.recent.shift();
+  afterMove(ev);
+}
+function endGame(){
+  phase='over';
+  clearTimeout(aiTimer);
+  var title,text;
+  if(state.winner==='red'){
+    tally.red++; title='勝 利';
+    text=state.winReason==='flag'?'你攻入大本營，奪下了電腦的軍旗！':
+         state.winReason==='resign'?'電腦認輸。':'電腦無棋可走，你獲勝！';
+    tone(660,0.14,'triangle',0,0.09);tone(880,0.14,'triangle',0.14,0.09);tone(1100,0.24,'triangle',0.28,0.09);
+  }else if(state.winner==='blue'){
+    tally.blue++; title='敗 北';
+    text=state.winReason==='flag'?'電腦攻入大本營，奪下了你的軍旗。':
+         state.winReason==='resign'?'你認輸了。棋盤上已亮出電腦剩下的棋子，看看它的佈陣。':
+         '你無棋可走。棋盤上已亮出電腦剩下的棋子。';
+    tone(330,0.18,'triangle',0,0.08);tone(262,0.26,'triangle',0.16,0.08);
+  }else{
+    tally.draw++; title='和 棋';
+    text='連續 50 回合沒有吃子，雙方握手言和。';
+  }
+  setStatus(title,state.winner==='blue'?'blue':'red');
+  addLog('<b>'+title+'</b> — '+text);
+  document.getElementById('overTitle').textContent=title;
+  document.getElementById('overText').textContent=text+'（共 '+state.moveCount+' 手）';
+  setTimeout(function(){ overlayEl.classList.add('show'); },900);
+}
+function startGame(keepFormation){
+  clearTimeout(aiTimer);
+  if(!keepFormation||!savedPlayerPlacement){
+    savedPlayerPlacement=Object.assign({},playerPlacement);
+  }
+  var blueStyle=['balanced','offense','defense'][Math.floor(Math.random()*3)];
+  state=buildState(Object.assign({},savedPlayerPlacement),
+                   generateFormation('blue',blueStyle));
+  phase='playing';
+  selected=null; legalCache=[]; lastMove=null; hintMove=null;
+  undoStack=[]; resignArmed=false;
+  document.getElementById('resignBtn').textContent='認輸';
+  document.getElementById('resignBtn').classList.remove('armed');
+  overlayEl.classList.remove('show');
+  setupPanel.classList.add('hidden');
+  playPanel.classList.remove('hidden');
+  logEl.innerHTML=''; logCount=0;
+  addLog('對戰開始，你執紅先走。電腦的棋子蓋著，交戰時才會亮出來。');
+  setStatus('輪到你走 — 點一顆紅棋','red');
+  render();
+}
+function toSetup(){
+  clearTimeout(aiTimer);
+  phase='setup'; state=null;
+  selected=null; legalCache=[]; lastMove=null; hintMove=null;
+  overlayEl.classList.remove('show');
+  setupPanel.classList.remove('hidden');
+  playPanel.classList.add('hidden');
+  setStatus('佈陣階段 — 點兩顆棋子互換位置','red');
+  render();
+}
+function snapshot(){
+  return {state:cloneState(state),logHTML:logEl.innerHTML,lastMove:lastMove};
+}
+function playerMove(piece,to){
+  undoStack.push(snapshot());
+  if(undoStack.length>40) undoStack.shift();
+  var mv={piece:piece,from:{r:piece.r,c:piece.c},to:to};
+  var ev=applyMove(state,mv);
+  state.recent.push(piece.id+':'+ev.from.r+','+ev.from.c);
+  if(state.recent.length>14) state.recent.shift();
+  afterMove(ev);
+}
+
+/* ---- interaction ---- */
+gridEl.addEventListener('click',function(e){
+  var cellEl=e.target.closest('.cell');
+  if(!cellEl) return;
+  var r=+cellEl.getAttribute('data-r'), c=+cellEl.getAttribute('data-c');
+  if(phase==='setup'){
+    if(halfOf(r)!=='red'||!playerPlacement[idx(r,c)]){ selected=null; render(); return; }
+    if(!selected){ selected={r:r,c:c}; sndMove(); render(); return; }
+    if(selected.r===r&&selected.c===c){ selected=null; render(); return; }
+    var t1=playerPlacement[idx(selected.r,selected.c)];
+    var t2=playerPlacement[idx(r,c)];
+    if(canPlace(t1,'red',r,c)&&canPlace(t2,'red',selected.r,selected.c)){
+      playerPlacement[idx(selected.r,selected.c)]=t2;
+      playerPlacement[idx(r,c)]=t1;
+      selected=null; sndMove();
+      setStatus('已互換 '+TYPES[t1].name+' 與 '+TYPES[t2].name,'red');
+    }else{
+      var why=!canPlace(t1,'red',r,c)?t1:t2;
+      var msg=TYPES[why].name+(why==='flag'?'只能放在大本營':
+              why==='mine'?'只能放在最後兩排':'不能放在第一排');
+      setStatus('不能這樣換：'+msg,'red');
+      selected={r:r,c:c};
+    }
+    render();
+    return;
+  }
+  if(phase!=='playing'||!state||state.winner||state.turn!=='red') return;
+  var occ=state.board[idx(r,c)];
+  if(selected){
+    var dest=legalCache.filter(function(d){return d.r===r&&d.c===c;})[0];
+    if(dest){ playerMove(selected,dest); return; }
+  }
+  if(occ&&occ.side==='red'){
+    if(!movable(occ)){
+      setStatus(TYPES[occ.type].name+'不能移動','red');
+      selected=null; legalCache=[]; render(); return;
+    }
+    if(selected&&selected.id===occ.id){ selected=null; legalCache=[]; }
+    else{
+      selected=occ; legalCache=legalMoves(state,occ); hintMove=null;
+      setStatus('已選'+TYPES[occ.type].name+' — 點黃色位置移動'+
+        (occ.type==='engineer'?'（工兵在鐵路上可轉彎）':''),'red');
+      sndMove();
+    }
+    render();
+  }else{
+    selected=null; legalCache=[]; render();
+  }
+});
+document.querySelectorAll('[data-formation]').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    playerPlacement=generateFormation('red',btn.getAttribute('data-formation'));
+    selected=null;
+    var names={balanced:'均衡陣',offense:'進攻陣',defense:'鐵壁陣',random:'隨機佈陣'};
+    setStatus('已換成'+names[btn.getAttribute('data-formation')]+'，可再點棋子微調','red');
+    sndMove(); render();
+  });
+});
+document.getElementById('startBtn').addEventListener('click',function(){ startGame(false); });
+document.getElementById('againBtn').addEventListener('click',function(){ startGame(true); });
+document.getElementById('reSetupBtn').addEventListener('click',toSetup);
+document.getElementById('newBtn').addEventListener('click',toSetup);
+document.getElementById('hintBtn').addEventListener('click',function(){
+  if(phase!=='playing'||!state||state.winner||state.turn!=='red') return;
+  var mv=chooseMove(state,'red','hard');
+  if(!mv) return;
+  hintMove={from:{r:mv.piece.r,c:mv.piece.c},to:mv.to};
+  selected=mv.piece; legalCache=legalMoves(state,mv.piece);
+  var target=state.board[idx(mv.to.r,mv.to.c)];
+  setStatus('建議：用'+TYPES[mv.piece.type].name+(target?'去碰那顆未知的藍棋':'移到綠色位置'),'red');
+  render();
+});
+document.getElementById('undoBtn').addEventListener('click',function(){
+  if(phase!=='playing'||!undoStack.length) return;
+  clearTimeout(aiTimer);
+  var snap=undoStack.pop();
+  state=snap.state; logEl.innerHTML=snap.logHTML; lastMove=null;
+  selected=null; legalCache=[]; hintMove=null;
+  setStatus('已悔棋，輪到你走','red');
+  render();
+});
+document.getElementById('soundBtn').addEventListener('click',function(){
+  soundOn=!soundOn;
+  this.textContent='音效：'+(soundOn?'開':'關');
+  if(soundOn) sndMove();
+});
+document.getElementById('resignBtn').addEventListener('click',function(){
+  if(phase!=='playing'||!state||state.winner) return;
+  if(!resignArmed){
+    resignArmed=true;
+    this.textContent='確定認輸？';
+    this.classList.add('armed');
+    setTimeout(function(){
+      resignArmed=false;
+      var b=document.getElementById('resignBtn');
+      b.textContent='認輸'; b.classList.remove('armed');
+    },3000);
+    return;
+  }
+  resignArmed=false;
+  this.textContent='認輸'; this.classList.remove('armed');
+  clearTimeout(aiTimer);
+  state.winner='blue'; state.winReason='resign';
+  endGame(); render();
+});
+
+addLog('歡迎來到陸軍棋。先佈陣：軍旗藏好、地雷護住後排、工兵準備走鐵路偷襲。');
+setStatus('佈陣階段 — 點兩顆棋子互換位置','red');
+render();
+})();
+</script>
+</body>
+</html>

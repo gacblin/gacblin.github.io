@@ -129,6 +129,12 @@
   }
   .card.selected{ outline:3px solid var(--gold); outline-offset:-1px; transform:translateY(-6px); }
   .card.dragSrc{ opacity:.35; }
+  .card.flyClone{
+    position:fixed; z-index:80; pointer-events:none;
+    transition:transform .24s ease-in-out;
+    box-shadow:0 12px 24px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.14);
+  }
+  .seg button:disabled, .iconBtn:disabled{ opacity:.38; cursor:default; }
   #dragClone{ position:fixed; z-index:90; pointer-events:none; filter:drop-shadow(0 12px 18px rgba(0,0,0,.5)); }
   #dragClone .card{ cursor:grabbing; }
   .col.dropGlow{ outline:3px dashed var(--gold); outline-offset:3px; border-radius:12px; }
@@ -189,6 +195,12 @@
     width:100%; min-height:46px; margin-top:8px; border:0; border-radius:12px; cursor:pointer;
     background:var(--gold); color:var(--gold-ink); font-size:16px; font-weight:700; font-family:inherit;
   }
+  .panel .ghostBtn{
+    width:100%; min-height:46px; margin-top:10px; border-radius:12px; cursor:pointer;
+    border:1px solid #ffffff55; background:transparent; color:var(--ink);
+    font-size:15px; font-weight:600; font-family:inherit;
+  }
+  .panel .ghostBtn[hidden]{ display:none; }
   #winPanel{ text-align:center; position:relative; z-index:2; }
   #winPanel .suits{ font-size:34px; letter-spacing:.2em; }
   #winPanel .result{ font-size:17px; color:var(--ink); margin:10px 0 4px; }
@@ -262,7 +274,7 @@
         <button id="autoBtn" type="button" hidden>自動完成</button>
         <button id="restartBtn" type="button">重新開始</button>
       </div>
-      <p class="tip">操作：把牌拖到目的地，或點選牌再點目的地；點兩下自動送上基礎堆。</p>
+      <p class="tip">操作：把牌拖到目的地，或點選牌再點目的地；點兩下自動送上基礎堆。桌面七列的牌全部翻開後，會自動完成接龍。</p>
     </aside>
   </div>
 </div>
@@ -283,7 +295,7 @@
       <li>把牌（或一串牌）<b>拖</b>到目的地放開即可移動；也可以點一張牌選取、再點目的地移動，再點一次選取的牌取消。</li>
       <li><b>點兩下</b>一張牌，自動送上基礎堆（放得上去的話）。</li>
       <li><b>提示</b>會亮出一個可行的移動；<b>復原</b>可以退回上一步。</li>
-      <li>所有牌都翻開、且能一路收尾時，會出現<b>自動完成</b>按鈕。</li>
+      <li>桌面七列<b>全部翻開</b>後會自動完成接龍（牌堆也會自動翻完）；可按<b>直接完成</b>跳過動畫，過關畫面可回到自動完成前。</li>
     </ul>
     <button class="closeBtn" id="helpClose" type="button">知道了</button>
   </div>
@@ -296,6 +308,7 @@
     <p class="result">用時 <b id="winTime">0:00</b>　步數 <b id="winMoves">0</b></p>
     <p id="winMode"></p>
     <button class="closeBtn" id="winAgain" type="button">再玩一局</button>
+    <button class="ghostBtn" id="winUndoAuto" type="button" hidden>回到自動完成前</button>
   </div>
 </div>
 
@@ -502,54 +515,178 @@ function findHint(state){
   }
   return null;
 }
-function canAutoComplete(state){
-  if (state.stock.length) return false;
+/* 桌面七列全部翻開（沒有任何蓋牌）就是自動完成的觸發條件，不需要玩家按按鈕。
+   正常牌局中明牌列必為紅黑交替、點數遞減的序列，此時只靠「頂牌送基礎堆＋
+   翻牌堆」必可收尾：設基礎堆最低高度為 m、該花色缺的牌 X 點數 m+1；X 若在
+   牌列中被壓住，壓住它的頂牌點數 <= m，但頂牌花色的基礎堆已 >= m，頂牌
+   早該在基礎堆裡，矛盾。所以 X 不是某列的頂牌，就是在牌堆/廢牌堆裡，
+   逐張翻牌堆必會翻到它——自動完成不會卡住。 */
+function allTableauFaceUp(state){
   for (var c=0;c<7;c++)
     for (var i=0;i<state.tableau[c].length;i++)
       if (!state.tableau[c][i].faceUp) return false;
-  // 模擬貪婪收尾：廢牌頂與各列頂輪流送基礎堆
-  var found = {};
-  SUITS.forEach(function(s){ found[s] = state.foundations[s].length; });
-  var waste = state.waste.slice();
-  var cols = state.tableau.map(function(col){ return col.slice(); });
-  var progress = true;
-  while (progress){
-    progress = false;
-    if (waste.length && waste[waste.length-1].rank === found[waste[waste.length-1].suit] + 1){
-      found[waste[waste.length-1].suit]++; waste.pop(); progress = true;
-    }
-    for (var k=0;k<7;k++){
-      var col = cols[k];
-      if (col.length && col[col.length-1].rank === found[col[col.length-1].suit] + 1){
-        found[col[col.length-1].suit]++; col.pop(); progress = true;
-      }
-    }
-  }
-  return SUITS.reduce(function(n,s){ return n + found[s]; }, 0) === 52;
+  return true;
 }
-function autoStep(state){
+function cloneState(state){ return JSON.parse(JSON.stringify(state)); }
+/* 把這張牌送上基礎堆是否「安全」：不會拿走別人還需要的落點。
+   需要落在它上面的牌是異色小 1 點；異色基礎堆都已到 rank-2 以上時，
+   那張牌可以直接上基礎堆，不需要這個落點。 */
+function isSafeFoundationMove(state, card){
+  if (card.rank <= 2) return true;
+  var opp = colorOf(card.suit) === 'red' ? ['s','c'] : ['h','d'];
+  return Math.min(state.foundations[opp[0]].length,
+                  state.foundations[opp[1]].length) >= card.rank - 2;
+}
+function autoFoundationMove(state){
+  var candidates = [];
   var wasteTop = state.waste.length ? state.waste[state.waste.length-1] : null;
   if (wasteTop && canPlaceOnFoundation(wasteTop, state.foundations[wasteTop.suit], wasteTop.suit))
-    return applyMove(state, {type:'waste'}, {type:'foundation', suit:wasteTop.suit});
-  // 先送點數小的，避免把需要的牌壓住（模擬已保證可完成，順序僅影響觀感）
-  var best = null;
+    candidates.push({ from:{type:'waste'}, suit:wasteTop.suit, rank:wasteTop.rank,
+                      safe:isSafeFoundationMove(state, wasteTop) });
   for (var c=0;c<7;c++){
     var col = state.tableau[c];
     if (!col.length) continue;
     var top = col[col.length-1];
-    if (canPlaceOnFoundation(top, state.foundations[top.suit], top.suit) &&
-        (!best || top.rank < best.rank)) best = { col:c, index:col.length-1, suit:top.suit, rank:top.rank };
+    if (top.faceUp && canPlaceOnFoundation(top, state.foundations[top.suit], top.suit))
+      candidates.push({ from:{type:'tableau',col:c,index:col.length-1}, suit:top.suit,
+                        rank:top.rank, safe:isSafeFoundationMove(state, top) });
   }
-  if (best) return applyMove(state, {type:'tableau',col:best.col,index:best.index},
-                                   {type:'foundation',suit:best.suit});
+  if (!candidates.length) return null;
+  candidates.sort(function(a,b){
+    if (a.safe !== b.safe) return a.safe ? -1 : 1;
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    return a.from.type === 'waste' ? -1 : 1;
+  });
+  return { kind:'move', from:candidates[0].from,
+           to:{ type:'foundation', suit:candidates[0].suit } };
+}
+function findCardLocation(state, cardId){
+  var c, i;
+  for (c=0;c<7;c++)
+    for (i=0;i<state.tableau[c].length;i++)
+      if (state.tableau[c][i].id === cardId)
+        return { type:'tableau', col:c, index:i, card:state.tableau[c][i] };
+  for (i=0;i<state.waste.length;i++)
+    if (state.waste[i].id === cardId) return { type:'waste', index:i, card:state.waste[i] };
+  for (i=0;i<state.stock.length;i++)
+    if (state.stock[i].id === cardId) return { type:'stock', index:i, card:state.stock[i] };
+  return null;
+}
+/* 自動完成的每一步。move/draw/redeal 完全遵守原本規則（含抽 3 張與重洗上限）；
+   drawOne/redealFree 只在遵守規則會原地打轉時才啟用（抽 3 張的對齊問題或
+   重洗用完）：改為逐張翻牌堆、回收廢牌不限次，依上方證明必可收尾。
+   extract 是最後保底，正常牌局不會走到（明牌列必為遞減序列），
+   只避免異常局面讓自動完成卡死。 */
+function applyAutoAction(state, action){
+  if (action.kind === 'move') return applyMove(state, action.from, action.to);
+  if (action.kind === 'draw') return drawCards(state);
+  if (action.kind === 'redeal') return redeal(state);
+  if (action.kind === 'drawOne'){
+    if (!state.stock.length) return false;
+    var card = state.stock.pop();
+    card.faceUp = true;
+    state.waste.push(card);
+    state.moves++;
+    return true;
+  }
+  if (action.kind === 'redealFree'){
+    if (state.stock.length || !state.waste.length) return false;
+    state.stock = state.waste.slice().reverse();
+    state.stock.forEach(function(c){ c.faceUp = false; });
+    state.waste = [];
+    state.redealsUsed++;
+    state.moves++;
+    return true;
+  }
+  if (action.kind === 'extract'){
+    var loc = findCardLocation(state, action.cardId);
+    if (!loc) return false;
+    var pile = loc.type === 'tableau' ? state.tableau[loc.col]
+             : loc.type === 'waste' ? state.waste : state.stock;
+    var extracted = pile.splice(loc.index, 1)[0];
+    extracted.faceUp = true;
+    state.foundations[extracted.suit].push(extracted);
+    state.moves++;
+    if (foundationTotal(state) === 52) state.won = true;
+    return true;
+  }
   return false;
+}
+function extractAction(state){
+  var best = null;
+  SUITS.forEach(function(s){
+    var need = state.foundations[s].length + 1;
+    if (need > 13) return;
+    var id = s + need;
+    if (findCardLocation(state, id) && (!best || need < best.rank))
+      best = { kind:'extract', cardId:id, suit:s, rank:need };
+  });
+  return best;
+}
+function autoStateKey(state){
+  function ids(pile){ return pile.map(function(c){ return c.id; }).join('.'); }
+  return SUITS.map(function(s){ return state.foundations[s].length; }).join(',') +
+    '|' + ids(state.stock) + '|' + ids(state.waste) +
+    '|' + state.tableau.map(ids).join('/');
+}
+/* 先在複本上模擬出完整收尾步驟，動畫再照步驟一步步演。
+   每一步都計入步數（和手動移牌、抽牌、重洗的計法一致）。 */
+function planAutoComplete(state){
+  var sim = cloneState(state);
+  var plan = [], seen = {}, freeMode = false, guard = 0;
+  if (foundationTotal(sim) === 52) sim.won = true;
+  while (!sim.won && guard++ < 10000){
+    var mv = autoFoundationMove(sim);
+    if (mv){
+      applyAutoAction(sim, mv);
+      plan.push(mv);
+      seen = {};
+      continue;
+    }
+    var key = autoStateKey(sim);
+    if (seen[key]){
+      /* 翻完一整輪牌堆也沒有牌能上去：遵守抽牌規則會原地打轉，
+         改逐張翻牌堆（freeMode）繼續；freeMode 下還打轉只可能是
+         異常局面，用 extract 保底推進一張。 */
+      if (!freeMode){ freeMode = true; seen = {}; continue; }
+      var ex = extractAction(sim);
+      if (!ex) break;
+      applyAutoAction(sim, ex);
+      plan.push(ex);
+      seen = {};
+      continue;
+    }
+    seen[key] = true;
+    if (sim.stock.length){
+      var drawAction = { kind: freeMode ? 'drawOne' : 'draw' };
+      applyAutoAction(sim, drawAction);
+      plan.push(drawAction);
+      continue;
+    }
+    if (sim.waste.length){
+      if (!freeMode && sim.redealsUsed >= redealLimit(sim.drawCount)){
+        freeMode = true; seen = {}; continue;
+      }
+      var redealAction = { kind: freeMode ? 'redealFree' : 'redeal' };
+      applyAutoAction(sim, redealAction);
+      plan.push(redealAction);
+      continue;
+    }
+    var ex2 = extractAction(sim);
+    if (!ex2) break;
+    applyAutoAction(sim, ex2);
+    plan.push(ex2);
+    seen = {};
+  }
+  return plan;
 }
 if (typeof module !== 'undefined' && module.exports){
   module.exports = { SUITS:SUITS, colorOf:colorOf, rankLabel:rankLabel, createDeck:createDeck,
     shuffle:shuffle, redealLimit:redealLimit, newGame:newGame, canPlaceOnTableau:canPlaceOnTableau,
     canPlaceOnFoundation:canPlaceOnFoundation, isValidSequence:isValidSequence,
     getMovingCards:getMovingCards, applyMove:applyMove, drawCards:drawCards, redeal:redeal,
-    findHint:findHint, canAutoComplete:canAutoComplete, autoStep:autoStep, foundationTotal:foundationTotal };
+    findHint:findHint, allTableauFaceUp:allTableauFaceUp, planAutoComplete:planAutoComplete,
+    applyAutoAction:applyAutoAction, foundationTotal:foundationTotal };
 }
 
 /* ================= UI ================= */
@@ -558,7 +695,10 @@ if (typeof document !== 'undefined'){
   var state = newGame(1);
   var undoStack = [];
   var selected = null;         // {type:'waste'} | {type:'foundation',suit} | {type:'tableau',col,index}
-  var busy = false;            // 自動完成進行中
+  var busy = false;            // 自動完成進行中（鎖定玩家操作）
+  var autoPlan = null, autoIndex = 0, autoTimer = null;
+  var autoSuppressed = false;  // 玩家復原了自動完成時，暫停自動觸發，改按按鈕收尾
+  var lastWinViaAuto = false;
   var lastTap = { id:null, time:0 };
   var hintKeys = null, hintTimer = null;
   var startedAt = null, elapsedBefore = 0, timerId = null;
@@ -566,7 +706,9 @@ if (typeof document !== 'undefined'){
   var $ = function(id){ return document.getElementById(id); };
   var stockSlot=$('stockSlot'), wasteSlot=$('wasteSlot'), tableauEl=$('tableau'),
       msgEl=$('msg'), timeEl=$('timeEl'), movesEl=$('movesEl'), redealEl=$('redealEl'),
-      undoBtn=$('undoBtn'), autoBtn=$('autoBtn');
+      undoBtn=$('undoBtn'), autoBtn=$('autoBtn'), hintBtn=$('hintBtn'),
+      restartBtn=$('restartBtn'), draw1Btn=$('draw1Btn'), draw3Btn=$('draw3Btn'),
+      helpBtn=$('helpBtn');
 
   function fmtTime(sec){
     sec = Math.floor(sec);
@@ -601,7 +743,8 @@ if (typeof document !== 'undefined'){
   function afterAction(){
     clearHint();
     render();
-    if (state.won){ stopTimer(); showWin(); }
+    if (state.won){ lastWinViaAuto = false; stopTimer(); showWin(); }
+    else maybeAutoComplete();
   }
   function clearHint(){
     hintKeys = null;
@@ -609,16 +752,19 @@ if (typeof document !== 'undefined'){
   }
 
   /* ---------- 渲染 ---------- */
-  function cardHTML(card, act, extra, style, key, sel){
-    var cls = 'card ' + colorOf(card.suit) + (sel ? ' selected' : '');
+  function cardInnerHTML(card){
     var label = rankLabel(card.rank);
     var pip = (card.rank >= 11)
       ? '<span class="pip face">' + label + SUIT_SYM[card.suit] + '</span>'
       : '<span class="pip">' + SUIT_SYM[card.suit] + '</span>';
+    return '<span class="corner"><b>' + label + '</b><i>' + SUIT_SYM[card.suit] + '</i></span>' + pip;
+  }
+  function cardHTML(card, act, extra, style, key, sel){
+    var cls = 'card ' + colorOf(card.suit) + (sel ? ' selected' : '');
     var role = (act === 'waste' || act === 'tcard') ? ' role="button"' : '';
     return '<div class="' + cls + '" data-act="' + act + '" ' + extra +
       ' data-key="' + key + '" style="' + style + '"' + role + ' aria-label="' + cardName(card) + '">' +
-      '<span class="corner"><b>' + label + '</b><i>' + SUIT_SYM[card.suit] + '</i></span>' + pip + '</div>';
+      cardInnerHTML(card) + '</div>';
   }
   function render(){
     // 統計
@@ -631,7 +777,17 @@ if (typeof document !== 'undefined'){
     $('draw1Btn').classList.toggle('active', state.drawCount === 1);
     $('draw3Btn').classList.toggle('active', state.drawCount === 3);
     undoBtn.disabled = !undoStack.length || busy;
-    autoBtn.hidden = busy || state.won || !canAutoComplete(state);
+    hintBtn.disabled = busy;
+    restartBtn.disabled = busy;
+    draw1Btn.disabled = busy;
+    draw3Btn.disabled = busy;
+    helpBtn.disabled = busy;
+    /* 自動完成平常自動觸發；按鈕只在自動完成中（跳過動畫）或玩家復原了
+       自動完成、暫停自動觸發時出現。 */
+    autoBtn.hidden = state.won || (!busy && !allTableauFaceUp(state));
+    autoBtn.textContent = busy
+      ? (window.innerWidth <= 820 ? '直接完成' : '跳過動畫，直接完成')
+      : '自動完成';
 
     // 牌寬變數（字體大小跟著牌寬縮放）
     var cw = stockSlot.clientWidth || 48;
@@ -745,7 +901,7 @@ if (typeof document !== 'undefined'){
     var ok = doAction(function(){ return applyMove(state, from, to); });
     if (ok){
       selected = null;
-      setMsg(state.won ? '過關了！' : DEFAULT_MSG);
+      if (!busy) setMsg(state.won ? '過關了！' : DEFAULT_MSG);
       render();
     } else {
       shakeEl(destEl);
@@ -761,7 +917,7 @@ if (typeof document !== 'undefined'){
     });
     if (ok){
       selected = null;
-      setMsg(state.won ? '過關了！' : cardName(card) + ' 已送上基礎堆。');
+      if (!busy) setMsg(state.won ? '過關了！' : cardName(card) + ' 已送上基礎堆。');
       render();
     } else {
       shakeEl(el);
@@ -788,10 +944,10 @@ if (typeof document !== 'undefined'){
       selected = null;
       if (state.stock.length){
         doAction(function(){ return drawCards(state); });
-        setMsg(DEFAULT_MSG);
+        if (!busy) setMsg(DEFAULT_MSG);
       } else if (state.waste.length){
         if (doAction(function(){ return redeal(state); })){
-          setMsg('廢牌堆已翻回去，可以重新抽了。');
+          if (!busy) setMsg('廢牌堆已翻回去，可以重新抽了。');
         } else {
           shakeEl(stockSlot);
           setMsg('重洗次數用完了（抽 3 張最多重洗 3 次）。可以按提示找路，或重新開始。');
@@ -968,6 +1124,128 @@ if (typeof document !== 'undefined'){
   appEl.addEventListener('pointerup', function(ev){ endDrag(ev, false); });
   appEl.addEventListener('pointercancel', function(ev){ endDrag(ev, true); });
 
+  /* ---------- 自動完成：桌面七列全翻開就自動觸發 ---------- */
+  var AUTO_MSG = '桌面上的牌都翻開了，自動完成中…';
+  function maybeAutoComplete(){
+    if (busy || state.won || autoSuppressed) return;
+    if (!allTableauFaceUp(state)) return;
+    startAutoComplete();
+  }
+  function startAutoComplete(){
+    if (busy || state.won || !allTableauFaceUp(state)) return;
+    var plan = planAutoComplete(state);
+    if (!plan.length) return;
+    autoSuppressed = false;
+    busy = true;
+    autoPlan = plan;
+    autoIndex = 0;
+    selected = null;
+    clearHint();
+    $('helpOverlay').classList.remove('open');
+    /* 整段自動完成視為一步：過關畫面可以回到自動完成前 */
+    undoStack.push(snapshot());
+    if (undoStack.length > 300) undoStack.shift();
+    startTimer();
+    setMsg(AUTO_MSG);
+    render();
+    /* 先停一下，讓玩家看清最後一張蓋牌翻開，再開始飛牌 */
+    autoTimer = setTimeout(runAutoStep, 450);
+  }
+  function flyCard(card, fromRect, toRect){
+    if (!card || !fromRect || !toRect) return;
+    if (window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var clone = document.createElement('div');
+    clone.className = 'card flyClone ' + colorOf(card.suit);
+    clone.innerHTML = cardInnerHTML(card);
+    clone.style.left = fromRect.left + 'px';
+    clone.style.top = fromRect.top + 'px';
+    clone.style.width = fromRect.width + 'px';
+    clone.style.height = fromRect.height + 'px';
+    document.body.appendChild(clone);
+    void clone.offsetWidth;
+    clone.style.transform = 'translate(' + (toRect.left - fromRect.left) + 'px,' +
+                            (toRect.top - fromRect.top) + 'px)';
+    setTimeout(function(){ clone.remove(); }, 300);
+  }
+  function executeAutoStep(action){
+    var card = null, fromRect = null, toRect = null;
+    if (action.kind === 'move' || action.kind === 'extract'){
+      var suit = action.kind === 'move' ? action.to.suit : action.suit;
+      var srcEl = null;
+      if (action.kind === 'move'){
+        var moving = getMovingCards(state, action.from);
+        card = moving && moving[0];
+        srcEl = elByKey(action.from.type === 'waste'
+          ? 'waste' : 't-' + action.from.col + '-' + action.from.index);
+      } else {
+        var loc = findCardLocation(state, action.cardId);
+        card = loc && loc.card;
+        if (loc && loc.type === 'tableau'){
+          var col = state.tableau[loc.col];
+          srcEl = elByKey('t-' + loc.col + '-' + (col.length - 1));
+        } else if (loc && loc.type === 'waste') srcEl = wasteSlot;
+        else if (loc) srcEl = stockSlot;
+      }
+      if (srcEl) fromRect = srcEl.getBoundingClientRect();
+      var destEl = document.querySelector('.foundation[data-suit="' + suit + '"]');
+      if (destEl) toRect = destEl.getBoundingClientRect();
+    }
+    applyAutoAction(state, action);
+    render();
+    flyCard(card, fromRect, toRect);
+  }
+  function runAutoStep(){
+    autoTimer = null;
+    if (!busy || !autoPlan) return;
+    if (autoIndex >= autoPlan.length){ finishAuto(); return; }
+    var action = autoPlan[autoIndex++];
+    executeAutoStep(action);
+    if (autoIndex >= autoPlan.length){
+      /* 等最後一張飛到基礎堆，再進勝利結算 */
+      autoTimer = setTimeout(runAutoStep, 320);
+      return;
+    }
+    var isFlight = action.kind === 'move' || action.kind === 'extract';
+    /* 剩很多牌時節奏加快一點，避免收尾拖太久；飛牌間隔仍在約 80–150ms */
+    var fast = autoPlan.length > 45;
+    autoTimer = setTimeout(runAutoStep,
+      isFlight ? (fast ? 85 : 130) : (fast ? 45 : 80));
+  }
+  function finishAuto(){
+    busy = false;
+    autoPlan = null;
+    autoIndex = 0;
+    autoTimer = null;
+    document.querySelectorAll('.flyClone').forEach(function(n){ n.remove(); });
+    if (state.won){
+      lastWinViaAuto = true;
+      stopTimer();
+      setMsg('過關了！');
+      render();
+      showWin();
+    } else {
+      /* 理論上不會走到這裡；萬一局面異常，解鎖讓玩家手動處理，不會卡死 */
+      autoSuppressed = true;
+      setMsg('自動完成暫停，剩下的牌請手動移動，或按「自動完成」再試一次。');
+      render();
+    }
+  }
+  function skipAuto(){
+    if (!busy || !autoPlan) return;
+    if (autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+    while (autoIndex < autoPlan.length)
+      applyAutoAction(state, autoPlan[autoIndex++]);
+    finishAuto();
+  }
+  function cancelAuto(){
+    if (autoTimer){ clearTimeout(autoTimer); autoTimer = null; }
+    busy = false;
+    autoPlan = null;
+    autoIndex = 0;
+    document.querySelectorAll('.flyClone').forEach(function(n){ n.remove(); });
+  }
+
   /* ---------- 按鈕 ---------- */
   undoBtn.addEventListener('click', function(){
     if (busy || !undoStack.length) return;
@@ -975,7 +1253,11 @@ if (typeof document !== 'undefined'){
     selected = null;
     clearHint();
     $('winOverlay').classList.remove('open');
-    setMsg('已復原一步。');
+    lastWinViaAuto = false;
+    /* 復原到全翻開的局面時不要立刻又自動完成，改由玩家按按鈕收尾；
+       復原到還有蓋牌的局面則恢復自動觸發。 */
+    autoSuppressed = allTableauFaceUp(state) && !state.won;
+    setMsg(autoSuppressed ? '已復原一步。想收尾時按「自動完成」。' : '已復原一步。');
     render();
   });
 
@@ -1011,29 +1293,18 @@ if (typeof document !== 'undefined'){
   });
 
   autoBtn.addEventListener('click', function(){
-    if (busy || !canAutoComplete(state)) return;
-    busy = true;
-    selected = null;
-    undoStack.push(snapshot());
-    startTimer();
-    render();
-    var iv = setInterval(function(){
-      if (!autoStep(state) || state.won){
-        clearInterval(iv);
-        busy = false;
-        afterAction();
-        if (state.won) setMsg('過關了！');
-      } else {
-        render();
-      }
-    }, 90);
+    if (busy){ skipAuto(); return; }
+    autoSuppressed = false;
+    startAutoComplete();
   });
 
   function startNew(drawCount){
+    cancelAuto();
     state = newGame(drawCount);
     undoStack = [];
     selected = null;
-    busy = false;
+    autoSuppressed = false;
+    lastWinViaAuto = false;
     clearHint();
     stopTimer();
     elapsedBefore = 0;
@@ -1048,6 +1319,18 @@ if (typeof document !== 'undefined'){
   $('draw1Btn').addEventListener('click', function(){ if (state.drawCount !== 1) startNew(1); });
   $('draw3Btn').addEventListener('click', function(){ if (state.drawCount !== 3) startNew(3); });
   $('winAgain').addEventListener('click', function(){ startNew(state.drawCount); });
+  $('winUndoAuto').addEventListener('click', function(){
+    if (busy || !undoStack.length) return;
+    state = JSON.parse(undoStack.pop());
+    selected = null;
+    clearHint();
+    lastWinViaAuto = false;
+    autoSuppressed = allTableauFaceUp(state) && !state.won;
+    $('winOverlay').classList.remove('open');
+    document.querySelectorAll('.fallSuit').forEach(function(n){ n.remove(); });
+    setMsg('已回到自動完成前。想收尾時按「自動完成」。');
+    render();
+  });
 
   $('helpBtn').addEventListener('click', function(){ $('helpOverlay').classList.add('open'); });
   $('helpClose').addEventListener('click', function(){ $('helpOverlay').classList.remove('open'); });
@@ -1059,6 +1342,7 @@ if (typeof document !== 'undefined'){
     $('winTime').textContent = fmtTime(elapsedBefore);
     $('winMoves').textContent = state.moves;
     $('winMode').textContent = state.drawCount === 3 ? '抽 3 張模式完成，厲害！' : '抽 1 張模式完成！';
+    $('winUndoAuto').hidden = !lastWinViaAuto;
     $('winOverlay').classList.add('open');
     var syms = ['♠','♥','♦','♣'];
     for (var i=0;i<28;i++){
@@ -1084,10 +1368,21 @@ if (typeof document !== 'undefined'){
   // 供驗證/除錯：暴露狀態與邏輯
   window.__klondike = {
     getState: function(){ return state; },
-    setState: function(s){ state = s; selected = null; render(); },
+    setState: function(s){
+      cancelAuto();
+      state = s;
+      selected = null;
+      autoSuppressed = false;
+      lastWinViaAuto = false;
+      render();
+      maybeAutoComplete();
+    },
+    isBusy: function(){ return busy; },
     render: render,
     logic: { applyMove:applyMove, drawCards:drawCards, redeal:redeal,
-             findHint:findHint, canAutoComplete:canAutoComplete, newGame:newGame }
+             findHint:findHint, allTableauFaceUp:allTableauFaceUp,
+             planAutoComplete:planAutoComplete, applyAutoAction:applyAutoAction,
+             newGame:newGame }
   };
 
   setMsg(DEFAULT_MSG);

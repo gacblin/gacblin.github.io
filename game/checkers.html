@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>跳棋</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --felt1:#41755e; --felt2:#274c3c; --panel:rgba(250,247,238,.96); --panel-ink:#26332b;
+    --muted:#6b7a6e; --line:rgba(38,51,43,.14); --accent:#c93a2e; --accent-ink:#fff;
+    --amber:#e8930c; --chip:rgba(38,51,43,.06); --shadow:0 18px 44px rgba(10,30,20,.38);
+    --select-bg:#fffdf6;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --felt1:#1d3a2f; --felt2:#0f241c; --panel:rgba(29,45,38,.96); --panel-ink:#eef3ec;
+      --muted:#a7b8ab; --line:rgba(238,243,236,.16); --chip:rgba(238,243,236,.08);
+      --select-bg:#24382f; --shadow:0 18px 44px rgba(0,0,0,.5);
+    }
+  }
+  html,body{ height:100%; }
+  body{
+    margin:0; font-family:"Noto Sans TC",system-ui,sans-serif; color:var(--panel-ink);
+    background:radial-gradient(120% 90% at 50% 0%, var(--felt1), var(--felt2) 78%);
+    touch-action:manipulation; overflow:hidden;
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+  }
+  .app{
+    height:calc(100dvh - max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    display:grid; gap:12px; padding:14px;
+    grid-template-columns:348px minmax(0,1fr);
+    grid-template-rows:auto auto auto auto minmax(0,1fr);
+    grid-template-areas:"controls board" "status board" "players board" "actions board" "log board";
+  }
+  aside{ display:contents; }
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:16px;
+    box-shadow:0 6px 20px rgba(10,30,20,.18); padding:14px 16px;
+  }
+  /* ---------- controls ---------- */
+  .controls{ grid-area:controls; }
+  .controls .row{ display:grid; grid-template-columns:1.35fr 1fr 1fr; gap:10px; }
+  .field label{ display:block; font-size:12px; font-weight:700; letter-spacing:.08em; color:var(--muted); margin-bottom:5px; }
+  select{
+    width:100%; min-height:40px; font:inherit; font-size:15px; font-weight:700; color:var(--panel-ink);
+    background:var(--select-bg); border:1.5px solid var(--line); border-radius:10px; padding:6px 8px; cursor:pointer;
+  }
+  select:disabled{ opacity:.45; cursor:default; }
+  details.rules{ margin-top:12px; border-top:1px dashed var(--line); padding-top:10px; }
+  details.rules summary{ cursor:pointer; font-weight:700; font-size:14px; min-height:32px; display:flex; align-items:center; }
+  details.rules .body{ font-size:13.5px; line-height:1.75; color:var(--panel-ink); max-height:38dvh; overflow:auto; padding-right:4px; }
+  details.rules ul{ margin:6px 0; padding-left:20px; }
+  /* ---------- status ---------- */
+  .status-card{ grid-area:status; padding:12px 16px; }
+  #status{ font-family:"Noto Serif TC",serif; font-size:21px; font-weight:900; line-height:1.35; min-height:28px; }
+  #substatus{ font-size:13.5px; color:var(--muted); margin-top:3px; line-height:1.5; min-height:20px; }
+  .stats{ display:flex; gap:14px; flex-wrap:wrap; margin-top:9px; padding-top:9px; border-top:1px dashed var(--line); font-size:13px; color:var(--muted); }
+  .stats b{ color:var(--panel-ink); font-size:15px; font-variant-numeric:tabular-nums; }
+  /* ---------- players ---------- */
+  .players{ grid-area:players; padding:10px 16px; display:flex; flex-direction:column; gap:8px; }
+  .prow{ display:grid; grid-template-columns:16px 78px 1fr 64px; align-items:center; gap:9px; font-size:14px; }
+  .prow .dot{ width:15px; height:15px; border-radius:50%; box-shadow:inset -2px -3px 5px rgba(0,0,0,.35), inset 2px 3px 4px rgba(255,255,255,.5); }
+  .prow .pname{ font-weight:700; white-space:nowrap; }
+  .prow .pname small{ color:var(--muted); font-weight:500; margin-left:4px; }
+  .prow.turn .pname{ color:var(--accent); }
+  .prow .bar{ height:9px; border-radius:99px; background:var(--chip); overflow:hidden; }
+  .prow .bar i{ display:block; height:100%; border-radius:99px; transition:width .5s ease; }
+  .prow .pcount{ text-align:right; color:var(--muted); font-variant-numeric:tabular-nums; font-size:13px; white-space:nowrap; }
+  .prow .rank{ font-weight:900; color:var(--amber); }
+  /* ---------- actions ---------- */
+  .actions{ grid-area:actions; display:grid; grid-template-columns:repeat(3,1fr); gap:9px; padding:12px; }
+  button{
+    font:inherit; font-weight:700; font-size:15px; min-height:46px; border-radius:12px; cursor:pointer;
+    border:1.5px solid var(--line); background:var(--select-bg); color:var(--panel-ink); padding:8px 6px;
+    transition:transform .08s ease, opacity .15s ease, background .15s ease;
+  }
+  button:active{ transform:scale(.97); }
+  button:disabled{ opacity:.38; cursor:default; }
+  button.primary{ background:var(--accent); border-color:var(--accent); color:var(--accent-ink); }
+  button.amber{ background:var(--amber); border-color:var(--amber); color:#fff; }
+  button.warn{ background:#7a1f16; border-color:#7a1f16; color:#fff; }
+  /* ---------- log ---------- */
+  .log-card{ grid-area:log; min-height:0; display:flex; flex-direction:column; padding:12px 16px; }
+  .log-card h3{ margin:0 0 8px; font-size:13px; letter-spacing:.1em; color:var(--muted); }
+  #log{ overflow-y:auto; font-size:13.5px; line-height:1.9; min-height:0; padding-right:4px; }
+  #log .dot{ display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px; box-shadow:inset -1px -2px 3px rgba(0,0,0,.35); }
+  #log .empty{ color:var(--muted); }
+  /* ---------- board ---------- */
+  .board-wrap{ grid-area:board; position:relative; min-height:0; min-width:0; display:flex; align-items:center; justify-content:center; }
+  #board{ width:100%; height:100%; filter:drop-shadow(0 22px 30px rgba(5,20,13,.45)); }
+  .piece{ transition:transform .28s cubic-bezier(.4,.1,.3,1); pointer-events:none; }
+  .hit{ fill:transparent; }
+  .hit.clickable{ cursor:pointer; }
+  .hit.clickable:hover{ fill:rgba(255,255,255,.14); }
+  .dest-step{ fill:rgba(46,160,90,.28); stroke:#2ea05a; stroke-width:2.4; }
+  .dest-jump{ fill:rgba(232,147,12,.30); stroke:#e8930c; stroke-width:2.6; }
+  .dest-dot{ fill:#fff; }
+  .pulse{ animation:pulse 1s ease-in-out infinite; transform-origin:center; transform-box:fill-box; }
+  @keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.45; } }
+  .sel-ring{ fill:none; stroke:#fff; stroke-width:3; stroke-dasharray:7 6; animation:spin 6s linear infinite; transform-origin:center; transform-box:fill-box; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .last-ring{ fill:none; stroke:rgba(255,255,255,.75); stroke-width:2.2; }
+  .hint-ring{ fill:none; stroke:#ffe14d; stroke-width:3.4; }
+  .hint-path{ fill:none; stroke:#ffe14d; stroke-width:3; stroke-dasharray:2 7; stroke-linecap:round; opacity:.9; }
+  .target-glow{ fill:none; stroke:#ffe14d; stroke-width:3; stroke-dasharray:9 7; opacity:.85; animation:dashmove 1.6s linear infinite; }
+  @keyframes dashmove{ to{ stroke-dashoffset:-32; } }
+  @media (prefers-reduced-motion: reduce){
+    .pulse,.sel-ring,.target-glow{ animation:none; }
+    .piece{ transition:none; }
+  }
+  /* ---------- win overlay ---------- */
+  .overlay{
+    position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+    background:rgba(12,28,20,.45); backdrop-filter:blur(3px); border-radius:18px; z-index:5; padding:18px;
+  }
+  .overlay.show{ display:flex; }
+  .win-card{
+    background:var(--panel); color:var(--panel-ink); border-radius:20px; box-shadow:var(--shadow);
+    padding:30px 38px; text-align:center; max-width:420px; width:100%;
+    animation:pop .35s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes pop{ from{ transform:scale(.85); opacity:0; } }
+  .win-card .trophy{ font-size:15px; letter-spacing:.35em; color:var(--amber); font-weight:900; }
+  .win-card h2{ font-family:"Noto Serif TC",serif; font-size:34px; margin:8px 0 6px; }
+  .win-card p{ color:var(--muted); line-height:1.7; margin:6px 0 18px; font-size:15px; }
+  .win-card .ranklist{ text-align:left; margin:0 auto 18px; max-width:260px; font-size:15px; line-height:2; }
+  .win-card button{ min-width:180px; font-size:17px; min-height:52px; }
+  /* ---------- mobile ---------- */
+  @media (max-width:860px){
+    .app{
+      grid-template-columns:minmax(0,1fr); gap:8px; padding:10px;
+      grid-template-rows:auto auto auto minmax(0,1fr) auto;
+      grid-template-areas:"controls" "status" "players" "board" "actions";
+    }
+    .card{ border-radius:13px; padding:10px 12px; }
+    .controls .row{ gap:7px; }
+    .field label{ font-size:11px; margin-bottom:3px; }
+    select{ min-height:38px; font-size:13.5px; padding:4px 5px; }
+    details.rules{ margin-top:6px; padding-top:4px; }
+    details.rules summary{ font-size:13px; min-height:24px; }
+    details.rules .body{ max-height:30dvh; font-size:13px; }
+    .status-card{ padding:8px 12px; }
+    #status{ font-size:17px; min-height:23px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #substatus{ font-size:12.5px; min-height:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .stats{ margin-top:6px; padding-top:6px; gap:10px; font-size:12px; }
+    .stats b{ font-size:13.5px; }
+    .players{ flex-direction:row; flex-wrap:wrap; gap:6px 14px; padding:8px 12px; }
+    .prow{ grid-template-columns:13px auto auto; gap:6px; font-size:13px; }
+    .prow .bar{ display:none; }
+    .prow .pname small{ display:none; }
+    .prow .pcount{ font-size:12px; }
+    .actions{ grid-template-columns:repeat(3,1fr); gap:7px; padding:9px; }
+    button{ min-height:44px; font-size:14px; }
+    .log-card{ display:none; }
+    #board{ max-height:none; }
+  }
+</style>
+</head>
+<body><a href="../index.html" style="position:fixed;top:10px;left:10px;z-index:9999;background:rgba(0,0,0,.55);color:#fff;padding:6px 12px;border-radius:999px;font-size:14px;text-decoration:none;font-family:sans-serif">← 回首頁</a>
+<div class="app">
+  <aside>
+    <section class="card controls">
+      <div class="row">
+        <div class="field">
+          <label for="mode">對戰模式</label>
+          <select id="mode">
+            <option value="ai2" selected>2 人 · 對電腦</option>
+            <option value="ai3">3 人 · 對電腦</option>
+            <option value="ai4">4 人 · 對電腦</option>
+            <option value="ai6">6 人 · 對電腦</option>
+            <option value="local2">雙人同機</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="level">電腦難度</label>
+          <select id="level">
+            <option value="easy">簡單</option>
+            <option value="normal" selected>普通</option>
+            <option value="hard">困難</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="first">先手</label>
+          <select id="first">
+            <option value="human" selected>我先手</option>
+            <option value="other">電腦先手</option>
+          </select>
+        </div>
+      </div>
+      <details class="rules">
+        <summary>玩法與規則</summary>
+        <div class="body">
+          <ul>
+            <li>你執<b>紅棋</b>（下方營地），目標是把 10 顆棋全部攻入正對面的營地（黃色虛線框）。</li>
+            <li>每回合選一顆棋：<b>步行</b>到相鄰空位（綠圈），或<b>隔著一顆棋跳</b>到後面的空位（橘圈），不分敵我都能隔。</li>
+            <li>跳躍可以<b>連跳</b>：落地後若還能跳，可繼續點橘圈連跳，或按「結束回合」停下。步行後回合立即結束，不能步行加跳躍混用。</li>
+            <li>不能跳回這一回合已經落過的位置；不能進入別人的營地（自己的出發營與目標營除外）；棋子進了目標營就不能再退出，只能在營內移動。</li>
+            <li>10 顆全進目標營即完成，多人局依完成先後排名。善用棋子排成「橋」，連跳才能一次跨越大半個棋盤。</li>
+            <li><b>堵營處理</b>：若目標營被佔滿、且已有你的 7 顆以上棋子，還留在營裡的對方棋子會自動被請出營外最近的空位，避免棋子被堵死在營裡、雙方都完成不了的死局。</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <section class="card status-card">
+      <div id="status">準備開局</div>
+      <div id="substatus"></div>
+      <div class="stats">
+        <span>回合 <b id="stat-turn">0</b></span>
+        <span>用時 <b id="stat-time">00:00</b></span>
+        <span>戰績 <b id="stat-record">勝 0 · 負 0</b></span>
+      </div>
+    </section>
+
+    <section class="card players" id="players"></section>
+
+    <section class="card actions">
+      <button id="btn-end" class="amber" disabled>結束回合</button>
+      <button id="btn-hint">提示</button>
+      <button id="btn-undo">悔棋</button>
+      <button id="btn-new" class="primary">新的一局</button>
+      <button id="btn-sound">音效：開</button>
+      <button id="btn-resign">認輸</button>
+    </section>
+
+    <section class="card log-card">
+      <h3>對局紀錄</h3>
+      <div id="log"><div class="empty">尚未落子</div></div>
+    </section>
+  </aside>
+
+  <main class="board-wrap">
+    <svg id="board" role="img" aria-label="跳棋棋盤"></svg>
+    <div class="overlay" id="overlay">
+      <div class="win-card">
+        <div class="trophy">對 局 結 束</div>
+        <h2 id="win-title">勝利！</h2>
+        <div class="ranklist" id="win-ranks"></div>
+        <p id="win-detail"></p>
+        <button id="btn-again" class="primary">再來一局</button>
+      </div>
+    </div>
+  </main>
+</div>
+<script>
+/* ================= CORE START (pure game logic, no DOM) ================= */
+var ROW_LENS=[1,2,3,4,13,12,11,10,9,10,11,12,13,4,3,2,1];
+var DIRS=[[0,2],[0,-2],[1,1],[1,-1],[-1,1],[-1,-1]]; /* [dRow, dX2] */
+var OPPOSITE={B:'T',T:'B',UL:'LR',LR:'UL',UR:'LL',LL:'UR'};
+var CORNER_ORDER=['B','LL','UL','T','UR','LR']; /* clockwise from bottom */
+var CELLS=[], CELL_AT={}, CAMPS={B:[],T:[],UL:[],UR:[],LL:[],LR:[]};
+(function buildCells(){
+  for(var r=0;r<17;r++){
+    var len=ROW_LENS[r];
+    for(var i=0;i<len;i++){
+      var x2=2*i-(len-1), corner=null;
+      if(r<=3) corner='T';
+      else if(r>=13) corner='B';
+      else if(r<=7){ var c1=8-r; if(i<c1)corner='UL'; else if(i>=len-c1)corner='UR'; }
+      else if(r>=9){ var c2=r-8; if(i<c2)corner='LL'; else if(i>=len-c2)corner='LR'; }
+      var cell={id:CELLS.length,r:r,i:i,x2:x2,x:x2/2,y:r*0.8660254,corner:corner,
+                q:(x2-r)/2};
+      CELLS.push(cell); CELL_AT[r+','+x2]=cell.id;
+      if(corner) CAMPS[corner].push(cell.id);
+    }
+  }
+})();
+function cellAt(r,x2){ var id=CELL_AT[r+','+x2]; return id===undefined?-1:id; }
+var NEIGH=CELLS.map(function(c){ return DIRS.map(function(d){ return cellAt(c.r+d[0],c.x2+d[1]); }); });
+var LAND=CELLS.map(function(c){ return DIRS.map(function(d){ return cellAt(c.r+2*d[0],c.x2+2*d[1]); }); });
+function hexDist(a,b){
+  var A=CELLS[a],B=CELLS[b],dq=A.q-B.q,dr=A.r-B.r,ds=-dq-dr;
+  return (Math.abs(dq)+Math.abs(dr)+Math.abs(ds))/2;
+}
+/* apex cell of each camp = farthest from centre */
+var APEX={}, DIST_APEX={}, DIST_ZONE={};
+Object.keys(CAMPS).forEach(function(c){
+  var best=CAMPS[c][0],bd=-1;
+  CAMPS[c].forEach(function(id){ var d=Math.abs(CELLS[id].x)+Math.abs(CELLS[id].y-6.928);
+    if(d>bd){bd=d;best=id;} });
+  APEX[c]=best;
+});
+Object.keys(CAMPS).forEach(function(c){
+  DIST_APEX[c]=CELLS.map(function(cell){ return hexDist(cell.id,APEX[c]); });
+  DIST_ZONE[c]=CELLS.map(function(cell){
+    var m=99; CAMPS[c].forEach(function(t){ m=Math.min(m,hexDist(cell.id,t)); }); return m;
+  });
+});
+function initialOcc(corners){
+  var occ=new Array(CELLS.length).fill(null);
+  corners.forEach(function(c){ CAMPS[c].forEach(function(id){ occ[id]=c; }); });
+  return occ;
+}
+function piecesOf(occ,home){
+  var out=[]; for(var i=0;i<occ.length;i++) if(occ[i]===home) out.push(i); return out;
+}
+function allowedLanding(cellId,fromId,home){
+  var c=CELLS[cellId].corner, target=OPPOSITE[home];
+  if(c!==null && c!==home && c!==target) return false;      /* no foreign camps */
+  if(CELLS[fromId].corner===target && c!==target) return false; /* never leave target camp */
+  return true;
+}
+/* All legal moves for `home`: steps + every reachable jump-chain endpoint.
+   move = {from,to,path:[from,...,to],jumps} */
+function generateMoves(occ,home){
+  var moves=[], pieces=piecesOf(occ,home);
+  pieces.forEach(function(from){
+    NEIGH[from].forEach(function(n){
+      if(n>=0 && occ[n]===null && allowedLanding(n,from,home))
+        moves.push({from:from,to:n,path:[from,n],jumps:0});
+    });
+    var visited={}; visited[from]=true;
+    var bestTo={}; /* prune: keep only the shortest chain to each landing cell */
+    (function dfs(cur,path){
+      for(var di=0;di<6;di++){
+        var mid=NEIGH[cur][di];
+        if(mid<0 || occ[mid]===null) continue;
+        var land=LAND[cur][di];
+        if(land<0 || occ[land]!==null || visited[land]) continue;
+        if(!allowedLanding(land,from,home)) continue;
+        var jumps=path.length; /* path=[from,...,cur], landing adds one jump */
+        if(bestTo[land]!==undefined && bestTo[land]<=jumps) continue;
+        bestTo[land]=jumps;
+        visited[land]=true;
+        var np=path.concat([land]);
+        moves.push({from:from,to:land,path:np,jumps:jumps});
+        dfs(land,np);
+        delete visited[land];
+      }
+    })(from,[from]);
+  });
+  return moves;
+}
+/* Immediate step/jump landings for one piece (human input; no chain search).
+   chainVisited (optional) blocks landings already used this turn; jumpsOnly
+   restricts to jumps when continuing a chain. */
+function immediateMoves(occ,home,from,chainVisited,jumpsOnly){
+  var out=[];
+  for(var di=0;di<6;di++){
+    var n=NEIGH[from][di];
+    if(!jumpsOnly && n>=0 && occ[n]===null && allowedLanding(n,from,home))
+      out.push({from:from,to:n,path:[from,n],jumps:0});
+    var land=LAND[from][di];
+    if(n>=0 && occ[n]!==null && land>=0 && occ[land]===null &&
+       !(chainVisited && chainVisited[land]) && allowedLanding(land,from,home))
+      out.push({from:from,to:land,path:[from,land],jumps:1});
+  }
+  return out;
+}
+function applyToOcc(occ,move){
+  var o=occ.slice(); o[move.to]=o[move.from]; o[move.from]=null; return o;
+}
+function isFinished(occ,home){
+  var target=OPPOSITE[home], ps=piecesOf(occ,home);
+  return ps.length===10 && ps.every(function(id){ return CELLS[id].corner===target; });
+}
+function inTargetCount(occ,home){
+  var target=OPPOSITE[home];
+  return piecesOf(occ,home).filter(function(id){ return CELLS[id].corner===target; }).length;
+}
+/* min-cost matching of pieces to target cells (endgame precision) */
+var POPCOUNT=[0]; for(var pj=1;pj<1024;pj++) POPCOUNT[pj]=(pj&1)+POPCOUNT[pj>>1];
+var DISTMAT=CELLS.map(function(a){ return CELLS.map(function(b){ return hexDist(a.id,b.id); }); });
+function matchingCost(pieces,targetCells){
+  var n=pieces.length, N=1<<n, dp=new Float64Array(N).fill(1e9); dp[0]=0;
+  for(var mask=0;mask<N;mask++){
+    var k=POPCOUNT[mask]; if(k>=n) continue;
+    var row=DISTMAT[pieces[k]], base=dp[mask];
+    for(var j=0;j<n;j++) if(!(mask&(1<<j))){
+      var v=base+row[targetCells[j]], nm=mask|(1<<j);
+      if(v<dp[nm]) dp[nm]=v;
+    }
+  }
+  return dp[N-1];
+}
+function evaluate(occAfter,home,move,tabu,piecesAfter){
+  var target=OPPOSITE[home], pieces=piecesAfter||piecesOf(occAfter,home);
+  var sum=0,max=0,zone=0,inT=0,inHome=0;
+  pieces.forEach(function(id){
+    var da=DIST_APEX[target][id]; sum+=da; if(da>max)max=da;
+    zone+=DIST_ZONE[target][id];
+    if(CELLS[id].corner===target)inT++;
+    if(CELLS[id].corner===home)inHome++;
+  });
+  /* ladder potential: own pieces that could jump next turn; adjacency pairs */
+  var potential=0,pairs=0;
+  pieces.forEach(function(id){
+    for(var di=0;di<6;di++){
+      var mid=NEIGH[id][di];
+      if(mid<0) continue;
+      if(occAfter[mid]===home) pairs++;
+      if(occAfter[mid]!==null){
+        var land=LAND[id][di];
+        if(land>=0 && occAfter[land]===null && allowedLanding(land,id,home)) potential++;
+      }
+    }
+  });
+  var cost=sum*2.2 + max*3.4 + zone*2.6 - inT*7 - potential*0.55 - pairs*0.18
+           + inHome*(1.1+Math.max(0,inT-5)*2.4) /* late: vacate home, don't block */
+           - (move?move.jumps*1.2:0);
+  if(inT>=8) cost+=matchingCost(pieces,CAMPS[target])*1.4;
+  if(tabu){
+    var key=pieces.slice().sort(function(a,b){return a-b;}).join(',');
+    if(tabu[key]) cost+=9*tabu[key];
+  }
+  return cost;
+}
+function chooseAiMove(occ,home,level,tabu,rng){
+  rng=rng||Math.random;
+  var moves=generateMoves(occ,home);
+  if(!moves.length) return null;
+  if(level==='easy' && rng()<0.22) return moves[Math.floor(rng()*moves.length)];
+  var noise = level==='easy'?16 : level==='normal'?3.5 : 0.6;
+  var maxFrom=-1; piecesOf(occ,home).forEach(function(id){
+    var d=DIST_APEX[OPPOSITE[home]][id]; if(d>maxFrom)maxFrom=d; });
+  var best=null,bestCost=1e18, myPieces=piecesOf(occ,home);
+  moves.forEach(function(m){
+    var after=myPieces.map(function(id){ return id===m.from?m.to:id; });
+    var c=evaluate(applyToOcc(occ,m),home,m,tabu,after)+rng()*noise;
+    if(DIST_APEX[OPPOSITE[home]][m.from]===maxFrom) c-=1.6; /* bring up the rear */
+    if(c<bestCost){bestCost=c;best=m;}
+  });
+  return best;
+}
+/* Anti-blocking house rule: when a player's target camp is completely full
+   with at least 7 of their pieces, the opposing pieces still inside are
+   escorted out to the nearest empty cells outside the camp (they are usually
+   trapped there), so the game can always finish. */
+function resolveCampBlock(occ,corners){
+  var relocations=[], o=occ;
+  corners.forEach(function(home){
+    var target=OPPOSITE[home], own=0, blockers=[];
+    CAMPS[target].forEach(function(id){
+      if(o[id]===home) own++;
+      else if(o[id]!==null) blockers.push(id);
+    });
+    if(own>=7 && own+blockers.length===10){
+      blockers.forEach(function(blocker){
+        var blockerHome=o[blocker], best=-1, bd=99;
+        CELLS.forEach(function(cell){
+          if(o[cell.id]!==null) return;
+          if(cell.corner!==null && cell.corner!==OPPOSITE[blockerHome]) return;
+          var d=hexDist(blocker,cell.id);
+          if(d<bd){ bd=d; best=cell.id; }
+        });
+        if(best>=0){
+          if(o===occ) o=occ.slice();
+          o[best]=blockerHome; o[blocker]=null;
+          relocations.push({corner:blockerHome,from:blocker,to:best,forCorner:home});
+        }
+      });
+    }
+  });
+  return {occ:o,relocations:relocations};
+}
+function progressOf(occ,home){
+  var target=OPPOSITE[home];
+  var init=0,fin=0,cur=0;
+  CAMPS[home].forEach(function(id){ init+=DIST_APEX[target][id]; });
+  CAMPS[target].forEach(function(id){ fin+=DIST_APEX[target][id]; });
+  piecesOf(occ,home).forEach(function(id){ cur+=DIST_APEX[target][id]; });
+  var p=(init-cur)/(init-fin); return Math.max(0,Math.min(1,p));
+}
+/* ================= CORE END ================= */
+
+/* ================= UI ================= */
+var META={
+  B:{name:'你',   aiName:'阿斌', pos:'下方', main:'#e0453a', light:'#ff9a8a', dark:'#9e1f18'},
+  T:{name:'阿明', aiName:'阿明', pos:'上方', main:'#3574d6', light:'#8ab6f4', dark:'#1c4586'},
+  UL:{name:'阿美',aiName:'阿美', pos:'左上', main:'#2fa35c', light:'#7fd8a2', dark:'#17663a'},
+  UR:{name:'阿華',aiName:'阿華', pos:'右上', main:'#f08a1d', light:'#ffc478', dark:'#a85a08'},
+  LL:{name:'阿強',aiName:'阿強', pos:'左下', main:'#8b52c9', light:'#c39bec', dark:'#552b82'},
+  LR:{name:'阿珍',aiName:'阿珍', pos:'右下', main:'#14a3a3', light:'#6fd6d6', dark:'#0a6363'}
+};
+var MODES={ ai2:['B','T'], ai3:['B','UL','UR'], ai4:['B','LL','T','UR'],
+            ai6:['B','LL','UL','T','UR','LR'], local2:['B','T'] };
+var UNIT=42, OX=7.6*UNIT, OY=1.15*UNIT;
+function px(cell){ return [OX+cell.x*UNIT, OY+cell.y*UNIT]; }
+var SVGNS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent){
+  var e=document.createElementNS(SVGNS,tag);
+  for(var k in attrs) e.setAttribute(k,attrs[k]);
+  if(parent) parent.appendChild(e);
+  return e;
+}
+var svg=document.getElementById('board');
+svg.setAttribute('viewBox','0 0 '+(15.2*UNIT)+' '+(16.1*UNIT));
+var layerBoard,layerHoles,layerMark,layerPieces,layerOver,layerHit,hitEls=[],pieceEls={};
+function buildBoard(){
+  var defs=el('defs',{},svg);
+  var wood=el('linearGradient',{id:'wood',x1:'0',y1:'0',x2:'0',y2:'1'},defs);
+  el('stop',{offset:'0','stop-color':'#eec98f'},wood);
+  el('stop',{offset:'0.55','stop-color':'#e0b26e'},wood);
+  el('stop',{offset:'1','stop-color':'#cf9a52'},wood);
+  var hole=el('radialGradient',{id:'hole',cx:'0.5',cy:'0.38',r:'0.75'},defs);
+  el('stop',{offset:'0','stop-color':'#3f2810'},hole);
+  el('stop',{offset:'0.72','stop-color':'#65431d'},hole);
+  el('stop',{offset:'1','stop-color':'#8a6132'},hole);
+  Object.keys(META).forEach(function(c){
+    var g=el('radialGradient',{id:'pc-'+c,cx:'0.36',cy:'0.3',r:'0.85'},defs);
+    el('stop',{offset:'0','stop-color':META[c].light},g);
+    el('stop',{offset:'0.55','stop-color':META[c].main},g);
+    el('stop',{offset:'1','stop-color':META[c].dark},g);
+  });
+  layerBoard=el('g',{},svg);
+  /* star of David: two big triangles through the corner cells, expanded */
+  function tri(corners){
+    var cx=0,cy=6.928;
+    return corners.map(function(c){
+      var cell=CELLS[APEX[c]];
+      var x=cx+(cell.x-cx)*1.1, y=cy+(cell.y-cy)*1.085;
+      return (OX+x*UNIT)+','+(OY+y*UNIT);
+    }).join(' ');
+  }
+  [['T','LL','LR'],['B','UL','UR']].forEach(function(t){
+    el('polygon',{points:tri(t),fill:'url(#wood)',stroke:'#96682f','stroke-width':13,
+      'stroke-linejoin':'round'},layerBoard);
+  });
+  /* camp tints */
+  window.__campEls={};
+  Object.keys(CAMPS).forEach(function(c){
+    var apex=CELLS[APEX[c]];
+    var base=CAMPS[c].filter(function(id){ return hexDist(id,APEX[c])===3; });
+    var cx=0,cy=6.928;
+    var pts=[apex].concat(base.map(function(id){return CELLS[id];})).map(function(cell){
+      var x=cx+(cell.x-cx)*1.0, y=cy+(cell.y-cy)*1.0;
+      /* push base corners slightly outward from apex */
+      return [OX+x*UNIT,OY+y*UNIT];
+    });
+    /* expand triangle around its centroid */
+    var gx=(pts[0][0]+pts[1][0]+pts[2][0])/3, gy=(pts[0][1]+pts[1][1]+pts[2][1])/3;
+    var p=pts.map(function(q){ return (gx+(q[0]-gx)*1.22)+','+(gy+(q[1]-gy)*1.22); }).join(' ');
+    window.__campEls[c]=el('polygon',{points:p,fill:'#8a6d4b','fill-opacity':0.10,
+      stroke:'#8a6d4b','stroke-opacity':0.25,'stroke-width':2,'stroke-linejoin':'round'},layerBoard);
+  });
+  layerHoles=el('g',{},svg);
+  CELLS.forEach(function(cell){
+    var p=px(cell);
+    el('circle',{cx:p[0],cy:p[1]+2.2,r:UNIT*0.335,fill:'rgba(255,240,210,.5)'},layerHoles);
+    el('circle',{cx:p[0],cy:p[1],r:UNIT*0.335,fill:'url(#hole)'},layerHoles);
+  });
+  layerMark=el('g',{},svg);
+  layerPieces=el('g',{},svg);
+  layerOver=el('g',{},svg);
+  layerHit=el('g',{},svg);
+  CELLS.forEach(function(cell){
+    var p=px(cell);
+    var h=el('circle',{cx:p[0],cy:p[1],r:UNIT*0.5,'class':'hit'},layerHit);
+    h.addEventListener('click',function(){ onCell(cell.id); });
+    hitEls[cell.id]=h;
+  });
+}
+
+/* ---------- game state ---------- */
+var G=null, record={win:0,lose:0}, soundOn=true, audioCtx=null, gameToken=0;
+var $=function(id){ return document.getElementById(id); };
+function delay(ms){ return new Promise(function(res){ setTimeout(res,ms); }); }
+function beep(freq,dur,type,vol){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    var o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type=type||'sine'; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol||0.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+(dur||0.12));
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+(dur||0.12));
+  }catch(e){}
+}
+function newGame(){
+  gameToken++;
+  var mode=$('mode').value, corners=MODES[mode].slice();
+  var order=CORNER_ORDER.filter(function(c){ return corners.indexOf(c)>=0; });
+  var players=order.map(function(c){
+    var human = (mode==='local2') ? true : (c==='B');
+    var name = mode==='local2' ? (c==='B'?'紅方':'藍方') : META[c].name;
+    return {corner:c,name:name,human:human,finished:false};
+  });
+  var startIdx=0;
+  if($('first').value==='other') startIdx=1%players.length;
+  G={
+    mode:mode, players:players, occ:initialOcc(corners),
+    pieces:[], turn:startIdx, moveNo:0, over:false, ranks:[],
+    selected:null, chain:null, chainVisited:null, chainJumps:0,
+    hintMove:null, lastFrom:null, lastTo:null, tabu:{}, log:[],
+    snapshots:[], startedAt:Date.now(), elapsedBase:0, busy:false, resigned:false
+  };
+  players.forEach(function(p){ G.tabu[p.corner]={}; });
+  var pid=0;
+  corners.forEach(function(c){
+    CAMPS[c].forEach(function(cellId){
+      G.pieces.push({id:pid++,corner:c,cell:cellId});
+    });
+  });
+  $('overlay').classList.remove('show');
+  resetResign();
+  paintCamps(); renderPieces(true); renderAll();
+  var first=cur();
+  if(first.human){
+    setStatus(mode==='local2' ? first.name+'先手，請落子' : '你先手，點一顆紅棋開始',
+      '綠圈是步行、橘圈是跳躍；紅棋攻入上方營地。');
+    pushSnapshot();
+  }else{
+    setStatus(first.name+'先手', first.name+'（'+META[first.corner].pos+'）正在思考…');
+    runAiTurns(gameToken);
+  }
+}
+function cur(){ return G.players[G.turn]; }
+function playerOf(corner){ return G.players.filter(function(p){return p.corner===corner;})[0]; }
+function paintCamps(){
+  Object.keys(CAMPS).forEach(function(c){
+    var e=window.__campEls[c], active=!!playerOf(c);
+    if(active){
+      e.setAttribute('fill',META[c].main); e.setAttribute('fill-opacity',0.17);
+      e.setAttribute('stroke',META[c].main); e.setAttribute('stroke-opacity',0.5);
+    }else{
+      e.setAttribute('fill','#8a6d4b'); e.setAttribute('fill-opacity',0.08);
+      e.setAttribute('stroke','#8a6d4b'); e.setAttribute('stroke-opacity',0.22);
+    }
+  });
+}
+function renderPieces(rebuild){
+  if(rebuild){
+    while(layerPieces.firstChild) layerPieces.removeChild(layerPieces.firstChild);
+    pieceEls={};
+    G.pieces.forEach(function(pc){
+      var g=el('g',{'class':'piece'},layerPieces);
+      el('ellipse',{cx:0,cy:UNIT*0.30,rx:UNIT*0.34,ry:UNIT*0.13,fill:'rgba(40,20,5,.35)'},g);
+      el('circle',{cx:0,cy:0,r:UNIT*0.385,fill:'url(#pc-'+pc.corner+')',
+        stroke:META[pc.corner].dark,'stroke-width':2},g);
+      el('ellipse',{cx:-UNIT*0.13,cy:-UNIT*0.16,rx:UNIT*0.13,ry:UNIT*0.08,
+        fill:'rgba(255,255,255,.75)',transform:'rotate(-30)'},g);
+      pieceEls[pc.id]=g;
+    });
+  }
+  G.pieces.forEach(function(pc){
+    var p=px(CELLS[pc.cell]);
+    pieceEls[pc.id].setAttribute('transform','translate('+p[0]+','+p[1]+')');
+    if(G.selected!==null && pc.cell===G.selected) layerPieces.appendChild(pieceEls[pc.id]);
+  });
+}
+function destinations(){
+  /* immediate destinations for the selected piece */
+  if(G.selected===null || G.over) return [];
+  return immediateMoves(G.occ,cur().corner,G.selected,
+    G.chain!==null?G.chainVisited:null, G.chain!==null);
+}
+function renderMarks(){
+  while(layerMark.firstChild) layerMark.removeChild(layerMark.firstChild);
+  while(layerOver.firstChild) layerOver.removeChild(layerOver.firstChild);
+  hitEls.forEach(function(h){ h.setAttribute('class','hit'); });
+  if(!G || G.over) return;
+  /* human target camp glow */
+  var human=G.players.filter(function(p){return p.human;})[0];
+  if(human && G.mode!=='local2'){
+    var t=OPPOSITE[human.corner], src=window.__campEls[t];
+    var glow=el('polygon',{points:src.getAttribute('points'),'class':'target-glow'},layerMark);
+  }
+  if(G.lastTo!==null && G.selected===null){
+    [G.lastFrom,G.lastTo].forEach(function(id){
+      if(id===null) return; var p=px(CELLS[id]);
+      el('circle',{cx:p[0],cy:p[1],r:UNIT*0.44,'class':'last-ring'},layerOver);
+    });
+  }
+  if(G.hintMove){
+    var pts=G.hintMove.path.map(function(id){ var p=px(CELLS[id]); return p[0]+','+p[1]; }).join(' ');
+    el('polyline',{points:pts,'class':'hint-path'},layerOver);
+    var hp=px(CELLS[G.hintMove.to]);
+    el('circle',{cx:hp[0],cy:hp[1],r:UNIT*0.47,'class':'hint-ring pulse'},layerOver);
+  }
+  if(cur().human && !G.busy){
+    piecesOf(G.occ,cur().corner).forEach(function(id){
+      if(G.chain===null || id===G.chain) hitEls[id].setAttribute('class','hit clickable');
+    });
+  }
+  destinations().forEach(function(m){
+    var p=px(CELLS[m.to]);
+    el('circle',{cx:p[0],cy:p[1],r:UNIT*0.42,
+      'class':(m.jumps?'dest-jump':'dest-step')+' pulse'},layerMark);
+    el('circle',{cx:p[0],cy:p[1],r:UNIT*0.09,'class':'dest-dot'},layerMark);
+    hitEls[m.to].setAttribute('class','hit clickable');
+  });
+  if(G.selected!==null){
+    var sp=px(CELLS[G.selected]);
+    el('circle',{cx:sp[0],cy:sp[1],r:UNIT*0.47,'class':'sel-ring'},layerOver);
+  }
+}
+function renderPlayers(){
+  var box=$('players'); box.innerHTML='';
+  G.players.forEach(function(p,idx){
+    var row=document.createElement('div');
+    row.className='prow'+(idx===G.turn && !G.over && !p.finished?' turn':'');
+    var rank=G.ranks.indexOf(p.corner);
+    var prog=Math.round(progressOf(G.occ,p.corner)*100);
+    row.innerHTML='<span class="dot" style="background:'+META[p.corner].main+'"></span>'+
+      '<span class="pname">'+p.name+'<small>'+META[p.corner].pos+'</small></span>'+
+      '<span class="bar"><i style="width:'+prog+'%;background:'+META[p.corner].main+'"></i></span>'+
+      '<span class="pcount">'+(rank>=0?'<span class="rank">第 '+(rank+1)+' 名</span>'
+        :'進營 '+inTargetCount(G.occ,p.corner)+'/10')+'</span>';
+    box.appendChild(row);
+  });
+}
+function renderLog(){
+  var box=$('log');
+  if(!G.log.length){ box.innerHTML='<div class="empty">尚未落子</div>'; return; }
+  box.innerHTML=G.log.map(function(e){
+    return '<div><span class="dot" style="background:'+META[e.corner].main+'"></span>'+e.text+'</div>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function renderAll(){
+  renderMarks(); renderPlayers(); renderLog();
+  $('stat-turn').textContent=G.moveNo;
+  $('stat-record').textContent='勝 '+record.win+' · 負 '+record.lose;
+  $('btn-end').disabled=!(G.chain!==null && cur().human && !G.over);
+  $('btn-hint').disabled=!(cur().human && !G.over && !G.busy && G.chain===null);
+  $('btn-undo').disabled=!(G.snapshots.length && !G.over);
+  $('btn-resign').disabled=G.over || G.mode==='local2';
+}
+function setStatus(main,sub){
+  $('status').textContent=main;
+  $('substatus').textContent=sub||'';
+}
+function fmtTime(s){
+  var m=Math.floor(s/60), ss=s%60;
+  return (m<10?'0':'')+m+':'+(ss<10?'0':'')+ss;
+}
+setInterval(function(){
+  if(!G) return;
+  var s=G.elapsedBase+(G.over?0:Math.floor((Date.now()-G.startedAt)/1000));
+  $('stat-time').textContent=fmtTime(s);
+},500);
+
+/* ---------- snapshots / undo ---------- */
+function snapshot(){
+  return JSON.stringify({
+    occ:G.occ, turn:G.turn, moveNo:G.moveNo, ranks:G.ranks,
+    pieces:G.pieces.map(function(p){return p.cell;}),
+    finished:G.players.map(function(p){return p.finished;}),
+    tabu:G.tabu, log:G.log, lastFrom:G.lastFrom, lastTo:G.lastTo,
+    elapsed:G.elapsedBase+Math.floor((Date.now()-G.startedAt)/1000)
+  });
+}
+function pushSnapshot(){ G.snapshots.push(snapshot()); if(G.snapshots.length>80) G.snapshots.shift(); }
+function restore(snap){
+  var s=JSON.parse(snap);
+  G.occ=s.occ; G.turn=s.turn; G.moveNo=s.moveNo; G.ranks=s.ranks;
+  G.pieces.forEach(function(p,i){ p.cell=s.pieces[i]; });
+  G.players.forEach(function(p,i){ p.finished=s.finished[i]; });
+  G.tabu=s.tabu; G.log=s.log; G.lastFrom=s.lastFrom; G.lastTo=s.lastTo;
+  G.elapsedBase=s.elapsed; G.startedAt=Date.now();
+  G.selected=null; G.chain=null; G.chainVisited=null; G.chainJumps=0;
+  G.hintMove=null; G.over=false; G.busy=false; G.aiRunning=false;
+  renderPieces(false); renderAll();
+}
+
+/* ---------- move execution ---------- */
+function movePieceVisual(from,to){
+  var pc=G.pieces.filter(function(p){ return p.cell===from; })[0];
+  G.occ[to]=G.occ[from]; G.occ[from]=null;
+  if(pc) pc.cell=to;
+  renderPieces(false);
+}
+function noteTabu(corner){
+  var key=piecesOf(G.occ,corner).sort(function(a,b){return a-b;}).join(',');
+  G.tabu[corner][key]=(G.tabu[corner][key]||0)+1;
+}
+function describeMove(player,move){
+  var before=move.inBefore, after=inTargetCount(G.occ,player.corner);
+  var s=player.name+'：';
+  if(move.jumps===0) s+='步行一格';
+  else if(move.jumps===1) s+='跳躍一次';
+  else s+='連跳 '+move.jumps+' 次';
+  if(after>before) s+='，進營 +'+(after-before)+'（'+after+'/10）';
+  return s;
+}
+function finishTurn(player,move){
+  var resolved=resolveCampBlock(G.occ,G.players.map(function(p){return p.corner;}));
+  if(resolved.relocations.length){
+    G.occ=resolved.occ;
+    resolved.relocations.forEach(function(r){
+      var pc=G.pieces.filter(function(p){ return p.cell===r.from; })[0];
+      if(pc) pc.cell=r.to;
+      G.log.push({corner:r.corner,text:'堵營處理：'+playerOf(r.corner).name+
+        '的棋被請出'+playerOf(r.forCorner).name+'的目標營地'});
+    });
+    renderPieces(false);
+    beep(740,0.16,'sine',0.12);
+  }
+  G.moveNo++;
+  G.log.push({corner:player.corner,text:describeMove(player,move)});
+  noteTabu(player.corner);
+  G.lastFrom=move.from; G.lastTo=move.to;
+  G.selected=null; G.chain=null; G.chainVisited=null; G.chainJumps=0; G.hintMove=null;
+  if(isFinished(G.occ,player.corner) && !player.finished){
+    player.finished=true; G.ranks.push(player.corner);
+    beep(880,0.18,'sine',0.14); setTimeout(function(){beep(1174,0.22,'sine',0.14);},140);
+  }
+  var remaining=G.players.filter(function(p){ return !p.finished; });
+  var humanDone=G.players.some(function(p){ return p.human && p.finished; });
+  if(remaining.length<=1 || (G.mode!=='local2' && humanDone)){
+    if(remaining.length===1 && G.ranks.indexOf(remaining[0].corner)<0)
+      G.ranks.push(remaining[0].corner);
+    endGame();
+    renderAll();
+    return;
+  }
+  do{ G.turn=(G.turn+1)%G.players.length; }while(cur().finished);
+  renderAll();
+  if(cur().human){
+    pushSnapshot();
+    var who=G.mode==='local2'?cur().name+'的回合':'輪到你了';
+    var just=G.ranks.length && player.finished;
+    setStatus(just?player.name+'完成，'+who:who,
+      G.mode==='local2'?'點一顆自己的棋，綠圈步行、橘圈跳躍。':'點一顆紅棋，綠圈步行、橘圈跳躍，可連跳。');
+  }else{
+    setStatus(player.finished?player.name+'完成！':cur().name+'的回合',
+      cur().name+'（'+META[cur().corner].pos+'）思考中…');
+    runAiTurns(gameToken);
+  }
+}
+function endGame(){
+  G.over=true;
+  G.elapsedBase+=Math.floor((Date.now()-G.startedAt)/1000);
+  var human=G.players.filter(function(p){return p.human;})[0];
+  var rank=G.ranks.indexOf(human.corner)+1;
+  var title, detail;
+  if(G.mode==='local2'){
+    var winner=playerOf(G.ranks[0]);
+    title=winner.name+'獲勝！';
+    detail='共 '+G.moveNo+' 手，用時 '+fmtTime(G.elapsedBase)+'。';
+  }else if(G.resigned){
+    title='你認輸了'; record.lose++;
+    detail='共 '+G.moveNo+' 手，用時 '+fmtTime(G.elapsedBase)+'。調整陣形，下局再戰！';
+  }else if(rank===1){
+    title='勝利！'; record.win++;
+    detail='10 顆紅棋全部攻入上方營地，共 '+G.moveNo+' 手，用時 '+fmtTime(G.elapsedBase)+'。';
+    [660,880,1100,1320].forEach(function(f,i){
+      setTimeout(function(){ beep(f,0.22,'sine',0.13); },i*150);
+    });
+  }else{
+    title='第 '+rank+' 名'; record.lose++;
+    detail=playerOf(G.ranks[0]).name+'先完成。共 '+G.moveNo+' 手，用時 '+fmtTime(G.elapsedBase)+'，下局把橋搭好再衝！';
+  }
+  $('win-title').textContent=title;
+  $('win-detail').textContent=detail;
+  $('win-ranks').innerHTML=G.ranks.map(function(c,i){
+    var p=playerOf(c);
+    return '<div><span class="dot" style="display:inline-block;width:12px;height:12px;border-radius:50%;background:'+
+      META[c].main+';margin-right:8px"></span>第 '+(i+1)+' 名 · '+p.name+'</div>';
+  }).join('');
+  setStatus(title,detail);
+  var token=gameToken;
+  setTimeout(function(){ if(token===gameToken) $('overlay').classList.add('show'); },650);
+}
+
+/* ---------- human input ---------- */
+function onCell(id){
+  if(!G || G.over || G.busy || !cur().human) return;
+  beep(0,0.01,'sine',0.0001); /* unlock audio on first tap */
+  var home=cur().corner;
+  if(G.chain!==null){
+    var dm=destinations().filter(function(m){ return m.to===id; })[0];
+    if(dm) humanJump(dm);
+    return;
+  }
+  if(G.occ[id]===home){
+    G.selected=(G.selected===id?null:id);
+    if(G.hintMove && G.hintMove.from!==id) G.hintMove=null;
+    beep(520,0.06,'sine',0.06);
+    renderAll();
+    if(G.selected!==null){
+      var ds=destinations();
+      setStatus(G.mode==='local2'?cur().name+'，請落子':'已選紅棋，請落子',
+        ds.length?'綠圈步行、橘圈跳躍（可連跳）。':'這顆棋被堵住了，換一顆試試。');
+    }
+    return;
+  }
+  if(G.selected!==null){
+    var m=destinations().filter(function(x){ return x.to===id; })[0];
+    if(!m) return;
+    if(m.jumps===0){
+      var move={from:m.from,to:m.to,jumps:0,inBefore:inTargetCount(G.occ,home)};
+      movePieceVisual(m.from,m.to);
+      beep(392,0.1,'triangle',0.1);
+      finishTurn(cur(),move);
+    }else{
+      G.chainFrom=m.from; G.chainInBefore=inTargetCount(G.occ,home);
+      G.chainVisited={}; G.chainVisited[m.from]=true;
+      G.chainJumps=0;
+      humanJump(m);
+    }
+  }
+}
+function humanJump(m){
+  movePieceVisual(m.from,m.to);
+  G.chainVisited[m.to]=true;
+  G.chainJumps++;
+  G.chain=m.to; G.selected=m.to; G.hintMove=null;
+  beep(560+G.chainJumps*70,0.1,'triangle',0.11);
+  var next=destinations();
+  renderAll();
+  if(next.length){
+    setStatus('連跳 '+G.chainJumps+' 次，還能繼續跳！',
+      '點橘圈繼續連跳，或按「結束回合」停在這裡。');
+  }else{
+    var move={from:G.chainFrom,to:m.to,jumps:G.chainJumps,inBefore:G.chainInBefore};
+    setStatus('連跳 '+G.chainJumps+' 次完成','');
+    G.busy=true; renderAll();
+    var token=gameToken;
+    setTimeout(function(){
+      if(token!==gameToken) return;
+      G.busy=false;
+      finishTurn(cur(),move);
+    },380);
+  }
+}
+
+/* ---------- AI ---------- */
+async function runAiTurns(token){
+  if(G.aiRunning) return; /* finishTurn may call us from inside the loop */
+  G.aiRunning=true;
+  var runId=(G.aiRunId=(G.aiRunId||0)+1), game=G;
+  try{
+  while(token===gameToken && G && !G.over && !cur().human){
+    G.busy=true; renderAll();
+    await delay(520+Math.random()*380);
+    if(token!==gameToken) return;
+    var player=cur(), home=player.corner;
+    var move=chooseAiMove(G.occ,home,$('level').value,G.tabu[home]);
+    if(!move){ /* no legal move: pass (should not happen) */
+      G.log.push({corner:home,text:player.name+'：無棋可走，跳過'});
+      do{ G.turn=(G.turn+1)%G.players.length; }while(cur().finished);
+      G.busy=false; renderAll();
+      if(cur().human){ pushSnapshot(); setStatus('輪到你了','點一顆紅棋，綠圈步行、橘圈跳躍。'); }
+      continue;
+    }
+    move.inBefore=inTargetCount(G.occ,home);
+    G.selected=move.from; renderAll();
+    await delay(300);
+    if(token!==gameToken) return;
+    for(var s=1;s<move.path.length;s++){
+      movePieceVisual(move.path[s-1],move.path[s]);
+      G.selected=move.path[s];
+      beep(move.jumps?540+s*60:360,0.09,'triangle',0.09);
+      renderAll();
+      await delay(move.jumps?300:340);
+      if(token!==gameToken) return;
+    }
+    G.busy=false;
+    finishTurn(player,move);
+  }
+  }finally{
+    if(G===game && game.aiRunId===runId) game.aiRunning=false;
+  }
+}
+
+/* ---------- buttons ---------- */
+$('btn-new').addEventListener('click',function(){ beep(660,0.08,'sine',0.08); newGame(); });
+$('btn-again').addEventListener('click',function(){ newGame(); });
+$('mode').addEventListener('change',function(){
+  var local=$('mode').value==='local2';
+  $('level').disabled=local;
+  $('first').options[0].text=local?'紅方先手':'我先手';
+  $('first').options[1].text=local?'藍方先手':'電腦先手';
+  newGame();
+});
+$('first').addEventListener('change',newGame);
+$('btn-end').addEventListener('click',function(){
+  if(G.chain===null || !cur().human) return;
+  var move={from:G.chainFrom,to:G.chain,jumps:G.chainJumps,inBefore:G.chainInBefore};
+  beep(440,0.1,'triangle',0.1);
+  finishTurn(cur(),move);
+});
+$('btn-hint').addEventListener('click',function(){
+  if(!cur().human || G.over || G.busy || G.chain!==null) return;
+  var home=cur().corner;
+  var m=chooseAiMove(G.occ,home,'hard',G.tabu[home],function(){return 0.5;});
+  if(!m) return;
+  G.hintMove=m; G.selected=m.from;
+  beep(990,0.1,'sine',0.09);
+  setStatus('提示：走黃圈那顆棋',
+    m.jumps>1?'沿黃色虛線連跳 '+m.jumps+' 次到黃圈處。':
+    m.jumps===1?'跳到黃圈處，還可能再連跳。':'步行到黃圈處。');
+  renderAll();
+});
+$('btn-undo').addEventListener('click',function(){
+  if(!G.snapshots.length || G.over) return;
+  gameToken++; /* cancel AI */
+  var snap=G.snapshots.pop();
+  /* if we are exactly at that snapshot (fresh human turn), go one further back */
+  if(G.chain===null && G.selected===null && G.snapshots.length &&
+     JSON.parse(snap).moveNo===G.moveNo){
+    snap=G.snapshots.pop();
+  }
+  restore(snap);
+  pushSnapshot();
+  setStatus(G.mode==='local2'?cur().name+'的回合':'已悔棋，輪到你了',
+    '點一顆棋重新思考這一步。');
+  beep(330,0.1,'sine',0.08);
+});
+var resignArmed=false, resignTimer=null;
+function resetResign(){
+  resignArmed=false;
+  $('btn-resign').textContent='認輸';
+  $('btn-resign').classList.remove('warn');
+  if(resignTimer) clearTimeout(resignTimer);
+}
+$('btn-resign').addEventListener('click',function(){
+  if(G.over || G.mode==='local2') return;
+  if(!resignArmed){
+    resignArmed=true;
+    $('btn-resign').textContent='確定認輸？';
+    $('btn-resign').classList.add('warn');
+    resignTimer=setTimeout(resetResign,3000);
+    return;
+  }
+  resetResign();
+  gameToken++;
+  G.resigned=true;
+  var human=G.players.filter(function(p){return p.human;})[0];
+  G.ranks=G.players.filter(function(p){return p!==human;})
+    .sort(function(a,b){return progressOf(G.occ,b.corner)-progressOf(G.occ,a.corner);})
+    .map(function(p){return p.corner;});
+  G.ranks.push(human.corner);
+  endGame(); renderAll();
+});
+$('btn-sound').addEventListener('click',function(){
+  soundOn=!soundOn;
+  $('btn-sound').textContent='音效：'+(soundOn?'開':'關');
+  if(soundOn) beep(880,0.1,'sine',0.1);
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape' && G && G.chain===null){ G.selected=null; G.hintMove=null; renderAll(); }
+  if(e.key==='Enter' && G && G.chain!==null) $('btn-end').click();
+});
+
+buildBoard();
+newGame();
+</script>
+</body>
+</html>
